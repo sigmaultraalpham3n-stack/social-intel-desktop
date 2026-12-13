@@ -27,6 +27,7 @@
 - [x] Creator subscriber snapshots + creator score (000013), tested locally
 - [x] Data-quality checks (000014), tested locally
 - [ ] Deploy 000013–000014 (Jackson, PC)
+- [x] Beginner user guide (docs/USER_GUIDE.md)
 - [ ] Show v_data_quality flags on the Status tab (after the PC free-features work lands)
 - [x] Adapter + tests
 - [x] collect-youtube Edge Function
