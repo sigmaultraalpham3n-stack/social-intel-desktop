@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- In-app updates: `pnpm.cmd release:win` bumps the version and builds the installer; the installed app finds a newer installer in the PC's release folder and offers "Install now" (local only, nothing downloaded).
 - Settings: editable refresh schedule (fixed list of safe, free intervals per collector) and monthly budget caps (total ≤ $20, provider ≤ total; enforced in the database). Migration 000018. Data-quality checks follow the chosen schedule.
 - App: Rising Creators ranks by creator score and shows subscribers and daily growth (falls back to item scores until 000015 is deployed). Platform Analytics has a Data quality card; Overview System card shows open flags.
 - Migration 000017: fix alerts generator (wrong column name made it fail, which also rolled back hourly trend scores because both ran in one cron command). Alerts now run in their own cron job at :42.

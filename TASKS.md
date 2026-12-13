@@ -28,6 +28,8 @@
 - [x] Data-quality checks (000016), tested locally
 - [ ] Deploy 000015–000016 (Jackson, PC)
 - [x] Beginner user guide (docs/USER_GUIDE.md)
+- [x] In-app updates from locally built installers (release:win)
+- [ ] Build 0.1.1 on the PC and install it once by hand (first version that can self-update)
 - [x] Editable refresh schedule and budget caps in Settings (000018)
 - [x] Show data-quality flags (Platform Analytics + Overview) and creator scores (Rising Creators) in the app
 - [x] Adapter + tests

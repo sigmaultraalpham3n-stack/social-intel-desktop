@@ -12,6 +12,7 @@ import { SettingsView } from "./views/SettingsView";
 import { PerformanceView } from "./views/PerformanceView";
 import { NotificationsView, SavedView } from "./views/PersonalViews";
 import { SavedProvider } from "./lib/saved";
+import { UpdateBanner } from "./components/UpdateBanner";
 
 const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
@@ -102,6 +103,7 @@ export function App() {
     <div className="shell">
       <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} badges={{ notifications: unread }} />
       <main className="content">
+        <UpdateBanner />
         <header className="content-header">
           <div>
             <h1>{section.label}</h1>

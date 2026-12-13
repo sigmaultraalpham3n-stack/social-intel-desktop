@@ -5,6 +5,7 @@ import {
   alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut,
 } from "./backend";
 import { checkAlertsNow, getSettings, updateSettings } from "./background";
+import { checkForUpdate, installUpdate } from "./updater";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
 
@@ -44,6 +45,8 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   },
   "schedule:get": async () => schedules(),
   "schedule:set": async ({ job, everyMinutes }) => setSchedule(job, everyMinutes),
+  "update:check": async () => checkForUpdate(),
+  "update:install": async () => installUpdate(),
   "budget:get": async () => budgetCaps(),
   "budget:set": async ({ scope, capUsd }) => setBudgetCap(scope, capUsd),
 };

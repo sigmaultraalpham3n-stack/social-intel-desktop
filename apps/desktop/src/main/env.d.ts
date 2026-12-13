@@ -3,6 +3,8 @@
 interface ImportMetaEnv {
   readonly MAIN_VITE_SUPABASE_URL?: string;
   readonly MAIN_VITE_SUPABASE_PUBLISHABLE_KEY?: string;
+  /** Folder the PC builds installers into (apps/desktop/release); the app looks there for updates. */
+  readonly MAIN_VITE_RELEASE_DIR?: string;
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv;

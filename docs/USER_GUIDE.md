@@ -45,13 +45,15 @@ TikTok, Instagram, Facebook, Threads, X, Reddit and Pinterest are not collected 
 - **Rising Creators** shows creators whose items, and now subscriber counts, are climbing.
 - **Genre Explorer** and **Platform Analytics** compare genres and platforms.
 - **Performance** shows your own YouTube channel's stats over time.
-- **Settings** has the dark/light theme and sign-out.
+- **Settings** has the dark/light theme, background and tray options, the **refresh schedule** (how often each collector runs; all options are free) and **monthly budget caps** (never above $20 in total).
 - **AI Insights** is off until you approve adding an AI key. It's capped at $4 a month.
 
 ## Updating the app
-When Claude tells you a new version is ready:
-1. Close Social Intel. If it's in the system tray (the small icons by the clock), right-click its icon and choose **Quit**.
-2. Run the new `SocialIntel-Setup-<version>.exe` that Claude points you to, and click through it. Your sign-in and settings are kept.
+New versions are built on your PC into the project's `apps\desktop\release` folder, either by Claude or with `pnpm.cmd release:win` in PowerShell from the project folder.
+- Within an hour, or the next time you open it, the app shows a bar at the top: **"Version X is ready"**.
+- Click **Install now**. The app closes and the installer opens. Click through it. Your sign-in and settings are kept.
+- **Later** hides the bar until the next version.
+- Versions from before 0.1.1 can't do this. Install 0.1.1 once by hand: open the release folder and double-click `SocialIntel-Setup-0.1.1.exe`.
 
 When Claude says there are **backend updates** (new database steps), open PowerShell and run these 3 lines one at a time:
 ```

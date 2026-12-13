@@ -1,4 +1,4 @@
-﻿import type { AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob } from "@sid/validation";
+﻿import type { AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed";
 
@@ -32,6 +32,10 @@ export interface DesktopApi {
   schedule: {
     get(): Promise<JobSchedule[]>;
     set(job: ScheduledJob, everyMinutes: number): Promise<JobSchedule[]>;
+  };
+  update: {
+    check(): Promise<UpdateInfo>;
+    install(): Promise<{ started: boolean }>;
   };
   budget: {
     get(): Promise<BudgetCap[]>;

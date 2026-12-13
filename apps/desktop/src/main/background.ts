@@ -67,6 +67,11 @@ export function attachCloseToTray(win: BrowserWindow): void {
   });
 }
 
+/** Lets a real quit (e.g. to run the update installer) bypass close-to-tray. */
+export function markQuitting(): void {
+  quitting = true;
+}
+
 export function isQuitting(): boolean {
   return quitting;
 }

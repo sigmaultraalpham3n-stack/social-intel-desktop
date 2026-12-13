@@ -22,7 +22,7 @@ describe("ipc validation", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
       "budget:get", "budget:set", "data:query", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
-      "settings:get", "settings:set", "shell:open-external",
+      "settings:get", "settings:set", "shell:open-external", "update:check", "update:install",
     ]);
   });
   it("accepts only known data queries and filters", () => {

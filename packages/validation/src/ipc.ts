@@ -60,6 +60,7 @@ export type LocalSettings = z.infer<typeof localSettingsSchema>;
 export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
 export type ScheduledJob = (typeof SCHEDULED_JOBS)[number];
 export interface JobSchedule { job: ScheduledJob; everyMinutes: number; options: number[]; cron: string | null }
+export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null }
 export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
 export const ALERT_KINDS = ["new_emerging", "rapid_growth", "saved_topic"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
@@ -89,6 +90,8 @@ export const ipcSchemas = {
   "monitoring:set": z.object({ enabled: z.boolean() }).strict(),
   "schedule:get": z.undefined(),
   "schedule:set": z.object({ job: z.enum(SCHEDULED_JOBS), everyMinutes: z.number().int().min(30).max(1440) }).strict(),
+  "update:check": z.undefined(),
+  "update:install": z.undefined(),
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
@@ -122,6 +125,8 @@ export interface IpcResponses {
   "monitoring:set": { enabled: boolean };
   "schedule:get": JobSchedule[];
   "schedule:set": JobSchedule[];
+  "update:check": UpdateInfo;
+  "update:install": { started: boolean };
   "budget:get": BudgetCap[];
   "budget:set": BudgetCap[];
 }

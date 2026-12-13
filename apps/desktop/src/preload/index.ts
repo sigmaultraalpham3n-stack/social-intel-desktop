@@ -40,6 +40,10 @@ const api: DesktopApi = {
     get: () => ipcRenderer.invoke("schedule:get") as Promise<IpcResponses["schedule:get"]>,
     set: (job, everyMinutes) => ipcRenderer.invoke("schedule:set", { job, everyMinutes }) as Promise<IpcResponses["schedule:set"]>,
   },
+  update: {
+    check: () => ipcRenderer.invoke("update:check") as Promise<IpcResponses["update:check"]>,
+    install: () => ipcRenderer.invoke("update:install") as Promise<IpcResponses["update:install"]>,
+  },
   budget: {
     get: () => ipcRenderer.invoke("budget:get") as Promise<IpcResponses["budget:get"]>,
     set: (scope, capUsd) => ipcRenderer.invoke("budget:set", { scope, capUsd }) as Promise<IpcResponses["budget:set"]>,

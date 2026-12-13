@@ -15,6 +15,7 @@
     "test": "vitest run",
     "secrets:check": "secretlint \"**/*\"",
     "dist:win": "pnpm --filter @sid/desktop dist:win",
+    "release:win": "node scripts/release-desktop.mjs",
     "prepare": "simple-git-hooks",
     "build:functions": "pnpm --filter @sid/edge build"
   },
