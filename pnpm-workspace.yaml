@@ -4,7 +4,8 @@ packages:
   - "backend/*"
 
 # Packages allowed to run install scripts (electron downloads its binary; others are build tools).
-onlyBuiltDependencies:
-  - electron
-  - esbuild
-  - simple-git-hooks
+allowBuilds:
+  electron: true
+  electron-winstaller: true
+  esbuild: true
+  simple-git-hooks: true
