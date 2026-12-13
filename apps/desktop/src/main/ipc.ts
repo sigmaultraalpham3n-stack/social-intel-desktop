@@ -2,7 +2,7 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, setAlertRule, setMonitoring, setSaved, signIn, signOut,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut,
 } from "./backend";
 import { checkAlertsNow, getSettings, updateSettings } from "./background";
 
@@ -42,6 +42,10 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
     checkAlertsNow();
     return r;
   },
+  "schedule:get": async () => schedules(),
+  "schedule:set": async ({ job, everyMinutes }) => setSchedule(job, everyMinutes),
+  "budget:get": async () => budgetCaps(),
+  "budget:set": async ({ scope, capUsd }) => setBudgetCap(scope, capUsd),
 };
 
 /** Registers only allow-listed channels; every payload is schema-validated before use. */

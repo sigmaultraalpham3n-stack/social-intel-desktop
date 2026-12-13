@@ -1,4 +1,4 @@
-﻿import type { AlertKind, AuthStatus, DataQuery, DataResult, LocalSettings, SavedEntityType } from "@sid/validation";
+﻿import type { AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed";
 
@@ -28,6 +28,14 @@ export interface DesktopApi {
   monitoring: {
     get(): Promise<{ enabled: boolean }>;
     set(enabled: boolean): Promise<{ enabled: boolean }>;
+  };
+  schedule: {
+    get(): Promise<JobSchedule[]>;
+    set(job: ScheduledJob, everyMinutes: number): Promise<JobSchedule[]>;
+  };
+  budget: {
+    get(): Promise<BudgetCap[]>;
+    set(scope: string, capUsd: number): Promise<BudgetCap[]>;
   };
   /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id. */
   on(event: AppEvent, cb: (arg?: string) => void): () => void;

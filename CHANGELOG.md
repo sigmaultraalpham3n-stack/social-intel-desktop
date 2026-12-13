@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Settings: editable refresh schedule (fixed list of safe, free intervals per collector) and monthly budget caps (total ≤ $20, provider ≤ total; enforced in the database). Migration 000018. Data-quality checks follow the chosen schedule.
 - App: Rising Creators ranks by creator score and shows subscribers and daily growth (falls back to item scores until 000015 is deployed). Platform Analytics has a Data quality card; Overview System card shows open flags.
 - Migration 000017: fix alerts generator (wrong column name made it fail, which also rolled back hourly trend scores because both ran in one cron command). Alerts now run in their own cron job at :42.
 - docs/USER_GUIDE.md: beginner guide to using the app (sign-in, data freshness, what the numbers mean, updating, troubleshooting).

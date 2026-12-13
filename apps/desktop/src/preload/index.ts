@@ -36,6 +36,14 @@ const api: DesktopApi = {
     get: () => ipcRenderer.invoke("monitoring:get") as Promise<IpcResponses["monitoring:get"]>,
     set: (enabled) => ipcRenderer.invoke("monitoring:set", { enabled }) as Promise<IpcResponses["monitoring:set"]>,
   },
+  schedule: {
+    get: () => ipcRenderer.invoke("schedule:get") as Promise<IpcResponses["schedule:get"]>,
+    set: (job, everyMinutes) => ipcRenderer.invoke("schedule:set", { job, everyMinutes }) as Promise<IpcResponses["schedule:set"]>,
+  },
+  budget: {
+    get: () => ipcRenderer.invoke("budget:get") as Promise<IpcResponses["budget:get"]>,
+    set: (scope, capUsd) => ipcRenderer.invoke("budget:set", { scope, capUsd }) as Promise<IpcResponses["budget:set"]>,
+  },
   on: (event, cb) => {
     const channel = EVENTS[event];
     const listener = (_e: IpcRendererEvent, arg?: unknown) => cb(typeof arg === "string" ? arg : undefined);

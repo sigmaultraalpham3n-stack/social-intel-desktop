@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type AuthStatus, type DataQuery, type DataResult, type Row, type SavedEntityType } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -253,6 +253,40 @@ export async function setMonitoring(enabled: boolean): Promise<{ enabled: boolea
   const { error } = await db().from("app_state").upsert({ key: "monitoring_enabled", value: enabled, updated_at: new Date().toISOString() }, { onConflict: "owner_id,key" });
   if (error) throw new Error(`monitoring: ${error.message}`);
   return monitoring();
+}
+
+/** Cloud collection schedules (migration 000018). Only intervals from a fixed safe list are accepted by the database. */
+export async function schedules(): Promise<JobSchedule[]> {
+  const { data, error } = await db().rpc("get_collection_schedules");
+  if (error) throw new Error(friendlyRpcError("schedules", error.message));
+  return ((data ?? []) as Row[]).map((r) => ({
+    job: r["job"] as ScheduledJob, everyMinutes: Number(r["every_minutes"]), options: (r["options"] as number[] | null) ?? [], cron: (r["cron"] as string | null) ?? null,
+  }));
+}
+
+export async function setSchedule(job: ScheduledJob, everyMinutes: number): Promise<JobSchedule[]> {
+  const { error } = await db().rpc("set_collection_schedule", { p_job: job, p_every_minutes: everyMinutes });
+  if (error) throw new Error(friendlyRpcError("schedule", error.message));
+  return schedules();
+}
+
+/** Monthly caps and this month's spend. The $20 total ceiling is enforced by the database. */
+export async function budgetCaps(): Promise<BudgetCap[]> {
+  const { data, error } = await db().rpc("budget_status");
+  if (error) throw new Error(`budget: ${error.message}`);
+  return ((data ?? []) as Row[]).map((r) => ({ scope: String(r["scope"]), capUsd: Number(r["monthly_cap_usd"]), spentUsd: Number(r["spent_usd"] ?? 0) }));
+}
+
+export async function setBudgetCap(scope: string, capUsd: number): Promise<BudgetCap[]> {
+  const { error } = await db().rpc("set_budget_cap", { p_scope: scope, p_cap: Math.round(capUsd * 100) / 100 });
+  if (error) throw new Error(friendlyRpcError("budget", error.message));
+  return budgetCaps();
+}
+
+/** A missing function means the backend update hasn't been deployed yet; say so plainly. */
+function friendlyRpcError(what: string, message: string): string {
+  if (/could not find the function|does not exist/i.test(message)) return `${what}: needs the latest backend update (run the deploy step)`;
+  return `${what}: ${message}`;
 }
 
 export async function isSignedIn(): Promise<boolean> {

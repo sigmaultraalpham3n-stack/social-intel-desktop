@@ -365,4 +365,30 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     expect((await client.query("select count(*)::int as n from public.alerts")).rows[0].n).toBe(0);
     expect((await client.query("select count(*)::int as n from public.v_saved")).rows[0].n).toBe(0);
   });
+  it("the owner can change collection schedules (safe intervals only) and budget caps (within the $20 ceiling)", async () => {
+    await asUser(OWNER);
+    const r = (await client.query("select public.set_collection_schedule('collect-twitch', 30) as r")).rows[0].r;
+    expect(r.cron).toBe("15,45 * * * *");
+    const sched = (await client.query("select job, every_minutes, cron from public.get_collection_schedules() order by job")).rows;
+    expect(sched.find((x) => x.job === "collect-twitch")).toMatchObject({ every_minutes: 30, cron: "15,45 * * * *" });
+    await expectFail("select public.set_collection_schedule('collect-twitch', 5)", [], /not allowed/);
+    await expectFail("select public.set_collection_schedule('compute-trends', 60)", [], /unknown job/);
+
+    await client.query("select public.set_budget_cap('x', 5)");
+    expect((await client.query("select monthly_cap_usd from public.budget_limits where scope = 'x'")).rows[0].monthly_cap_usd).toBe("5.00");
+    await expectFail("select public.set_budget_cap('total', 25)", [], /between/);
+    await expectFail("select public.set_budget_cap('anthropic', 21)", [], /between/);
+    await expectFail("select public.set_budget_cap('total', 4)", [], /provider caps first/);
+    await client.query("select public.set_budget_cap('total', 10)");
+    await expectFail("select public.set_budget_cap('x', 11)", [], /above the total/);
+
+    await client.query("reset role");
+    await asUser(INTRUDER);
+    await expectFail("select public.set_collection_schedule('collect-twitch', 60)", [], /only the owner/);
+    expect((await client.query("select count(*)::int as n from public.get_collection_schedules()")).rows[0].n).toBe(0);
+    await expectFail("select public.set_budget_cap('x', 1)", [], /total cap/); // RLS: the intruder sees no budgets at all
+    await client.query("reset role");
+    await asService();
+    expect((await client.query("select monthly_cap_usd from public.budget_limits where scope = 'x'")).rows[0].monthly_cap_usd).toBe("5.00");
+  });
 });

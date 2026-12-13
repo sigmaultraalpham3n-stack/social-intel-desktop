@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { AuthStatus, LocalSettings } from "@sid/validation";
+import type { AuthStatus, BudgetCap, JobSchedule, LocalSettings, ScheduledJob } from "@sid/validation";
 import { Switch } from "./PersonalViews";
 import { Card } from "../components/ui";
 import { Icon } from "../components/Icons";
@@ -27,9 +27,8 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version }: {
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
       <BackgroundCard />
-      <Card span={5} i={3} title="Coming later" icon="settings">
-        <p className="muted small" style={{ margin: 0 }}>Budget caps and the refresh schedule will be editable here in a later step. Alert rules are on the Notifications page.</p>
-      </Card>
+      <ScheduleCard />
+      <BudgetCard />
     </div>
   );
 }
@@ -62,6 +61,77 @@ function BackgroundCard() {
         <Switch label="Cloud data collection" on={collecting ?? true} disabled={collecting === null || busy}
           onChange={(v) => { setBusy(true); void window.desktop.monitoring.set(v).then((m) => setCollecting(m.enabled)).finally(() => setBusy(false)); }} />
       </div>
+    </Card>
+  );
+}
+const JOB_NAME: Record<ScheduledJob, string> = { "collect-youtube": "YouTube trending", "collect-twitch": "Twitch streams and clips", "collect-own": "Your own accounts" };
+const JOB_NOTE: Record<ScheduledJob, string> = {
+  "collect-youtube": "Free. Even hourly uses about 5% of the daily YouTube quota.",
+  "collect-twitch": "Free. Clips are refreshed every 3 hours whatever you pick.",
+  "collect-own": "Free. Public channel stats change slowly.",
+};
+const every = (m: number) => (m < 60 ? `Every ${m} min` : m === 60 ? "Every hour" : m === 1440 ? "Once a day" : `Every ${m / 60} hours`);
+
+function ScheduleCard() {
+  const [rows, setRows] = useState<JobSchedule[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<ScheduledJob | null>(null);
+  useEffect(() => { void window.desktop.schedule.get().then(setRows).catch((e: Error) => setError(e.message)); }, []);
+  const change = (job: ScheduledJob, m: number) => {
+    setBusy(job); setError(null);
+    void window.desktop.schedule.set(job, m).then(setRows).catch((e: Error) => setError(e.message)).finally(() => setBusy(null));
+  };
+  return (
+    <Card span={7} i={3} title="Refresh schedule" icon="clock" sub="How often the cloud collects new data. Changes apply from the next run; your PC can be off.">
+      {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
+      {!rows && !error && <div className="faint small">Loading…</div>}
+      {rows?.map((r, i) => (
+        <div key={r.job} className="setting" style={i === rows.length - 1 ? { borderBottom: 0 } : undefined}>
+          <div><div>{JOB_NAME[r.job]}</div><div className="faint small">{JOB_NOTE[r.job]}</div></div>
+          <select aria-label={`${JOB_NAME[r.job]} schedule`} value={r.everyMinutes} disabled={busy !== null}
+            onChange={(e) => change(r.job, Number(e.target.value))}>
+            {r.options.map((m) => <option key={m} value={m}>{every(m)}</option>)}
+          </select>
+        </div>
+      ))}
+    </Card>
+  );
+}
+
+const SCOPE_NAME: Record<string, string> = { total: "Total (all paid services)", x: "X / Twitter", anthropic: "AI Insights (Anthropic)", apify: "Apify (off)", scrapecreators: "ScrapeCreators (off)" };
+
+function BudgetCard() {
+  const [rows, setRows] = useState<BudgetCap[] | null>(null);
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => { void window.desktop.budget.get().then(setRows).catch((e: Error) => setError(e.message)); }, []);
+  const save = (scope: string) => {
+    const v = Number(draft[scope]);
+    if (!Number.isFinite(v) || v < 0 || v > 20) { setError("Enter an amount from $0 to $20."); return; }
+    setError(null);
+    void window.desktop.budget.set(scope, v).then((r) => { setRows(r); setDraft((d) => { const n = { ...d }; delete n[scope]; return n; }); setSaved(scope); })
+      .catch((e: Error) => setError(e.message.replace(/^budget: /, "")));
+  };
+  return (
+    <Card span={5} i={4} title="Monthly budget caps" icon="wallet" sub="Paid services stop before they go over these. The total can never exceed $20.">
+      {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
+      {!rows && !error && <div className="faint small">Loading…</div>}
+      {rows?.map((r, i) => {
+        const value = draft[r.scope] ?? r.capUsd.toFixed(2);
+        const dirty = draft[r.scope] !== undefined && Number(draft[r.scope]) !== r.capUsd;
+        return (
+          <div key={r.scope} className="setting" style={i === rows.length - 1 ? { borderBottom: 0 } : undefined}>
+            <div><div>{SCOPE_NAME[r.scope] ?? r.scope}</div><div className="faint small">${r.spentUsd.toFixed(2)} spent this month{saved === r.scope && !dirty ? " · saved" : ""}</div></div>
+            <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
+              <span className="faint">$</span>
+              <input style={{ width: 72 }} inputMode="decimal" aria-label={`${SCOPE_NAME[r.scope] ?? r.scope} cap`} value={value}
+                onChange={(e) => setDraft((d) => ({ ...d, [r.scope]: e.target.value }))} onKeyDown={(e) => e.key === "Enter" && dirty && save(r.scope)} />
+              <button className="btn" disabled={!dirty} onClick={() => save(r.scope)}>Save</button>
+            </span>
+          </div>
+        );
+      })}
     </Card>
   );
 }

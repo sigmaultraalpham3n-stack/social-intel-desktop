@@ -23,7 +23,7 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
-- URGENT: deploy migration 000017 (alerts fix). Until then the hourly compute-trends cron fails and trend scores stop updating.
+- Deploy migrations 000015–000018 (creator scores, data quality, alerts fix, settings). URGENT because of 000017 (alerts fix). Until then the hourly compute-trends cron fails and trend scores stop updating.
 - Migrations 000015 (creator scores), 000016 (data quality) (renumbered: 000013 is saved/alerts, already live) + new collect-youtube bundle need Jackson to run `git pull` + `node scripts/deploy-backend.mjs` on the PC.
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 

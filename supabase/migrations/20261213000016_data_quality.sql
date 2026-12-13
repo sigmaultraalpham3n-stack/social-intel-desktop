@@ -19,7 +19,10 @@ begin
   drop table if exists _expect, _health, _bad, _obs; -- safe to call twice in one transaction
 
   create temp table _expect (job text primary key, every_minutes int) on commit drop;
-  insert into _expect values ('collect-youtube', 180), ('collect-twitch', 60), ('collect-own', 360);
+  -- Expected intervals follow the schedule chosen in Settings (app_state 'collection_schedule', migration 000018).
+  insert into _expect
+  select j, coalesce((select (value->>j)::int from public.app_state where owner_id = v_owner and key = 'collection_schedule'), d)
+    from (values ('collect-youtube', 180), ('collect-twitch', 60), ('collect-own', 360)) v(j, d);
 
   -- Collector health. Jobs that never ran (e.g. a platform not set up) are not flagged.
   create temp table _health on commit drop as
