@@ -27,10 +27,19 @@ Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each.
 ### ☐ A4. Decide on a project folder on your PC — free
 Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access to it when we start building.
 
-## Needed soon (Step 4–5) — instructions provided when we get there
+## Needed now (Step 4)
+
+### ☐ A5. Create a free Supabase account and project — free ($0, Free plan)
+**Why:** Supabase is the cloud database and background-job host. It keeps collecting data when your PC is off and keeps API keys off your PC.
+1. Go to https://supabase.com and click **Start your project**. Choose **Continue with GitHub** (easiest) and authorize.
+2. If asked to create an organization: name it anything (e.g. `Jackson`), type **Personal**, plan **Free - $0/month**.
+3. Click **New project**: name `social-intel`, set a **database password** (click Generate, then save it in a password manager; do NOT send it to Claude), region closest to you (e.g. East US / West US), keep the Free plan. Click **Create new project**.
+4. Do not add a payment card or upgrade.
+5. Tell Claude "Supabase done". Claude then links the project from your PC with `supabase login`, which opens a browser sign-in; no keys are pasted into chat.
+
+## Needed soon (Step 5) — instructions provided when we get there
 | # | Action | Cost |
 |---|---|---|
-| ☐ A5 | Create a free Supabase account and project (https://supabase.com) | $0 (Free plan) |
 | ☐ A6 | Google Cloud project + enable YouTube Data API v3 and YouTube Analytics API, create API key and OAuth client | $0 |
 | ☐ A7 | Twitch developer app (https://dev.twitch.tv/console) | $0 |
 | ☐ A8 | Meta developer app (Instagram, Facebook Pages, Threads); Instagram must be a Business or Creator account | $0 |
