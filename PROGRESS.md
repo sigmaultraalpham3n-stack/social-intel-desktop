@@ -23,11 +23,13 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
+- Deploy migration 000021 (viewer role) + Edge Function manage-viewer, then install app 0.1.3 (branch claude/project-thread-b6ebqp).
 - Deploy migrations 000018–000019 (editable schedules/budget caps; schedule-aware data-quality check). 000015–000017 were deployed 2026-12-13 ~5:30 PM CT.
 - Migrations 000015 (creator scores), 000016 (data quality) (renumbered: 000013 is saved/alerts, already live) + new collect-youtube bundle need Jackson to run `git pull` + `node scripts/deploy-backend.mjs` on the PC.
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
+- 2026-12-13 ~18:00 CT (container): typecheck, lint, secretlint, desktop build; 77 tests incl. 25 DB integration (5 new viewer-role tests) against supabase/postgres 17.6 with hosted default privileges.
 - 2026-12-13 evening (container): typecheck, lint, secretlint; 48 unit + 18 DB integration tests pass (000015 creator scores, 000016 data quality).
 - 2026-12-13 ~17:45 CT (Jackson's PC): saved items, alerts, history, tray. Typecheck, lint, 48 tests (17 DB integration incl. new alerts test skipped locally, run in CI), secretlint, build pass. Migration 000013 is live (Jackson's deploy pushed it); save/unsave, item and topic history checked against live data.
 - 2026-12-13 ~11:15 CT (Jackson's PC, UI redesign): typecheck, lint, 40 tests (15 DB integration skipped locally), secretlint and desktop build pass; every tab screenshotted against live data in dark and light.

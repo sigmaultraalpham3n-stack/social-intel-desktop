@@ -9,7 +9,7 @@ import { existsSync, readFileSync, rmSync, writeFileSync, mkdtempSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const FUNCTIONS = ["collect-youtube", "collect-twitch", "collect-own", "tiktok-oauth"];
+const FUNCTIONS = ["collect-youtube", "collect-twitch", "collect-own", "tiktok-oauth", "manage-viewer"];
 const isWin = process.platform === "win32";
 const pnpm = isWin ? "pnpm.cmd" : "pnpm";
 
@@ -29,7 +29,8 @@ if (!/^[a-z0-9]{20}$/.test(ref)) throw new Error("Unexpected project ref format"
 console.log("Building Edge Function bundles...");
 execFileSync("node", ["backend/edge/build.mjs"], { stdio: "inherit" });
 
-run(["db", "push", "--remote", "--yes"]);
+// --include-all: work from different machines can land migrations slightly out of number order.
+run(["db", "push", "--remote", "--include-all", "--yes"]);
 
 // Scheduler secret: random, written to temp files only, deleted right after use.
 const secret = randomBytes(32).toString("hex");

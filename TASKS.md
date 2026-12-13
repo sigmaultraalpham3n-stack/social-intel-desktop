@@ -1,5 +1,11 @@
 # Tasks
 
+## Sharing (viewer role)
+- [x] Migration 000021: owner/viewer roles in RLS, viewer alert copies, my_role/get_viewer (5 DB tests)
+- [x] Edge Function manage-viewer; Settings > Share with one person; View-only UI
+- [ ] Deploy 000021 + manage-viewer and install 0.1.3 (Jackson, PC)
+- [ ] Create the viewer's login and send them the installer (Jackson)
+
 ## Step 1 — Environment
 - [x] Inspect Windows version, Node, pnpm, Git, disk space
 - [x] Install Node.js LTS + Git + pnpm (+ optional VS C++ Build Tools fallback for native modules)

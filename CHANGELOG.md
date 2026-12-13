@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Share with one person (migration 000021, app 0.1.3): one view-only "viewer" login. The viewer reads all collected data and Performance stats and keeps their own saved items, alert switches and alerts (copied from the owner's alerts); they cannot see or change budgets, schedules, the pause switch, connected accounts or any shared data. Enforced by RLS; the app hides owner-only controls and shows "View only". Owner creates/removes the login in Settings > Share with one person (Edge Function manage-viewer). Deploy now pushes with `--include-all` so migrations from two machines can land out of order.
 - Each page is wrapped in an error boundary: a broken page shows "Try again" instead of blanking the window.
 - In-app updates: `pnpm.cmd release:win` builds the installer for the committed version (bumps are committed in the repo, so `git pull` stays clean); the installed app finds a newer installer in the PC's release folder and offers "Install now" (local only, nothing downloaded).
 - Settings: editable refresh schedule (fixed list of safe, free intervals per collector) and monthly budget caps (total ≤ $20, provider ≤ total; enforced in the database). Migration 000018. Data-quality checks follow the chosen schedule.

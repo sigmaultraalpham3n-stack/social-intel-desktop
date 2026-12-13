@@ -22,8 +22,14 @@ describe("ipc validation", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
       "budget:get", "budget:set", "data:query", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
-      "settings:get", "settings:set", "shell:open-external", "update:check", "update:install",
+      "settings:get", "settings:set", "shell:open-external", "update:check", "update:install", "viewer:create", "viewer:get", "viewer:remove",
     ]);
+  });
+  it("viewer logins need a real email and a 10-72 character password", () => {
+    expect(parseIpcRequest("viewer:create", { email: "friend@example.test", password: "long-enough-pw" })).toBeTruthy();
+    expect(() => parseIpcRequest("viewer:create", { email: "friend@example.test", password: "short" })).toThrow();
+    expect(() => parseIpcRequest("viewer:create", { email: "not-an-email", password: "long-enough-pw" })).toThrow();
+    expect(() => parseIpcRequest("viewer:create", { email: "friend@example.test", password: "long-enough-pw", role: "owner" })).toThrow();
   });
   it("accepts only known data queries and filters", () => {
     expect(parseIpcRequest("data:query", { view: "items", platform: "youtube", stage: "emerging", limit: 50 })).toBeTruthy();

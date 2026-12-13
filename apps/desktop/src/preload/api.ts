@@ -1,4 +1,4 @@
-﻿import type { AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo } from "@sid/validation";
+﻿import type { AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed";
 
@@ -40,6 +40,11 @@ export interface DesktopApi {
   budget: {
     get(): Promise<BudgetCap[]>;
     set(scope: string, capUsd: number): Promise<BudgetCap[]>;
+  };
+  viewer: {
+    get(): Promise<ViewerInfo | null>;
+    create(email: string, password: string): Promise<ViewerInfo | null>;
+    remove(): Promise<ViewerInfo | null>;
   };
   /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id. */
   on(event: AppEvent, cb: (arg?: string) => void): () => void;

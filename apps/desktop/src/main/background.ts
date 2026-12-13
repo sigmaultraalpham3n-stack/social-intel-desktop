@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Logger } from "@sid/shared";
 import { localSettingsSchema, type LocalSettings } from "@sid/validation";
-import { isSignedIn, monitoring, setMonitoring, takeUndeliveredAlerts } from "./backend";
+import { currentRole, isSignedIn, monitoring, setMonitoring, takeUndeliveredAlerts } from "./backend";
 import iconPath from "../../build/icon.png?asset";
 
 /**
@@ -79,8 +79,12 @@ export function isQuitting(): boolean {
 async function rebuildTrayMenu(): Promise<void> {
   if (!tray) return;
   let paused: boolean | null = null;
+  let isOwner = true;
   try {
-    if (await isSignedIn()) paused = !(await monitoring()).enabled;
+    if (await isSignedIn()) {
+      isOwner = (await currentRole()) === "owner";
+      if (isOwner) paused = !(await monitoring()).enabled;
+    }
   } catch {
     paused = null;
   }
@@ -88,13 +92,13 @@ async function rebuildTrayMenu(): Promise<void> {
     { label: "Open Social Intel", click: () => showWindow() },
     { label: "Notifications", click: () => showWindow("notifications") },
     { type: "separator" },
-    {
+    ...(!isOwner ? [] : [{
       label: paused === null ? "Data collection (sign in first)" : paused ? "Resume data collection" : "Pause data collection",
       enabled: paused !== null,
       click: () => {
         void setMonitoring(Boolean(paused)).then(() => rebuildTrayMenu()).catch((err) => log.warn("pause toggle failed", { error: String(err) }));
       },
-    },
+    }]),
     {
       label: "Desktop pop-ups",
       type: "checkbox",

@@ -2,7 +2,7 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewer, manageViewer,
 } from "./backend";
 import { checkAlertsNow, getSettings, updateSettings } from "./background";
 import { checkForUpdate, installUpdate } from "./updater";
@@ -47,6 +47,9 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "schedule:set": async ({ job, everyMinutes }) => setSchedule(job, everyMinutes),
   "update:check": async () => checkForUpdate(),
   "update:install": async () => installUpdate(),
+  "viewer:get": async () => viewer(),
+  "viewer:create": async ({ email, password }) => manageViewer({ action: "create", email, password }),
+  "viewer:remove": async () => manageViewer({ action: "remove" }),
   "budget:get": async () => budgetCaps(),
   "budget:set": async ({ scope, capUsd }) => setBudgetCap(scope, capUsd),
 };
@@ -65,6 +68,8 @@ export function registerIpc(logger: Logger): void {
         return await (handlers[channel] as Handler<typeof channel>)(parsed as never);
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
+        // Viewer management errors are written for people (no secrets), so pass them through.
+        if (channel.startsWith("viewer:") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }
     });

@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -46,9 +46,28 @@ function db(): SupabaseClient {
 }
 
 export async function authStatus(): Promise<AuthStatus> {
-  if (!URL_ || !KEY) return { configured: false, signedIn: false, email: null };
+  if (!URL_ || !KEY) return { configured: false, signedIn: false, email: null, role: null };
   const { data } = await db().auth.getSession();
-  return { configured: true, signedIn: Boolean(data.session), email: data.session?.user.email ?? null };
+  if (!data.session) return { configured: true, signedIn: false, email: null, role: null };
+  return { configured: true, signedIn: true, email: data.session.user.email ?? null, role: await currentRole() };
+}
+
+let roleCache: { userId: string; role: UserRole } | null = null;
+
+/**
+ * The signed-in account's role (migration 000021). Only used to hide controls: the database enforces it.
+ * Before that migration is deployed there is only the owner, so a missing function means "owner".
+ */
+export async function currentRole(): Promise<UserRole | null> {
+  const { data } = await db().auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return null;
+  if (roleCache?.userId === userId) return roleCache.role;
+  const { data: r, error } = await db().rpc("my_role");
+  if (error) return /could not find the function|does not exist/i.test(error.message) ? "owner" : "none";
+  const role: UserRole = r === "owner" || r === "viewer" ? r : "none";
+  roleCache = { userId, role };
+  return role;
 }
 
 export async function signIn(email: string, password: string, log: Logger): Promise<AuthStatus> {
@@ -61,6 +80,7 @@ export async function signIn(email: string, password: string, log: Logger): Prom
 }
 
 export async function signOut(): Promise<AuthStatus> {
+  roleCache = null;
   await db().auth.signOut();
   return authStatus();
 }
@@ -287,6 +307,29 @@ export async function setBudgetCap(scope: string, capUsd: number): Promise<Budge
 function friendlyRpcError(what: string, message: string): string {
   if (/could not find the function|does not exist/i.test(message)) return `${what}: needs the latest backend update (run the deploy step)`;
   return `${what}: ${message}`;
+}
+
+/** Owner only: the single read-only viewer login, if any. */
+export async function viewer(): Promise<ViewerInfo | null> {
+  const { data, error } = await db().rpc("get_viewer");
+  if (error) throw new Error(friendlyRpcError("viewer", error.message));
+  const r = ((data ?? []) as Row[])[0];
+  return r ? { email: String(r["email"]), addedAt: String(r["added_at"]) } : null;
+}
+
+/** Creates or removes the viewer through the owner-only manage-viewer Edge Function (needs the service role). */
+export async function manageViewer(body: { action: "create"; email: string; password: string } | { action: "remove" }): Promise<ViewerInfo | null> {
+  const { data } = await db().auth.getSession();
+  if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
+  const res = await fetch(`${URL_}/functions/v1/manage-viewer`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY, "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
+  const out = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
+  return viewer();
 }
 
 export async function isSignedIn(): Promise<boolean> {
