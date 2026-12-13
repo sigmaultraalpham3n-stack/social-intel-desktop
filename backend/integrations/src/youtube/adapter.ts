@@ -172,3 +172,39 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
     return { ...base, endpoint: "videos.list:mostPopular", items, creators: [...creators.values()] };
   }
 }
+
+export interface YtChannelStats {
+  channelId: string;
+  title: string | null;
+  avatarUrl: string | null;
+  handle: string | null;
+  subscribers: number | null; // null when hidden by the channel
+  views: number | null;
+  videoCount: number | null;
+}
+
+/** channels.list for up to 50 ids per call (1 quota unit each). Used to enrich creators of trending items. */
+export async function fetchYoutubeChannelStats(ids: string[], ctx: AdapterContext): Promise<YtChannelStats[]> {
+  const key = await ctx.secret("YOUTUBE_API_KEY");
+  if (!key) throw new AdapterError("YouTube API key is not configured", "auth", false);
+  const out: YtChannelStats[] = [];
+  const unique = [...new Set(ids.filter((i) => /^[A-Za-z0-9_-]{10,40}$/.test(i)))];
+  for (let i = 0; i < unique.length; i += 50) {
+    const chunk = unique.slice(i, i + 50);
+    const url = `${API}/channels?part=snippet,statistics&maxResults=50&id=${chunk.join(",")}&key=${encodeURIComponent(key)}`;
+    const { data } = await requestJson<{ items?: { id: string; snippet?: { title?: string; customUrl?: string; thumbnails?: Record<string, { url: string }> }; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean; viewCount?: string; videoCount?: string } }[] }>(url, {}, { fetch: ctx.fetch });
+    for (const c of data.items ?? []) {
+      if (!c.id) continue;
+      out.push({
+        channelId: c.id,
+        title: c.snippet?.title ?? null,
+        avatarUrl: (c.snippet?.thumbnails?.["default"] ?? c.snippet?.thumbnails?.["medium"])?.url ?? null,
+        handle: c.snippet?.customUrl ?? null,
+        subscribers: c.statistics?.hiddenSubscriberCount ? null : metric(c.statistics?.subscriberCount),
+        views: metric(c.statistics?.viewCount),
+        videoCount: metric(c.statistics?.videoCount),
+      });
+    }
+  }
+  return out;
+}

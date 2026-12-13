@@ -24,6 +24,8 @@
 - [x] pg_cron schedules + nightly roll-up/retention
 
 ## Step 5a — YouTube
+- [x] Creator subscriber snapshots + creator score (000013), tested locally
+- [ ] Deploy 000013 (Jackson, PC)
 - [x] Adapter + tests
 - [x] collect-youtube Edge Function
 - [x] Real data verified in production (537 items, 2026-12-13)

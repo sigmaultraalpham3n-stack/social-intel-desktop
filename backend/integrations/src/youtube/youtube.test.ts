@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger } from "@sid/shared";
-import { YoutubeAdapter, extractHashtags, metric, parseIsoDuration, type YtVideoListResponse } from "./adapter";
+import { YoutubeAdapter, extractHashtags, fetchYoutubeChannelStats, metric, parseIsoDuration, type YtVideoListResponse } from "./adapter";
 import type { AdapterContext } from "../sdk/adapter";
 
 const fixture = JSON.parse(readFileSync(join(__dirname, "__fixtures__/TEST_DATA_videos_mostPopular.json"), "utf8")) as YtVideoListResponse;
@@ -78,5 +78,23 @@ describe("YoutubeAdapter", () => {
 
   it("is free (0 USD) but still reports quota units", () => {
     expect(adapter.estimateCost(job)).toEqual({ provider: "youtube", endpoint: "videos.list:mostPopular", units: 1, usd: 0 });
+  });
+});
+
+describe("fetchYoutubeChannelStats (TEST DATA)", () => {
+  it("batches 50 ids per call, drops malformed ids, and keeps hidden subscriber counts unavailable", async () => {
+    const ids = Array.from({ length: 51 }, (_, n) => `UCTESTchan${String(n).padStart(4, "0")}`);
+    const f = vi.fn().mockImplementation(async (u: string) => {
+      const got = new URL(u).searchParams.get("id")!.split(",");
+      return new Response(JSON.stringify({ items: got.map((id, n) => ({
+        id, snippet: { title: `TEST ${id}`, customUrl: "@test", thumbnails: { default: { url: "https://example.test/a.jpg" } } },
+        statistics: n === 0 ? { hiddenSubscriberCount: true, subscriberCount: "0", viewCount: "10" } : { subscriberCount: "1200", viewCount: "99", videoCount: "3" },
+      })) }), { status: 200 });
+    });
+    const out = await fetchYoutubeChannelStats([...ids, "bad id!", ids[0]!], ctx(f));
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(out).toHaveLength(51);
+    expect(out[0]).toMatchObject({ subscribers: null, views: 10, avatarUrl: "https://example.test/a.jpg", handle: "@test" });
+    expect(out[1]).toMatchObject({ subscribers: 1200, videoCount: 3 });
   });
 });

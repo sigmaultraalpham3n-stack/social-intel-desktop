@@ -51,3 +51,11 @@ run's item scores ÷ 100 for the genre's items, stored in `genre_observations`. 
 
 ## Retention
 `item_scores` are kept 14 days. Topic and genre observations are kept 90 days.
+
+## Creator score (migration 000013)
+Hourly at :45 (`app.compute_creator_scores`). Inputs: subscriber snapshots in `creator_observations` (YouTube `channels.list`, taken by collect-youtube at most once per 20 h per creator) and the latest item scores.
+- **Growth**: latest followers vs the newest snapshot ≥ 20 h older (within 10 days); growth rate = Δ/previous. Robust z within the platform (median/MAD, falls back to mean absolute deviation when MAD = 0; needs ≥ 8 creators), mapped through a logistic to 0–100.
+- **Items**: average score of the creator's currently scored items.
+- **Size**: follower percentile within the platform.
+- Score = 0.45·growth + 0.40·items + 0.15·size, re-normalised over the components that exist. Missing components are stored as null, never guessed. Hidden subscriber counts are null.
+- Retention 14 days.

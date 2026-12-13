@@ -1,4 +1,4 @@
-import { YoutubeAdapter, runCollection, type AdapterContext, type CollectJob } from "@sid/integrations";
+import { YoutubeAdapter, fetchYoutubeChannelStats, runCollection, type AdapterContext, type CollectJob } from "@sid/integrations";
 import { runJob, type JobSpec } from "@sid/jobs";
 import { supabaseBudgetGuard, supabaseCollectionStore, supabaseJobStore } from "@sid/store-supabase";
 import { authorize, env, json, logger, serve, serviceClient } from "./runtime";
@@ -46,8 +46,43 @@ serve(async (req) => {
         }
       }
     }
+    // Enrich creators of today's trending items with channel stats (subscribers, views), at most once a day each.
+    try {
+      const enriched = await enrichCreators(db, ctx);
+      log.info("creators enriched", { count: enriched });
+    } catch (err) {
+      log.warn("creator enrichment failed", { error: err instanceof Error ? err.message : String(err) });
+    }
     if (failures === 0) return { status: "succeeded", itemsIn, itemsNew };
     return { status: failures === attempts ? "failed" : "partial", itemsIn, itemsNew, error: `${failures} of ${attempts} chart requests failed` };
   });
   return json(200, { status });
 });
+
+async function enrichCreators(db: ReturnType<typeof serviceClient>, ctx: AdapterContext): Promise<number> {
+  const since = new Date(Date.now() - 24 * 3600_000).toISOString();
+  const { data: creators, error } = await db.from("creators").select("id, external_id").eq("platform_id", "youtube").gte("last_seen_at", since).limit(500);
+  if (error) throw new Error(error.message);
+  const list = (creators ?? []) as { id: string; external_id: string }[];
+  if (!list.length) return 0;
+  const { data: recent } = await db.from("creator_observations").select("creator_id").in("creator_id", list.map((c) => c.id)).gte("observed_at", new Date(Date.now() - 20 * 3600_000).toISOString());
+  const done = new Set(((recent ?? []) as { creator_id: string }[]).map((r) => r.creator_id));
+  const todo = list.filter((c) => !done.has(c.id)).slice(0, 250);
+  if (!todo.length) return 0;
+  const stats = await fetchYoutubeChannelStats(todo.map((c) => c.external_id), ctx);
+  const byExt = new Map(todo.map((c) => [c.external_id, c.id]));
+  const now = new Date().toISOString();
+  const rows = stats.filter((s) => byExt.has(s.channelId)).map((s) => ({
+    creator_id: byExt.get(s.channelId), observed_at: now, followers: s.subscribers, total_views: s.views, video_count: s.videoCount,
+    source_provider: "youtube", source_endpoint: "channels.list",
+  }));
+  if (rows.length) {
+    const { error: e2 } = await db.from("creator_observations").insert(rows);
+    if (e2) throw new Error(e2.message);
+  }
+  for (const s of stats) {
+    const id = byExt.get(s.channelId);
+    if (id && (s.avatarUrl || s.handle)) await db.from("creators").update({ avatar_url: s.avatarUrl, handle: s.handle }).eq("id", id);
+  }
+  return rows.length;
+}

@@ -257,4 +257,46 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     await asUser(INTRUDER);
     expect((await client.query("select count(*)::int as n from public.v_trending_items")).rows[0].n).toBe(0);
   });
+  it("creator scores combine real follower growth with item scores and appear in v_rising_creators", async () => {
+    await asService();
+    const ids: string[] = [];
+    for (let n = 0; n < 9; n++) {
+      const c = (await client.query<{ id: string }>(
+        "insert into public.creators (platform_id, external_id, avatar_url) values ('youtube', $1, 'https://example.test/av.jpg') returning id", [`TEST-cr${n}`])).rows[0]!.id;
+      ids.push(c);
+      const item = (await client.query<{ id: string }>(
+        `insert into public.content_items (platform_id, content_type, external_id, url, creator_id, published_at, last_seen_at)
+         values ('youtube', 'video', $1, 'https://example.test/' || $1, $2, now() - interval '1 day', now()) returning id`, [`TEST-cv${n}`, c])).rows[0]!.id;
+      for (const [h, v] of [[2, 1000], [0, 2000 + n]] as const) {
+        await client.query("insert into public.content_observations (item_id, observed_at, views, source_provider, source_endpoint) values ($1, now() - make_interval(hours => $2), $3, 'test', 'test')", [item, h, v]);
+      }
+      // Creator 0 doubles its subscribers in a day; others grow under 1%. Creator 8 has no earlier snapshot.
+      const prev = 10_000 * (n + 1);
+      const now = n === 0 ? prev * 2 : prev + 37 * n * n;
+      if (n !== 8) await client.query("insert into public.creator_observations (creator_id, observed_at, followers, source_provider, source_endpoint) values ($1, now() - interval '24 hours', $2, 'test', 'test')", [c, prev]);
+      await client.query("insert into public.creator_observations (creator_id, observed_at, followers, source_provider, source_endpoint) values ($1, now() - interval '1 hour', $2, 'test', 'test')", [c, now]);
+    }
+    await client.query("select app.compute_trends()");
+    const res = (await client.query("select app.compute_creator_scores() as r")).rows[0].r;
+    expect(res.creators_scored).toBe(9);
+    const s = async (i: number) => (await client.query("select * from public.creator_scores where creator_id = $1", [ids[i]])).rows[0];
+    const star = await s(0);
+    expect(star.growth_rate).toBeCloseTo(1, 5);
+    expect(Number(star.components.followers_per_day)).toBeGreaterThan(9000);
+    const noHistory = await s(8);
+    expect(noHistory.growth_rate).toBeNull();
+    expect(noHistory.components.growth_component).toBeNull();
+    expect(Number(star.score)).toBeGreaterThan(Number((await s(1)).score));
+
+    await asUser(OWNER);
+    const rows = (await client.query("select creator_id, creator_score, followers, follower_growth_rate, avatar_url from public.v_rising_creators order by creator_score desc")).rows;
+    expect(rows).toHaveLength(9);
+    expect(rows.filter((r) => r.follower_growth_rate !== null)).toHaveLength(8);
+    const fastest = [...rows].sort((a, b) => Number(b.follower_growth_rate ?? -1) - Number(a.follower_growth_rate ?? -1))[0];
+    expect(fastest.creator_id).toBe(ids[0]);
+    expect(Number(fastest.followers)).toBe(20_000);
+    expect(fastest.avatar_url).toBe("https://example.test/av.jpg");
+    const comp = (await client.query("select (components->>'growth_component')::float as g from public.creator_scores order by g desc nulls last limit 1")).rows[0];
+    expect(comp.g).toBeGreaterThan(99);
+  });
 });
