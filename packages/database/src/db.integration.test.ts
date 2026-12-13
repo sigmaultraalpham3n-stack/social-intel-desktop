@@ -299,4 +299,40 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     const comp = (await client.query("select (components->>'growth_component')::float as g from public.creator_scores order by g desc nulls last limit 1")).rows[0];
     expect(comp.g).toBeGreaterThan(99);
   });
+  it("data-quality checks flag stale or failing collectors, implausible jumps and impossible engagement, and resolve when healthy", async () => {
+    await asService();
+    await client.query("delete from public.job_runs where job in ('collect-youtube', 'collect-twitch', 'collect-own')");
+    // YouTube last succeeded 10h ago (schedule 3h) -> stale. Twitch failed 3 times in a row. collect-own never ran -> not flagged.
+    await client.query("insert into public.job_runs (job, status, started_at, finished_at) values ('collect-youtube', 'succeeded', now() - interval '10 hours', now() - interval '10 hours')");
+    for (const h of [1, 2, 3]) {
+      await client.query("insert into public.job_runs (job, platform_id, status, started_at, finished_at, error) values ('collect-twitch', 'twitch', 'failed', now() - make_interval(hours => $1), now(), 'TEST')", [h]);
+    }
+    const item = (await client.query<{ id: string }>(
+      "insert into public.content_items (platform_id, content_type, external_id, url, last_seen_at) values ('youtube', 'video', 'TEST-dq', 'https://example.test/dq', now()) returning id")).rows[0]!.id;
+    for (const [h, v, l] of [[2, 2000, 10], [0, 500_000, 900_000]] as const) {
+      await client.query("insert into public.content_observations (item_id, observed_at, views, likes, source_provider, source_endpoint) values ($1, now() - make_interval(hours => $2), $3, $4, 'test', 'test')", [item, h, v, l]);
+    }
+    const r1 = (await client.query("select app.check_data_quality() as r")).rows[0].r;
+    expect(r1.new_flags).toBe(4);
+    const again = (await client.query("select app.check_data_quality() as r")).rows[0].r;
+    expect(again.new_flags).toBe(0); // no duplicates while a flag is open
+
+    await asUser(OWNER);
+    const open = (await client.query("select entity_id, flag, severity, item_title from public.v_data_quality order by flag, entity_id")).rows;
+    expect(open.map((r) => [r.entity_id === item ? "item" : r.entity_id, r.flag])).toEqual([
+      ["item", "implausible_jump"],
+      ["collect-twitch", "stale"],
+      ["collect-youtube", "stale"],
+      ["item", "suspicious_engagement"],
+    ]);
+    await client.query("reset role");
+    await asUser(INTRUDER);
+    expect((await client.query("select count(*)::int as n from public.v_data_quality")).rows[0].n).toBe(0);
+
+    await asService();
+    await client.query("insert into public.job_runs (job, status, started_at, finished_at) values ('collect-youtube', 'succeeded', now(), now())");
+    const r2 = (await client.query("select app.check_data_quality() as r")).rows[0].r;
+    expect(r2.resolved).toBe(1);
+    expect((await client.query("select count(*)::int as n from public.data_quality_flags where entity_id = 'collect-youtube' and resolved_at is null")).rows[0].n).toBe(0);
+  });
 });

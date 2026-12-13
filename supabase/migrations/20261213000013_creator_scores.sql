@@ -11,6 +11,7 @@ declare
 begin
   if v_owner is null or v_run is null then return jsonb_build_object('skipped', true); end if;
 
+  drop table if exists _cs;
   create temp table _cs on commit drop as
   with items as (
     select i.creator_id, avg(s.score) as avg_item_score, max(s.score) as best_item_score, avg(s.engagement_rate) as avg_eng, count(*) as n_items

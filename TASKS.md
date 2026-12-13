@@ -25,7 +25,9 @@
 
 ## Step 5a — YouTube
 - [x] Creator subscriber snapshots + creator score (000013), tested locally
-- [ ] Deploy 000013 (Jackson, PC)
+- [x] Data-quality checks (000014), tested locally
+- [ ] Deploy 000013–000014 (Jackson, PC)
+- [ ] Show v_data_quality flags on the Status tab (after the PC free-features work lands)
 - [x] Adapter + tests
 - [x] collect-youtube Edge Function
 - [x] Real data verified in production (537 items, 2026-12-13)

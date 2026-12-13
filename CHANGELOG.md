@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Data-quality checks (migration 000014, hourly at :50): flags collectors with no good run in 2.5x their schedule or 3 failures in a row (auto-resolves), failed SQL jobs, view jumps over 50x within 6h, and likes above views. Open flags in `v_data_quality`. Flags never change or delete data.
 - Creator stats (migration 000013): collect-youtube now records subscriber counts and avatars for creators seen in the last day (free channels.list, max 250/run, hidden counts stay "Not available"); hourly creator score from subscriber growth, item scores and size. `v_rising_creators` gains creator_score, followers, followers_per_day, follower_growth_rate, avatar_url.
 - Performance tab: your own YouTube channel stats (public) and TikTok account (read-only sign-in).
 - UI redesign: new dark design system with a light theme toggle (Settings and sidebar), SVG icon set, animated cards and charts (stream graph, momentum rings, donuts, gauge, bubble scatter, packed bubbles, heatmap, radar, histograms). Every tab has its own layout; Overview is a rich dashboard. Item lists fixed (rows no longer collapse), Twitch thumbnail templates filled in. Tabs without data sources show a styled "coming soon" card.
