@@ -95,6 +95,18 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     await expectFail("insert into public.api_usage (provider, endpoint, est_cost_usd, status) values ('x','e',0,'charged')", [], /row-level security/);
   });
 
+  it("the real service_role (Edge Functions) can read and write app tables; anon gets nothing", async () => {
+    await client.query("set local role service_role");
+    await client.query("select value from public.app_state where key = 'monitoring_enabled'");
+    await client.query("insert into public.job_runs (owner_id, job, status) values ($1, 'test-job', 'running')", [OWNER]);
+    await client.query("reset role");
+    await client.query("set local role anon");
+    await expectFail("select * from public.app_state", [], /permission denied/);
+    await client.query("reset role");
+    await asUser(OWNER);
+    await expectFail("insert into public.genres (slug, name) values ('test-genre', 'Test')", [], /permission denied/);
+  });
+
   it("reserves within the provider cap and blocks the request that would exceed it", async () => {
     await asService();
     expect(await reserve("x", 6.5)).not.toBeNull();

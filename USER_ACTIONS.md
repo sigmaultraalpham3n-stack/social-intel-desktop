@@ -42,7 +42,7 @@ Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access 
 2. Left sidebar: **Authentication** → **Users** → **Add user** → **Create new user**. Enter your email and a new strong password (save it in your password manager), tick **Auto Confirm User**, click **Create user**. This becomes the only owner account.
 3. Left sidebar: **Authentication** → **Sign In / Providers** (may be called "Providers" or "Settings"). Turn **off** "Allow new users to sign up". Click **Save**.
 
-### ☐ A6. YouTube API key — free
+### ☑ A6. YouTube API key — free (done 2026-12-13)
 1. https://console.cloud.google.com → sign in with Google → accept terms.
 2. Top bar project picker → **New project** → name `social-intel` → **Create**; make sure it's selected.
 3. Search bar: **YouTube Data API v3** → **Enable**.

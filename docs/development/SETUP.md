@@ -18,6 +18,7 @@
 Migrations live in `supabase/migrations`. Integration tests (RLS, owner claim, budget caps) run when `TEST_DATABASE_URL` points at a disposable database:
 ```bash
 docker run -d --name sid-testdb -e POSTGRES_PASSWORD=testpw -p 54329:5432 supabase/postgres:17.6.1.054
+psql "postgres://postgres:testpw@localhost:54329/postgres" -c "alter default privileges for role postgres in schema public revoke select, insert, update, delete on tables from anon, authenticated, service_role"  # secretlint-disable-line -- mimic hosted Supabase
 for f in supabase/migrations/*.sql; do psql "postgres://postgres:testpw@localhost:54329/postgres" -v ON_ERROR_STOP=1 -q -f "$f"; done  # secretlint-disable-line -- throwaway local test DB
 TEST_DATABASE_URL=postgres://postgres:testpw@localhost:54329/postgres pnpm test  # secretlint-disable-line -- throwaway local test DB
 ```
