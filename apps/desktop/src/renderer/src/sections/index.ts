@@ -4,22 +4,23 @@ export interface SectionDef {
   group: "Discover" | "Analyze" | "Personal" | "System";
   icon: string; // single glyph until the icon set lands in Step 8
   shortcut?: string;
+  blurb: string;
 }
 
 /** The 14 sections from the spec, in sidebar order. */
 export const SECTIONS: SectionDef[] = [
-  { id: "overview", label: "Overview", group: "Discover", icon: "◎", shortcut: "Ctrl+1" },
-  { id: "trending-now", label: "Trending Now", group: "Discover", icon: "▲", shortcut: "Ctrl+2" },
-  { id: "emerging", label: "Emerging Trends", group: "Discover", icon: "◢", shortcut: "Ctrl+3" },
-  { id: "videos", label: "Trending Videos", group: "Discover", icon: "▶", shortcut: "Ctrl+4" },
-  { id: "topics", label: "Trending Topics", group: "Discover", icon: "#", shortcut: "Ctrl+5" },
-  { id: "creators", label: "Rising Creators", group: "Discover", icon: "★", shortcut: "Ctrl+6" },
-  { id: "genres", label: "Genre Explorer", group: "Analyze", icon: "▦", shortcut: "Ctrl+7" },
-  { id: "platforms", label: "Platform Analytics", group: "Analyze", icon: "▤", shortcut: "Ctrl+8" },
-  { id: "ai", label: "AI Insights", group: "Analyze", icon: "✦", shortcut: "Ctrl+9" },
-  { id: "performance", label: "Performance", group: "Personal", icon: "↗" },
-  { id: "search", label: "Search and Discovery", group: "Personal", icon: "⌕", shortcut: "Ctrl+K" },
-  { id: "saved", label: "Saved", group: "Personal", icon: "❏" },
-  { id: "notifications", label: "Notifications", group: "System", icon: "◉" },
-  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+," },
+  { id: "overview", label: "Overview", group: "Discover", icon: "◎", shortcut: "Ctrl+1", blurb: "Everything happening across your platforms at a glance" },
+  { id: "trending-now", label: "Trending Now", group: "Discover", icon: "▲", shortcut: "Ctrl+2", blurb: "The highest-scoring items right now" },
+  { id: "emerging", label: "Emerging Trends", group: "Discover", icon: "◢", shortcut: "Ctrl+3", blurb: "Items growing fast before they peak" },
+  { id: "videos", label: "Trending Videos", group: "Discover", icon: "▶", shortcut: "Ctrl+4", blurb: "Top videos, Shorts and clips" },
+  { id: "topics", label: "Trending Topics", group: "Discover", icon: "#", shortcut: "Ctrl+5", blurb: "Hashtags several creators are using" },
+  { id: "creators", label: "Rising Creators", group: "Discover", icon: "★", shortcut: "Ctrl+6", blurb: "Creators with the strongest items right now" },
+  { id: "genres", label: "Genre Explorer", group: "Analyze", icon: "▦", shortcut: "Ctrl+7", blurb: "Which genres are hot on which platform" },
+  { id: "platforms", label: "Platform Analytics", group: "Analyze", icon: "▤", shortcut: "Ctrl+8", blurb: "How each platform compares" },
+  { id: "ai", label: "AI Insights", group: "Analyze", icon: "✦", shortcut: "Ctrl+9", blurb: "AI summaries of what is changing" },
+  { id: "performance", label: "Performance", group: "Personal", icon: "↗", blurb: "How your own accounts are doing" },
+  { id: "search", label: "Search and Discovery", group: "Personal", icon: "⌕", shortcut: "Ctrl+K", blurb: "Find anything in your collected data" },
+  { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items and searches you saved" },
+  { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Alerts about new trends" },
+  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance and account" },
 ];

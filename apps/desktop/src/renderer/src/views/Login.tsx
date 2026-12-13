@@ -9,11 +9,11 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
 
   if (!status.configured) {
     return (
-      <div className="login">
-        <h1>Social Intel</h1>
+      <div className="login-wrap"><div className="login">
+        <span className="brand-mark" /><h1>Social Intel</h1>
         <p>This copy of the app isn't connected to your Supabase project yet.</p>
         <p className="muted">Run <code>node scripts/setup-desktop-env.mjs</code> in the project folder, then rebuild the app.</p>
-      </div>
+      </div></div>
     );
   }
   const submit = async (e: React.FormEvent) => {
@@ -30,13 +30,13 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
     }
   };
   return (
-    <form className="login" onSubmit={submit}>
-      <h1>Social Intel</h1>
+    <div className="login-wrap"><form className="login" onSubmit={submit}>
+      <span className="brand-mark" /><h1>Social Intel</h1>
       <p className="muted">Sign in with the app login you created in Supabase.</p>
       <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
       <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {error && <p className="error">{error}</p>}
       <button className="btn primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
-    </form>
+    </form></div>
   );
 }

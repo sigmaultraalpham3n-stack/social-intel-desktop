@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- UI redesign: new dark design system with a light theme toggle (Settings and sidebar), SVG icon set, animated cards and charts (stream graph, momentum rings, donuts, gauge, bubble scatter, packed bubbles, heatmap, radar, histograms). Every tab has its own layout; Overview is a rich dashboard. Item lists fixed (rows no longer collapse), Twitch thumbnail templates filled in. Tabs without data sources show a styled "coming soon" card.
 - Desktop app shows real data: sign-in, Overview, Trending Now, Emerging, Videos, Topics, Rising Creators, Genre Explorer, Platform Analytics.
 - Trend engine v1: hourly item scores (velocity z-score, size, engagement), stages, confidence, hashtag topics, rule-based genres and genre popularity.
 - Twitch collector: live streams hourly and top-game clips every 3 hours (free Helix API); new content type `clip`.

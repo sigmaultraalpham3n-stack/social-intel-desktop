@@ -26,6 +26,7 @@
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
+- 2026-12-13 ~11:15 CT (Jackson's PC, UI redesign): typecheck, lint, 40 tests (15 DB integration skipped locally), secretlint and desktop build pass; every tab screenshotted against live data in dark and light.
 - 2026-12-13 09:30 CT: 13/13 DB integration tests pass against hosted-style default privileges with migration 000007.
 - 2026-12-13 15:05 CT: 44/44 tests (12 DB integration incl. retention) pass; typecheck, lint, secretlint pass.
 - 2026-12-13 afternoon: 35/35 tests (incl. 11 DB integration) pass; typecheck, lint, secretlint pass.
