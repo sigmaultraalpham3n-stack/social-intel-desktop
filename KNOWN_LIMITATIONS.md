@@ -23,12 +23,20 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - History for any platform starts the day we begin collecting; no platform provides past growth curves for other people's content.
 - Growth rates are calculated by this app from our own snapshots and are labelled as such.
 - Follower growth for other creators is only as good as our snapshot frequency.
-- YouTube subscriber counts are rounded by YouTube.
+- YouTube subscriber counts are rounded by YouTube; channels that hide their count show "Not available". Snapshots are taken for at most 250 recently trending creators per run, once a day each, so growth needs two days of data to appear.
+- Twitch follower counts need a broadcaster/moderator sign-in, so Twitch creators are ranked by their item scores only.
+- Data-quality flags are heuristics (e.g. a >50x view jump in 6 h). A flag means "double-check", not "wrong".
 
 ## Infrastructure
 - Supabase Free plan: 500 MB database (drives retention rules), project may pause after a week with no activity.
 - Unsigned installer: Windows SmartScreen will warn on first install.
 - Collection runs in the cloud; the desktop must be open (or in the tray) to show Windows toasts.
+- Updates are local: the app offers installers built on this PC (`pnpm.cmd release:win`). There is no download server because Supabase Free limits files to 50 MB and the repository is private. Versions before 0.1.1 must be updated once by hand.
+- Refresh schedules can only be set from a fixed list of free, quota-safe intervals.
 
 ## Not yet implemented
-Everything beyond documentation. See PROGRESS.md.
+- AI Insights (needs an Anthropic API key; $4/month cap; awaiting approval).
+- X/Twitter (pay-per-use, $7/month cap; awaiting approval).
+- Instagram, Facebook, Threads and Pinterest discovery (need Meta/Pinterest app review). Reddit (API closed to new apps). TikTok trend discovery (no legitimate API).
+- Search and Discovery covers collected items only.
+See PROGRESS.md.
