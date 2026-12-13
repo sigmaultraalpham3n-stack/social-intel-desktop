@@ -37,6 +37,11 @@ Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access 
 4. Do not add a payment card or upgrade.
 5. Tell Claude "Supabase done". Claude then links the project from your PC with `supabase login`, which opens a browser sign-in; no keys are pasted into chat.
 
+### ☐ A14. Create your app login and lock sign-ups — free
+1. Open https://supabase.com/dashboard and click your project.
+2. Left sidebar: **Authentication** → **Users** → **Add user** → **Create new user**. Enter your email and a new strong password (save it in your password manager), tick **Auto Confirm User**, click **Create user**. This becomes the only owner account.
+3. Left sidebar: **Authentication** → **Sign In / Providers** (may be called "Providers" or "Settings"). Turn **off** "Allow new users to sign up". Click **Save**.
+
 ## Needed soon (Step 5) — instructions provided when we get there
 | # | Action | Cost |
 |---|---|---|

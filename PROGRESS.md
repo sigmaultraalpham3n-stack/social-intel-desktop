@@ -30,5 +30,6 @@
 - 2026-12-13 (Linux container): typecheck pass, lint pass, 12/12 unit tests pass, secretlint pass, desktop production build pass.
 
 ## Next action
-- Link Jackson's Supabase project from the PC (`supabase login` → `link` → `db push --remote`), create owner user, disable sign-ups.
+- DONE 2026-12-13: Supabase project linked (ref ikcovmwyijzkafqzouqb, us-east-2, Free plan, name still the default) and migrations 000001–000003 pushed; 40 tables, seed rows present.
+- Jackson creates his owner login (Dashboard → Authentication → Users → Add user), then disables sign-ups (A14).
 - Then Supabase implementations of BudgetGuard/CollectionStore/JobStore + Edge Function wrapper, then Step 5a YouTube.
