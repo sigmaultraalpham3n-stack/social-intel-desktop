@@ -4,7 +4,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 
 export default tseslint.config(
-  { ignores: ["**/dist/**", "**/out/**", "**/release/**", "**/node_modules/**", "**/*.d.ts"] },
+  { ignores: ["supabase/functions/**/bundle.js", "**/dist/**", "**/out/**", "**/release/**", "**/node_modules/**", "**/*.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

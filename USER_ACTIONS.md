@@ -37,15 +37,23 @@ Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access 
 4. Do not add a payment card or upgrade.
 5. Tell Claude "Supabase done". Claude then links the project from your PC with `supabase login`, which opens a browser sign-in; no keys are pasted into chat.
 
-### ☐ A14. Create your app login and lock sign-ups — free
+### ☑ A14. Create your app login and lock sign-ups — free (done 2026-12-13)
 1. Open https://supabase.com/dashboard and click your project.
 2. Left sidebar: **Authentication** → **Users** → **Add user** → **Create new user**. Enter your email and a new strong password (save it in your password manager), tick **Auto Confirm User**, click **Create user**. This becomes the only owner account.
 3. Left sidebar: **Authentication** → **Sign In / Providers** (may be called "Providers" or "Settings"). Turn **off** "Allow new users to sign up". Click **Save**.
 
+### ☐ A6. YouTube API key — free
+1. https://console.cloud.google.com → sign in with Google → accept terms.
+2. Top bar project picker → **New project** → name `social-intel` → **Create**; make sure it's selected.
+3. Search bar: **YouTube Data API v3** → **Enable**.
+4. **APIs & Services → Credentials → + Create credentials → API key**. Copy it (don't paste it in chat).
+5. **Edit API key** → API restrictions → **Restrict key** → tick **YouTube Data API v3** → **Save**.
+6. Supabase dashboard → your project → **Edge Functions → Secrets** → add `YOUTUBE_API_KEY` = the key → **Save**.
+If Google asks for a card or billing account: stop and tell Claude. (YouTube Analytics OAuth for your own channel comes later.)
+
 ## Needed soon (Step 5) — instructions provided when we get there
 | # | Action | Cost |
 |---|---|---|
-| ☐ A6 | Google Cloud project + enable YouTube Data API v3 and YouTube Analytics API, create API key and OAuth client | $0 |
 | ☐ A7 | Twitch developer app (https://dev.twitch.tv/console) | $0 |
 | ☐ A8 | Meta developer app (Instagram, Facebook Pages, Threads); Instagram must be a Business or Creator account | $0 |
 | ☐ A9 | Pinterest developer app; request Trends access | $0 |

@@ -1,0 +1,46 @@
+{
+  "_comment": "TEST DATA ONLY. Synthetic response shaped like YouTube videos.list (chart=mostPopular). Not real analytics.",
+  "items": [
+    {
+      "id": "TESTvid0001",
+      "snippet": {
+        "publishedAt": "2026-01-01T12:00:00Z",
+        "channelId": "UCTESTchannel01",
+        "channelTitle": "Test Channel One",
+        "title": "Test video about #Gaming news",
+        "description": "Synthetic description #TestTag",
+        "categoryId": "20",
+        "liveBroadcastContent": "none",
+        "thumbnails": { "high": { "url": "https://i.ytimg.com/vi/TESTvid0001/hqdefault.jpg" } }
+      },
+      "statistics": { "viewCount": "1000", "likeCount": "100", "commentCount": "10" },
+      "contentDetails": { "duration": "PT12M30S" }
+    },
+    {
+      "id": "TESTvid0002",
+      "snippet": {
+        "publishedAt": "2026-01-01T13:00:00Z",
+        "channelId": "UCTESTchannel02",
+        "channelTitle": "Test Channel Two",
+        "title": "Short test clip",
+        "categoryId": "24",
+        "liveBroadcastContent": "none"
+      },
+      "statistics": { "viewCount": "500" },
+      "contentDetails": { "duration": "PT45S" }
+    },
+    {
+      "id": "TESTvid0003",
+      "snippet": {
+        "channelId": "UCTESTchannel01",
+        "channelTitle": "Test Channel One",
+        "title": "Test live stream",
+        "liveBroadcastContent": "live"
+      },
+      "statistics": { "viewCount": "50", "likeCount": "5" },
+      "contentDetails": { "duration": "P0D" },
+      "liveStreamingDetails": { "concurrentViewers": "321" }
+    },
+    { "id": "TESTbroken", "statistics": { "viewCount": "1" } }
+  ]
+}

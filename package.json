@@ -15,7 +15,8 @@
     "test": "vitest run",
     "secrets:check": "secretlint \"**/*\"",
     "dist:win": "pnpm --filter @sid/desktop dist:win",
-    "prepare": "simple-git-hooks"
+    "prepare": "simple-git-hooks",
+    "build:functions": "pnpm --filter @sid/edge build"
   },
   "simple-git-hooks": {
     "pre-commit": "pnpm secrets:check"

@@ -1,0 +1,19 @@
+{
+  "name": "@sid/edge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Supabase Edge Function entry points, bundled with esbuild into supabase/functions/*/bundle.js.",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "@sid/integrations": "workspace:*",
+    "@sid/jobs": "workspace:*",
+    "@sid/shared": "workspace:*",
+    "@sid/store-supabase": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": { "esbuild": "^0.28.0" }
+}

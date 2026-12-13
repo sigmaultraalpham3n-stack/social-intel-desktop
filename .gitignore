@@ -15,3 +15,6 @@ Thumbs.db
 *.pfx
 *.p12
 supabase/.temp/
+
+# Generated Edge Function bundles (pnpm --filter @sid/edge build)
+supabase/functions/*/bundle.js

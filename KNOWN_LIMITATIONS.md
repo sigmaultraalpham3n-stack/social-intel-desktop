@@ -15,6 +15,10 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 | YouTube | Shares and dislikes not provided; stats of others' channels may be kept only 30 days without a compliance audit; search capped at 100 calls/day | Shares shown as unavailable; YouTube history charts limited to 30 days by default |
 | Twitch | No likes/shares; no historical viewer data from the API | History built from our own snapshots from the day collection starts |
 
+## Classification heuristics
+- YouTube Shorts are identified as videos of 3 minutes or less from the most-popular chart; the API has no explicit Shorts flag.
+- YouTube chart coverage: overall chart plus 14 categories per configured region (default US). Some categories have no chart in some regions.
+
 ## Metrics generally
 - History for any platform starts the day we begin collecting; no platform provides past growth curves for other people's content.
 - Growth rates are calculated by this app from our own snapshots and are labelled as such.

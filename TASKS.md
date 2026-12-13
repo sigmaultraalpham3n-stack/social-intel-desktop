@@ -16,8 +16,14 @@
 
 ## Step 4 — Backend
 - [x] Migrations, RLS, owner claim (tested locally)
-- [ ] Apply migrations to Jackson's Supabase project; create owner user; disable sign-ups
+- [x] Apply migrations 1–3 to Jackson's Supabase project; owner user; sign-ups disabled
+- [ ] Push migrations 4–6 and deploy functions (scripts/deploy-backend.mjs)
 - [x] Adapter SDK, rate limiter, budget guard (SQL), usage ledger
-- [ ] Supabase-backed BudgetGuard/CollectionStore/JobStore + Edge Function wrapper
+- [x] Supabase-backed BudgetGuard/CollectionStore/JobStore + Edge Function wrapper
 - [x] Job runner with job_runs logging
-- [ ] pg_cron schedules
+- [x] pg_cron schedules + nightly roll-up/retention
+
+## Step 5a — YouTube
+- [x] Adapter + tests
+- [x] collect-youtube Edge Function
+- [ ] Real data verified in production

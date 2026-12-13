@@ -91,6 +91,7 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
   it("signed-in users cannot call budget functions or write the usage ledger", async () => {
     await asUser(OWNER);
     await expectFail("select app.budget_reserve('x', 'e', 0.01)", [], /permission denied/);
+    await expectFail("select public.svc_budget_reserve('x', 'e', 0.01)", [], /permission denied/);
     await expectFail("insert into public.api_usage (provider, endpoint, est_cost_usd, status) values ('x','e',0,'charged')", [], /row-level security/);
   });
 
@@ -138,5 +139,32 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     await asService();
     await client.query("update public.app_state set value = 'false' where key = 'optional_paid_enabled'");
     expect(await reserve("x", 0.01)).toBeNull();
+  });
+
+  it("retention deletes YouTube data older than 30 days and rolls up other platforms", async () => {
+    await asService();
+    const ins = async (platform: string, ext: string, retention: string, lastSeenDaysAgo: number) =>
+      (await client.query<{ id: string }>(
+        `insert into public.content_items (platform_id, content_type, external_id, url, retention_class, last_seen_at)
+         values ($1, 'video', $2, 'https://example.test/' || $2, $3, now() - make_interval(days => $4)) returning id`,
+        [platform, ext, retention, lastSeenDaysAgo],
+      )).rows[0]!.id;
+    const oldYt = await ins("youtube", "TEST-old", "youtube_30d", 31);
+    const freshYt = await ins("youtube", "TEST-fresh", "youtube_30d", 1);
+    const tw = await ins("twitch", "TEST-tw", "standard", 0);
+    for (const [id, hoursAgo, views] of [[freshYt, 24 * 31, 1], [freshYt, 1, 2], [tw, 2, 10], [tw, 1, 15]] as const) {
+      await client.query(
+        "insert into public.content_observations (item_id, observed_at, views, source_provider, source_endpoint) values ($1, now() - make_interval(hours => $2), $3, 'test', 'test')",
+        [id, hoursAgo, views],
+      );
+    }
+    await client.query("select app.rollup_and_retention()");
+    const items = await client.query("select external_id from public.content_items order by external_id");
+    expect(items.rows.map((r) => r.external_id)).toEqual(["TEST-fresh", "TEST-tw"]);
+    expect((await client.query("select views from public.content_observations where item_id = $1", [freshYt])).rows).toEqual([{ views: "2" }]);
+    const daily = await client.query("select views_last, n_obs from public.content_observations_daily where item_id = $1", [tw]);
+    expect(daily.rows.length).toBeGreaterThanOrEqual(1);
+    expect(daily.rows.some((r) => r.views_last === "15")).toBe(true);
+    void oldYt;
   });
 });

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Step 4 (backend foundation). Resumed 2026-12-13 afternoon. Updated 2026-12-13.
+**Current phase:** Step 4 done in code; Step 5a (YouTube) built, waiting for deploy + YouTube API key. Updated 2026-12-13.
 
 ## Completed
 - Read and confirmed the full spec.
@@ -23,13 +23,19 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
-- None.
+- Waiting on A6 (YouTube API key stored as Supabase secret).
 
 ## Latest successful tests
+- 2026-12-13 15:05 CT: 44/44 tests (12 DB integration incl. retention) pass; typecheck, lint, secretlint pass.
 - 2026-12-13 afternoon: 35/35 tests (incl. 11 DB integration) pass; typecheck, lint, secretlint pass.
 - 2026-12-13 (Linux container): typecheck pass, lint pass, 12/12 unit tests pass, secretlint pass, desktop production build pass.
 
 ## Next action
 - DONE 2026-12-13: Supabase project linked (ref ikcovmwyijzkafqzouqb, us-east-2, Free plan, name still the default) and migrations 000001–000003 pushed; 40 tables, seed rows present.
-- Jackson creates his owner login (Dashboard → Authentication → Users → Add user), then disables sign-ups (A14).
-- Then Supabase implementations of BudgetGuard/CollectionStore/JobStore + Edge Function wrapper, then Step 5a YouTube.
+- DONE: owner login created (verified: 1 owner, 5 budget rows); Jackson reports sign-ups disabled.
+- Migrations 000004–000006 written (service RPC wrappers, owner check, pg_cron schedules: YouTube every 3h at :07, nightly roll-up/retention 08:30 UTC). Not yet pushed to Supabase.
+- Supabase-backed BudgetGuard / CollectionStore / JobStore (backend/store-supabase).
+- YouTube adapter (backend/integrations/src/youtube): mostPopular charts overall + 14 categories per region (default US), videos/shorts (≤3 min heuristic)/livestreams, hashtags, null for unprovided metrics. 8 tests on labelled TEST fixtures.
+- Edge Function collect-youtube (backend/edge, bundled with esbuild); authorizes scheduler secret or owner token.
+- `node scripts/deploy-backend.mjs`: builds bundles, pushes migrations, rotates scheduler secret (never printed), deploys functions.
+- Run deploy script on PC; Jackson adds YOUTUBE_API_KEY secret (A6); trigger first collection and verify real rows.
