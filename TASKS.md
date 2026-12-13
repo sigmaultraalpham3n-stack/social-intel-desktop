@@ -31,5 +31,5 @@
 ## Step 5b — Twitch
 - [x] Adapter + tests (streams, clips)
 - [x] collect-twitch Edge Function + schedule (migration 000009)
-- [ ] Jackson: Twitch keys (A7) + redeploy
-- [ ] Real data verified in production
+- [x] Jackson: Twitch keys (A7) + redeploy
+- [x] Real data verified in production (385 items, 2026-12-13)

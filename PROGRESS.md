@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Step 5a (YouTube) deployed; live and collecting every 3h (migrations 000001–000008 applied). Updated 2026-12-13.
+**Current phase:** YouTube + Twitch collecting in production; YouTube live and collecting every 3h (migrations 000001–000008 applied). Updated 2026-12-13.
 
 ## Completed
 - Read and confirmed the full spec.
@@ -43,4 +43,5 @@
 - Second run: 000007 worked, YouTube reached, but job failed at budget settle ('Usage is not an open reservation') because free calls are logged as 'free' and settle only accepted 'reserved'. Migration 000008 makes settle accept free rows (14/14 DB tests).
 - **First real collection 2026-12-13 15:24 UTC: partial, 622 items in, 537 new (148 video / 339 short mid-run), 622 observations, 15 free api_usage rows, $0.** One category chart returned 404; now mapped to not_available and skipped quietly (needs the next function deploy).
 - Step 5b Twitch built: TwitchAdapter (app token, top live streams 2×100 hourly, top 10 games × 20 clips from the last 24 h every 3rd hour), collect-twitch Edge Function, migration 000009 (content type 'clip', cron at :15). Store no longer lets partial creator records (clips lack login) overwrite fuller ones. 6 adapter tests.
-- NEXT: Jackson does A7 (Twitch keys) and redeploys; verify first Twitch run. Then own accounts (5d).
+- **First Twitch run 2026-12-13 ~15:50 UTC: succeeded, 385 items (198 live streams, 187 clips), $0.** YouTube re-run succeeded with no 404 warning. Total 922 items.
+- NEXT: trend engine (Step 6) and desktop screens (Step 8) on the collected data, so Jackson can see results; own accounts (5d) later.
