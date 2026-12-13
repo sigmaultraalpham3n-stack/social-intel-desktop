@@ -37,7 +37,7 @@ const dir = mkdtempSync(join(tmpdir(), "sid-deploy-"));
 try {
   const envFile = join(dir, "secrets.env");
   writeFileSync(envFile, `CRON_SECRET=${secret}\n`, { mode: 0o600 });
-  run(["secrets", "set", "--env-file", envFile], { quiet: true });
+  run(["secrets", "set", "--env-file", envFile, "--yes"], { quiet: true });
 
   const sqlFile = join(dir, "vault.sql");
   const upsert = (name, value) => `
