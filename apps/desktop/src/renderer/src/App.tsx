@@ -13,6 +13,7 @@ import { PerformanceView } from "./views/PerformanceView";
 import { NotificationsView, SavedView } from "./views/PersonalViews";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 
 const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
@@ -103,7 +104,7 @@ export function App() {
     <div className="shell">
       <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} badges={{ notifications: unread }} />
       <main className="content">
-        <UpdateBanner />
+        <ErrorBoundary label="Update check" compact><UpdateBanner /></ErrorBoundary>
         <header className="content-header">
           <div>
             <h1>{section.label}</h1>
@@ -115,12 +116,14 @@ export function App() {
           </div>
         </header>
         <div key={`${section.id}#${refreshKey}`}>
+          <ErrorBoundary label={section.label}>
           {views[section.id] ?? (
             <section className="card" style={{ maxWidth: 560 }}>
               <div className="card-title" style={{ marginBottom: 8 }}><Icon name={section.id} size={16} />{section.label} is coming soon</div>
               <p className="muted small" style={{ margin: 0 }}>This section needs data sources that aren't connected yet. It will show real data once they are; no sample or placeholder numbers are ever shown.</p>
             </section>
           )}
+          </ErrorBoundary>
         </div>
       </main>
     </div>
