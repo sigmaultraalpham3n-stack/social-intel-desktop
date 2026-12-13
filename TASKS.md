@@ -28,7 +28,7 @@
 - [x] Data-quality checks (000016), tested locally
 - [ ] Deploy 000015–000016 (Jackson, PC)
 - [x] Beginner user guide (docs/USER_GUIDE.md)
-- [ ] Show v_data_quality flags on the Status tab (after the PC free-features work lands)
+- [x] Show data-quality flags (Platform Analytics + Overview) and creator scores (Rising Creators) in the app
 - [x] Adapter + tests
 - [x] collect-youtube Edge Function
 - [x] Real data verified in production (537 items, 2026-12-13)

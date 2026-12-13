@@ -76,7 +76,11 @@ export function TopicsView() {
 export function CreatorsView() {
   const [platform, setPlatform] = useState<Platform | "">("");
   const q = useData<{ view: "creators"; rows: Row[] }>({ view: "creators", limit: 200, ...(platform ? { platform } : {}) });
-  const rows = q.data?.rows ?? [];
+  // Once creator scores exist (migration 000015) rank by them; otherwise by average item score.
+  const raw = q.data?.rows ?? [];
+  const hasCreatorScore = raw.some((r) => num(r["creator_score"]) !== null);
+  const rankScore = (r: Row) => (hasCreatorScore ? num(r["creator_score"]) : null) ?? num(r["avg_score"]);
+  const rows = hasCreatorScore ? [...raw].sort((a, b) => (rankScore(b) ?? -1) - (rankScore(a) ?? -1)) : raw;
   const podium = rows.slice(0, 3);
   const order = [1, 0, 2].filter((i) => podium[i]);
   return (
@@ -93,17 +97,20 @@ export function CreatorsView() {
             return (
               <div key={String(r["creator_id"])} className={`card podium-${idx + 1}`} style={{ ["--i" as string]: k }}>
                 <div className="podium-medal" style={{ background: idx === 0 ? "linear-gradient(135deg,#fde68a,#f59e0b)" : idx === 1 ? "linear-gradient(135deg,#e5e7eb,#9ca3af)" : "linear-gradient(135deg,#fdba74,#c2410c)" }}>{idx + 1}</div>
-                <ScoreRing score={num(r["avg_score"])} size={idx === 0 ? 86 : 70} color={color} />
+                <ScoreRing score={rankScore(r)} size={idx === 0 ? 86 : 70} color={color} />
                 <button className="link" style={{ fontWeight: 700, fontSize: 15, textAlign: "center" }} onClick={() => open(r["creator_url"])}>{String(r["creator_name"] ?? "Not available")}</button>
                 <PlatformTag id={r["platform_id"]} />
                 <div className="faint small">{fmtNum(r["items"])} trending items · best {fmtNum(r["best_score"])}</div>
+                {num(r["followers"]) !== null && <div className="faint small">{fmtNum(r["followers"])} subscribers{growthText(r)}</div>}
               </div>
             );
           })}
         </div>
       )}
       {rows.length > 0 && (
-        <Card i={3} title="Leaderboard" icon="creators" sub="Ranked by the average trend score of each creator's items in the latest run. Follower counts are not collected yet.">
+        <Card i={3} title="Leaderboard" icon="creators" sub={hasCreatorScore
+            ? "Ranked by creator score: subscriber growth over the last day (45%), how well their trending items score (40%) and channel size (15%). Twitch creators (no follower counts available) are ranked by their item scores."
+            : "Ranked by the average trend score of each creator's items in the latest run. Creator scores with subscriber growth appear after the next backend update."}>
           <div className="leader">
             {rows.map((r, i) => (
               <div key={String(r["creator_id"])} className="leader-row" style={{ ["--i" as string]: Math.min(i, 30) }}>
@@ -114,8 +121,10 @@ export function CreatorsView() {
                   <Star type="creator" id={r["creator_id"]} size={15} />
                 </span>
                 <span className="track" style={{ height: 7 }}><span style={{ width: `${Math.max(0, Math.min(100, num(r["avg_score"]) ?? 0))}%`, background: `linear-gradient(90deg, color-mix(in srgb, ${platformColor(r["platform_id"])} 40%, transparent), ${platformColor(r["platform_id"])})`, ["--i" as string]: Math.min(i, 30) }} /></span>
-                <span className="tabnum"><b>{fmtNum(r["avg_score"])}</b></span>
-                <span className="faint small tabnum">{fmtNum(r["items"])} items</span>
+                <span className="tabnum"><b>{fmtNum(rankScore(r))}</b></span>
+                <span className="faint small tabnum" title={num(r["followers"]) !== null ? `${fmtNum(r["followers"])} subscribers${growthText(r)}` : "Subscriber count not available"}>
+                  {num(r["followers"]) !== null ? `${fmtNum(r["followers"])} subs` : `${fmtNum(r["items"])} items`}
+                </span>
                 <span className="small tabnum" style={{ color: (num(r["emerging_items"]) ?? 0) + (num(r["early_items"]) ?? 0) > 0 ? "var(--good)" : "var(--text-3)" }}>{fmtNum((num(r["emerging_items"]) ?? 0) + (num(r["early_items"]) ?? 0))} rising</span>
               </div>
             ))}
@@ -124,6 +133,15 @@ export function CreatorsView() {
       )}
     </div>
   );
+}
+
+/** " · +1.2K/day (+3.4%)" from real snapshots, or "" when there is no earlier snapshot yet. */
+function growthText(r: Row): string {
+  const perDay = num(r["followers_per_day"]);
+  const rate = num(r["follower_growth_rate"]);
+  if (perDay === null) return "";
+  const sign = perDay >= 0 ? "+" : "−";
+  return ` · ${sign}${fmtNum(Math.abs(perDay))}/day${rate !== null ? ` (${sign}${Math.abs(100 * rate).toFixed(1)}%)` : ""}`;
 }
 
 /* ------------------------------------------------------------------ Genres */
@@ -196,7 +214,7 @@ function HeatRow({ name, cells, max, gi, cols }: { name: string; cells: { p: str
 const JOB_LABEL: Record<string, string> = { succeeded: "Healthy", partial: "Partly OK", failed: "Failed", running: "Running", skipped_paused: "Paused", skipped_budget: "Budget limit" };
 
 export function PlatformsView() {
-  const status = useData<{ view: "status"; jobs: Row[]; counts: Row[]; budget: Row[] }>({ view: "status" });
+  const status = useData<{ view: "status"; jobs: Row[]; counts: Row[]; budget: Row[]; flags: Row[] }>({ view: "status" });
   const items = useData<Items>({ view: "items", limit: 500 });
   if (!status.data) return <Status loading={status.loading} error={status.error} empty={false} onRetry={status.reload} />;
   const its = items.data?.rows ?? [];
@@ -253,7 +271,60 @@ export function PlatformsView() {
           );
         })}
       </div>
+      <DataQualityCard flags={status.data.flags ?? []} i={metrics.length + 1} />
     </div>
+  );
+}
+
+const SEVERITY_CLASS: Record<string, string> = { critical: "bad", warning: "warn", info: "" };
+
+/** Human wording for one data-quality flag. Only uses values the check recorded; nothing is estimated. */
+export function describeFlag(f: Row): { title: string; detail: string } {
+  const d = (f["detail"] ?? {}) as Record<string, unknown>;
+  const entity = String(f["entity_id"] ?? "");
+  const name = f["item_title"] ? String(f["item_title"]) : entity;
+  switch (f["flag"]) {
+    case "stale": {
+      const job = entity.replace(/^cron:/, "").replace(/^collect-/, "").replace(/-/g, " ");
+      return { title: `${job.replace(/^./, (c) => c.toUpperCase())} needs attention`, detail: `${String(d["reason"] ?? "not running")}${d["last_success"] ? ` · last success ${timeAgo(d["last_success"])}` : ""}` };
+    }
+    case "implausible_jump":
+      return { title: `Views jumped suddenly: ${name}`, detail: `${fmtNum(d["previous"])} → ${fmtNum(d["latest"])} views within a few hours. It may be real, or a platform counting glitch.` };
+    case "suspicious_engagement":
+      return { title: `More likes than views: ${name}`, detail: `${fmtNum(d["likes"])} likes vs ${fmtNum(d["views"])} views reported by the platform.` };
+    case "metric_regression":
+      return { title: `Views went down: ${name}`, detail: `${fmtNum(d["previous"])} → ${fmtNum(d["latest"])}. Usually the platform removing invalid views. Growth for that update is not scored.` };
+    default:
+      return { title: `${String(f["flag"])}: ${name}`, detail: "" };
+  }
+}
+
+function DataQualityCard({ flags, i }: { flags: Row[]; i: number }) {
+  return (
+    <Card span={12} i={i} title="Data quality" icon="bolt" sub="Automatic hourly checks. Flags never change or delete data; they tell you when a number deserves a second look.">
+      {flags.length === 0 ? (
+        <div className="muted small">No open flags. Collectors are running on schedule and no suspicious numbers were found in the last 7 days.</div>
+      ) : (
+        <div>
+          {flags.slice(0, 30).map((f) => {
+            const { title, detail } = describeFlag(f);
+            return (
+              <div key={String(f["id"])} className="stat-row" style={{ alignItems: "flex-start", gap: 12 }}>
+                <span style={{ display: "flex", gap: 8, minWidth: 0 }}>
+                  <span className={`pulse ${SEVERITY_CLASS[String(f["severity"])] ?? ""}`} style={{ marginTop: 6 }} />
+                  <span style={{ minWidth: 0 }}>
+                    {f["item_url"] ? <button className="link" onClick={() => open(f["item_url"])}>{title}</button> : <b>{title}</b>}
+                    {detail && <div className="faint small">{detail}</div>}
+                  </span>
+                </span>
+                <span className="faint small" style={{ whiteSpace: "nowrap" }}>{timeAgo(f["created_at"])}</span>
+              </div>
+            );
+          })}
+          {flags.length > 30 && <div className="faint small">and {flags.length - 30} more</div>}
+        </div>
+      )}
+    </Card>
   );
 }
 

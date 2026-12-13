@@ -162,7 +162,9 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
       fail("jobs", jobs.error);
       fail("counts", counts.error);
       fail("budget", budget.error);
-      return { view: "status", jobs: jobs.data ?? [], counts: counts.data ?? [], budget: budget.data ?? [] };
+      // Data-quality flags are optional: the view arrives with migration 000016, so a missing view means "no flags yet".
+      const flags = await d.from("v_data_quality").select("*").order("created_at", { ascending: false }).limit(100);
+      return { view: "status", jobs: jobs.data ?? [], counts: counts.data ?? [], budget: budget.data ?? [], flags: flags.error ? [] : (flags.data ?? []) };
     }
   }
 }

@@ -10,7 +10,7 @@ import { Status, open } from "./common";
 
 type Items = { view: "items"; rows: Row[] };
 type Genres = { view: "genres"; rows: Row[] };
-type StatusData = { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[] };
+type StatusData = { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[]; flags: Row[] };
 
 const ringColor = (p: string, t: string) => (p === "youtube" && t === "short" ? "var(--p-tiktok)" : t === "clip" ? "var(--warn)" : platformColor(p));
 
@@ -71,7 +71,9 @@ export function Overview({ go }: { go(section: string): void }) {
     .sort((a, b) => b.score - a.score)
     .slice(0, 7);
 
-  const healthy = status.data.jobs.every((j) => j["status"] === "succeeded" || j["status"] === "running");
+  const flags = status.data.flags ?? [];
+  const serious = flags.filter((f) => f["severity"] !== "info");
+  const healthy = serious.length === 0 && status.data.jobs.every((j) => j["status"] === "succeeded" || j["status"] === "running" || j["status"] === "skipped_paused");
 
   return (
     <div className="overview">
@@ -189,6 +191,12 @@ export function Overview({ go }: { go(section: string): void }) {
                 <span className="faint small">{JOB_LABEL[String(j["status"])] ?? String(j["status"])} · {timeAgo(j["finished_at"] ?? j["started_at"])}</span>
               </div>
             ))}
+            {flags.length > 0 && (
+              <button className="stat-row link" style={{ width: "100%" }} onClick={() => go("platforms")} title="Open Platform Analytics to see the data-quality flags">
+                <span style={{ display: "flex", alignItems: "center", gap: 8 }}><span className={`pulse ${serious.length ? "warn" : ""}`} />Data checks</span>
+                <span className="faint small">{flags.length} open flag{flags.length === 1 ? "" : "s"}</span>
+              </button>
+            )}
           </div>
         </Card>
 

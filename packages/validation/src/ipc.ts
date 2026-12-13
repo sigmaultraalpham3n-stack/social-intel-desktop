@@ -38,7 +38,7 @@ export interface AuthStatus {
 export type Row = Record<string, unknown>;
 export type DataResult =
   | { view: "items" | "creators" | "topics" | "genres"; rows: Row[] }
-  | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[] }
+  | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[]; flags: Row[] }
   | { view: "own"; accounts: Row[]; history: Row[]; content: Row[] }
   | { view: "item_history"; scores: Row[]; observations: Row[] }
   | { view: "topic_history"; rows: Row[] }

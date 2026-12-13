@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- App: Rising Creators ranks by creator score and shows subscribers and daily growth (falls back to item scores until 000015 is deployed). Platform Analytics has a Data quality card; Overview System card shows open flags.
 - Migration 000017: fix alerts generator (wrong column name made it fail, which also rolled back hourly trend scores because both ran in one cron command). Alerts now run in their own cron job at :42.
 - docs/USER_GUIDE.md: beginner guide to using the app (sign-in, data freshness, what the numbers mean, updating, troubleshooting).
 - Data-quality checks (migration 000016, renumbered from 000014, hourly at :50): flags collectors with no good run in 2.5x their schedule or 3 failures in a row (auto-resolves), failed SQL jobs, view jumps over 50x within 6h, and likes above views. Open flags in `v_data_quality`. Flags never change or delete data.
