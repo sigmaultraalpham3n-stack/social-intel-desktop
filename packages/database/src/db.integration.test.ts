@@ -107,6 +107,16 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     await expectFail("insert into public.genres (slug, name) values ('test-genre', 'Test')", [], /permission denied/);
   });
 
+  it("settling a free (zero-cost) call succeeds and keeps it out of spend", async () => {
+    await asService();
+    const ok = await reserve("youtube", 0);
+    await client.query("select app.budget_settle($1, 0, true)", [ok]);
+    const bad = await reserve("youtube", 0);
+    await client.query("select app.budget_settle($1, 0, false)", [bad]);
+    const rows = await client.query("select id, status from public.api_usage where id = any($1) order by id", [[ok, bad]]);
+    expect(rows.rows.map((r: { status: string }) => r.status)).toEqual(["free", "failed"]);
+  });
+
   it("reserves within the provider cap and blocks the request that would exceed it", async () => {
     await asService();
     expect(await reserve("x", 6.5)).not.toBeNull();

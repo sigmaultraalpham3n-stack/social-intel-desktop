@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** Step 5a (YouTube) deployed; first run failed on table permissions, fix in migration 000007 awaiting deploy. Updated 2026-12-13.
+**Current phase:** Step 5a (YouTube) deployed; fixes 000007 (grants, applied) and 000008 (free-call settle) — 000008 awaiting deploy. Updated 2026-12-13.
 
 ## Completed
 - Read and confirmed the full spec.
@@ -40,4 +40,5 @@
 - Edge Function collect-youtube (backend/edge, bundled with esbuild); authorizes scheduler secret or owner token.
 - `node scripts/deploy-backend.mjs`: builds bundles, pushes migrations, rotates scheduler secret (never printed), deploys functions.
 - First run 2026-12-13 failed: `permission denied for table app_state`. Hosted Supabase default privileges give API roles no table DML. Migration 000007 adds explicit grants (service_role DML, authenticated DML under RLS, reference tables read-only, anon nothing); CI and local tests now mimic hosted defaults (reproduced: 5 failures before, 13/13 pass after).
+- Second run: 000007 worked, YouTube reached, but job failed at budget settle ('Usage is not an open reservation') because free calls are logged as 'free' and settle only accepted 'reserved'. Migration 000008 makes settle accept free rows (14/14 DB tests).
 - NEXT: run deploy script on PC again, trigger collect-youtube, verify real rows.

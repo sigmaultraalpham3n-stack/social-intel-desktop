@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Migration 000008: settling a free (zero-cost) API call no longer fails the collection job.
 - Migration 000007: explicit table grants for service_role/authenticated (hosted Supabase no longer grants them by default); CI mimics hosted default privileges. Deploy script confirms `secrets set` non-interactively.
 - YouTube adapter and collect-youtube Edge Function, Supabase stores, schedules, 30-day YouTube retention, deploy script.
 - Database schema, RLS, owner claim, budget enforcement in SQL with integration tests; adapter SDK and job runner with unit tests; Supabase CLI.
