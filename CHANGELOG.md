@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Desktop app shows real data: sign-in, Overview, Trending Now, Emerging, Videos, Topics, Rising Creators, Genre Explorer, Platform Analytics.
 - Trend engine v1: hourly item scores (velocity z-score, size, engagement), stages, confidence, hashtag topics, rule-based genres and genre popularity.
 - Twitch collector: live streams hourly and top-game clips every 3 hours (free Helix API); new content type `clip`.
 - First real YouTube collection (537 items). HTTP 404 now maps to `not_available`; YouTube category charts that don't exist in a region are skipped instead of marking the run partial.

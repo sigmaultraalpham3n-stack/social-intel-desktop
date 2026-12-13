@@ -45,4 +45,8 @@
 - Step 5b Twitch built: TwitchAdapter (app token, top live streams 2×100 hourly, top 10 games × 20 clips from the last 24 h every 3rd hour), collect-twitch Edge Function, migration 000009 (content type 'clip', cron at :15). Store no longer lets partial creator records (clips lack login) overwrite fuller ones. 6 adapter tests.
 - **First Twitch run 2026-12-13 ~15:50 UTC: succeeded, 385 items (198 live streams, 187 clips), $0.** YouTube re-run succeeded with no 404 warning. Total 922 items.
 - Step 6 v1 trend engine: migration 000010 (app.compute_trends hourly at :40; item scores with robust z velocity, stages, confidence, regression flags; hashtag topics; rule-based genres; genre popularity view). Spec in docs/architecture/TREND_SCORING.md. 15/15 DB tests.
-- NEXT: Jackson deploys (000010 + store category_hint); then desktop screens (Step 8) reading scores; own accounts (5d) later.
+- 000010 deployed 2026-12-13: first compute_trends scored 922 items, 63 topics (18 emerging, 175 established).
+- Migration 000011: rule genres refreshed each run (fix: first run gave every item the platform default) + read views for the app (v_trending_items, v_rising_creators, v_topics_latest, v_job_status, v_platform_counts), owner-only via RLS (tested).
+- Step 8 (first pass): desktop sign-in (Supabase in main process only, session encrypted with safeStorage/DPAPI), allow-listed `data:query` IPC (zod), screens: Overview, Trending Now, Emerging, Trending Videos, Topics, Rising Creators, Genre Explorer, Platform Analytics, Settings (sign out). Values missing from sources show "Not available". Smoke-tested in Linux Electron (login screen, failed sign-in handled).
+- scripts/setup-desktop-env.mjs writes apps/desktop/.env.local (URL + publishable key) via the Supabase CLI.
+- NEXT: Jackson pulls, installs, deploys 000011, runs setup-desktop-env, `pnpm.cmd dev`, signs in; fix what he sees.

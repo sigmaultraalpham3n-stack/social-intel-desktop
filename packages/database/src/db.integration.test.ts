@@ -235,5 +235,16 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
 
     const genres = await client.query("select slug, (stage_mix->>'items')::int as items from public.genre_popularity_latest");
     expect(genres.rows).toEqual([{ slug: "gaming", items: 12 }]);
+
+    // The desktop app reads through security-invoker views as the signed-in owner; other accounts see nothing.
+    await asUser(OWNER);
+    const top = await client.query("select title, stage, genre_slug, views from public.v_trending_items order by score desc");
+    expect(top.rows).toHaveLength(12);
+    expect(top.rows.every((r) => r.genre_slug === "gaming")).toBe(true);
+    expect((await client.query("select count(*)::int as n from public.v_rising_creators")).rows[0].n).toBe(3);
+    expect((await client.query("select label from public.v_topics_latest")).rows).toEqual([{ label: "#testtrend" }]);
+    await client.query("reset role");
+    await asUser(INTRUDER);
+    expect((await client.query("select count(*)::int as n from public.v_trending_items")).rows[0].n).toBe(0);
   });
 });

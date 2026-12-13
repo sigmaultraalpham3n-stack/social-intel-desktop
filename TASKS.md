@@ -36,5 +36,10 @@
 
 ## Step 6 — Trend engine
 - [x] v1 item scores, stages, confidence, hashtag topics, rule genres, genre popularity (migration 000010)
-- [ ] Deployed and verified on real data
+- [x] Deployed and verified on real data (922 items, 63 topics)
 - [ ] Embedding-based cross-platform topics (with Step 7 AI)
+
+## Step 8 — Desktop UI
+- [x] Sign-in + encrypted session, data IPC, 9 sections on real data
+- [ ] Verified on Jackson's PC
+- [ ] Remaining sections: AI Insights, Performance, Search, Saved, Notifications; charts/history; app icon

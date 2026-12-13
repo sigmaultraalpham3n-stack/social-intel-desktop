@@ -15,7 +15,8 @@
   },
   "dependencies": {
     "@sid/shared": "workspace:*",
-    "@sid/validation": "workspace:*"
+    "@sid/validation": "workspace:*",
+    "@supabase/supabase-js": "^2.120.0"
   },
   "devDependencies": {
     "@sid/types": "workspace:*",

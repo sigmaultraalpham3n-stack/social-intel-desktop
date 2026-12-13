@@ -1,8 +1,11 @@
 import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
+import { authStatus, runQuery, signIn, signOut } from "./backend";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
+
+let log: Logger;
 
 const handlers: { [C in IpcChannel]: Handler<C> } = {
   "app:get-info": async () => ({
@@ -14,10 +17,15 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
     await shell.openExternal(url);
     return { opened: true };
   },
+  "auth:status": async () => authStatus(),
+  "auth:sign-in": async ({ email, password }) => signIn(email, password, log),
+  "auth:sign-out": async () => signOut(),
+  "data:query": async (q) => runQuery(q),
 };
 
 /** Registers only allow-listed channels; every payload is schema-validated before use. */
-export function registerIpc(log: Logger): void {
+export function registerIpc(logger: Logger): void {
+  log = logger;
   for (const channel of IPC_CHANNELS) {
     ipcMain.handle(channel, async (event, payload: unknown) => {
       if (!event.senderFrame?.url.startsWith(process.env["ELECTRON_RENDERER_URL"] ?? "file://")) {
