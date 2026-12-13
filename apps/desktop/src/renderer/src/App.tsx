@@ -9,6 +9,7 @@ import { EmergingView, SearchView, TrendingNowView, VideosView } from "./views/I
 import { ComingSoon, CreatorsView, GenresView, PlatformsView, TopicsView } from "./views/OtherViews";
 import { Overview } from "./views/Overview";
 import { SettingsView } from "./views/SettingsView";
+import { PerformanceView } from "./views/PerformanceView";
 
 const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
@@ -73,7 +74,7 @@ export function App() {
     platforms: <PlatformsView />,
     search: <SearchView />,
     ai: <ComingSoon title="AI Insights" icon="ai" lines={["Plain-English summaries of what's changing, cross-platform topic matching and trend explanations.", "Turns on once the Anthropic API key is added (capped at $4 a month)."]} />,
-    performance: <ComingSoon title="Your performance" icon="performance" lines={["Growth, reach and engagement for your own accounts.", "Turns on once you connect your own YouTube, Twitch or other accounts."]} />,
+    performance: <PerformanceView />,
     saved: <ComingSoon title="Saved" icon="saved" lines={["Items, creators and searches you bookmark will collect here.", "Saving arrives in an upcoming step."]} />,
     notifications: <ComingSoon title="Notifications" icon="notifications" lines={["Alerts when something you watch starts breaking out.", "Alert rules arrive in an upcoming step."]} />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,

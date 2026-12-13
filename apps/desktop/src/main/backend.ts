@@ -1,4 +1,4 @@
-import { app, safeStorage } from "electron";
+import { app, safeStorage, shell } from "electron";
 import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
@@ -107,6 +107,18 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
       fail("genres", error);
       return { view: "genres", rows: data ?? [] };
     }
+    case "own": {
+      const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+      const [accounts, history, content] = await Promise.all([
+        d.from("v_own_accounts").select("*"),
+        d.from("v_own_account_history").select("*").gte("observed_at", since).order("observed_at"),
+        d.from("v_own_content").select("*").order("views", { ascending: false, nullsFirst: false }).limit(100),
+      ]);
+      fail("own accounts", accounts.error);
+      fail("own history", history.error);
+      fail("own content", content.error);
+      return { view: "own", accounts: accounts.data ?? [], history: history.data ?? [], content: content.data ?? [] };
+    }
     case "status": {
       const [jobs, counts, budget] = await Promise.all([
         d.from("v_job_status").select("*"),
@@ -119,4 +131,19 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
       return { view: "status", jobs: jobs.data ?? [], counts: counts.data ?? [], budget: budget.data ?? [] };
     }
   }
+}
+
+/** Asks the backend for a one-time TikTok sign-in link (owner token required) and opens it in the browser. */
+export async function connectTikTok(): Promise<{ opened: boolean }> {
+  const { data } = await db().auth.getSession();
+  if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
+  const res = await fetch(`${URL_}/functions/v1/tiktok-oauth`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY },
+  });
+  if (!res.ok) throw new Error(`TikTok connect failed (HTTP ${res.status})`);
+  const { url } = (await res.json()) as { url?: string };
+  if (typeof url !== "string" || !url.startsWith("https://www.tiktok.com/v2/auth/authorize/")) throw new Error("Unexpected sign-in URL");
+  await shell.openExternal(url);
+  return { opened: true };
 }

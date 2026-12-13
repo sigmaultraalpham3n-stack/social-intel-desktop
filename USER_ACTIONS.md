@@ -57,7 +57,7 @@ If Google asks for a card or billing account: stop and tell Claude. (YouTube Ana
 | ☑ A7 | Twitch developer app (done 2026-12-13) | $0 |
 | ☐ A8 | Meta developer app (Instagram, Facebook Pages, Threads); Instagram must be a Business or Creator account | $0 |
 | ☐ A9 | Pinterest developer app; request Trends access | $0 |
-| ☐ A10 | TikTok developer app (Login Kit + Display API) | $0 |
+| ☐ A10 | TikTok developer app (Login Kit + Display API, sandbox) — redirect URI https://ikcovmwyijzkafqzouqb.supabase.co/functions/v1/tiktok-oauth; secrets TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET | $0 |
 | ☐ A11 | X developer account; buy credits and set a console spending limit (needs your approval of the amount) | Paid, proposed cap $7/month |
 | ☐ A12 | Anthropic Console account + API key; set a monthly spend limit | Paid, proposed cap $4/month |
 | ☐ A13 | Submit app reviews for Threads keyword search and Instagram Public Content Access (I'll draft everything) | $0 |

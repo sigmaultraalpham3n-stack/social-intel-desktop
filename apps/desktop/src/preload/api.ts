@@ -9,4 +9,5 @@ export interface DesktopApi {
     signOut(): Promise<AuthStatus>;
   };
   query(q: DataQuery): Promise<DataResult>;
+  connectTikTok(): Promise<{ opened: boolean }>;
 }

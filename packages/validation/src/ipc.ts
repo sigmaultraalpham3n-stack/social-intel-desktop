@@ -21,6 +21,7 @@ export const dataQuerySchema = z.discriminatedUnion("view", [
   }).strict(),
   z.object({ view: z.literal("genres") }).strict(),
   z.object({ view: z.literal("status") }).strict(),
+  z.object({ view: z.literal("own") }).strict(),
 ]);
 export type DataQuery = z.infer<typeof dataQuerySchema>;
 
@@ -33,7 +34,8 @@ export interface AuthStatus {
 export type Row = Record<string, unknown>;
 export type DataResult =
   | { view: "items" | "creators" | "topics" | "genres"; rows: Row[] }
-  | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[] };
+  | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[] }
+  | { view: "own"; accounts: Row[]; history: Row[]; content: Row[] };
 
 /**
  * Every IPC channel the renderer may call, with its request schema.
@@ -48,6 +50,7 @@ export const ipcSchemas = {
   "auth:sign-in": z.object({ email: z.string().email().max(254), password: z.string().min(1).max(200) }).strict(),
   "auth:sign-out": z.undefined(),
   "data:query": dataQuerySchema,
+  "own:connect-tiktok": z.undefined(),
 } as const;
 
 export type IpcChannel = keyof typeof ipcSchemas;
@@ -66,6 +69,7 @@ export interface IpcResponses {
   "auth:sign-in": AuthStatus;
   "auth:sign-out": AuthStatus;
   "data:query": DataResult;
+  "own:connect-tiktok": { opened: boolean };
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];

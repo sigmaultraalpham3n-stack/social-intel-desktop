@@ -51,3 +51,9 @@
 - Step 8 (first pass): desktop sign-in (Supabase in main process only, session encrypted with safeStorage/DPAPI), allow-listed `data:query` IPC (zod), screens: Overview, Trending Now, Emerging, Trending Videos, Topics, Rising Creators, Genre Explorer, Platform Analytics, Settings (sign out). Values missing from sources show "Not available". Smoke-tested in Linux Electron (login screen, failed sign-in handled).
 - scripts/setup-desktop-env.mjs writes apps/desktop/.env.local (URL + publishable key) via the Supabase CLI.
 - NEXT: Jackson pulls, installs, deploys 000011, runs setup-desktop-env, `pnpm.cmd dev`, signs in; fix what he sees.
+
+## Own accounts (Step 5d, 2026-12-13)
+- Migration 000012: Vault helpers (svc_vault_put/get, service_role only), oauth_states, own views, own retention (YouTube public stats 30 days), cron collect-own every 6 h at :23, seeds own_youtube_handle.
+- Edge Functions: collect-own (YouTube channel by handle via API key; TikTok via Display API tokens in Vault with refresh) and tiktok-oauth (owner-started, state-checked callback).
+- Desktop: Performance tab (account cards with follower sparkline, most-viewed bars, video table, Connect TikTok button via IPC own:connect-tiktok).
+- NEXT: Jackson (phone): TikTok developer app + secrets TIKTOK_CLIENT_KEY/SECRET. When PC is back: git pull, deploy-backend, dist:win, install, Connect TikTok.

@@ -12,6 +12,7 @@ const api: DesktopApi = {
     signOut: () => ipcRenderer.invoke("auth:sign-out") as Promise<IpcResponses["auth:sign-out"]>,
   },
   query: (q) => ipcRenderer.invoke("data:query", q) as Promise<IpcResponses["data:query"]>,
+  connectTikTok: () => ipcRenderer.invoke("own:connect-tiktok") as Promise<IpcResponses["own:connect-tiktok"]>,
 };
 
 contextBridge.exposeInMainWorld("desktop", api);

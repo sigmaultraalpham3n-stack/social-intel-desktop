@@ -1,7 +1,7 @@
 import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
-import { authStatus, runQuery, signIn, signOut } from "./backend";
+import { authStatus, connectTikTok, runQuery, signIn, signOut } from "./backend";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
 
@@ -21,6 +21,7 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "auth:sign-in": async ({ email, password }) => signIn(email, password, log),
   "auth:sign-out": async () => signOut(),
   "data:query": async (q) => runQuery(q),
+  "own:connect-tiktok": async () => connectTikTok(),
 };
 
 /** Registers only allow-listed channels; every payload is schema-validated before use. */

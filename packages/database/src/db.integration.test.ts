@@ -117,6 +117,16 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     expect(rows.rows.map((r: { status: string }) => r.status)).toEqual(["free", "failed"]);
   });
 
+  it("OAuth tokens in Vault are reachable by Edge Functions only, never by the signed-in app", async () => {
+    await client.query("set local role service_role");
+    await client.query("select public.svc_vault_put('test_tokens', '{\"accessToken\":\"TEST\"}')");
+    expect((await client.query("select public.svc_vault_get('test_tokens') as v")).rows[0].v).toContain("TEST");
+    await client.query("reset role");
+    await asUser(OWNER);
+    await expectFail("select public.svc_vault_get('test_tokens')", [], /permission denied/);
+    await expectFail("select * from public.oauth_states", [], /permission denied/);
+  });
+
   it("reserves within the provider cap and blocks the request that would exceed it", async () => {
     await asService();
     expect(await reserve("x", 6.5)).not.toBeNull();

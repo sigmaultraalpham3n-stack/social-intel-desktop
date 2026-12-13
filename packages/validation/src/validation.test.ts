@@ -19,7 +19,7 @@ describe("isSafeExternalUrl", () => {
 
 describe("ipc validation", () => {
   it("lists only the allow-listed channels", () => {
-    expect(IPC_CHANNELS.sort()).toEqual(["app:get-info", "auth:sign-in", "auth:sign-out", "auth:status", "data:query", "shell:open-external"]);
+    expect(IPC_CHANNELS.sort()).toEqual(["app:get-info", "auth:sign-in", "auth:sign-out", "auth:status", "data:query", "own:connect-tiktok", "shell:open-external"]);
   });
   it("accepts only known data queries and filters", () => {
     expect(parseIpcRequest("data:query", { view: "items", platform: "youtube", stage: "emerging", limit: 50 })).toBeTruthy();
