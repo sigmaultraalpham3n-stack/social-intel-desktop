@@ -6,7 +6,8 @@
 - [x] Create repo and monorepo scaffold (pnpm workspaces, TS strict, ESLint, Prettier, Vitest)
 - [x] Electron + Vite + React shell with secure defaults
 - [x] secretlint pre-commit + CI + .gitignore for secrets
-- [ ] Launch shell on Jackson's PC and build NSIS installer
+- [x] Launch shell on Jackson's PC and build NSIS installer
+- [ ] App icon (Step 8)
 
 ## Step 2–3 — Research & architecture
 - [x] Platform integration matrix
