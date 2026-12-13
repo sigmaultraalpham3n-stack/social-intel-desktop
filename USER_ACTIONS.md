@@ -54,13 +54,21 @@ If Google asks for a card or billing account: stop and tell Claude. (YouTube Ana
 ## Needed soon (Step 5) — instructions provided when we get there
 | # | Action | Cost |
 |---|---|---|
-| ☐ A7 | Twitch developer app (https://dev.twitch.tv/console) | $0 |
+| ☐ A7 | Twitch developer app — detailed steps in section A7 below | $0 |
 | ☐ A8 | Meta developer app (Instagram, Facebook Pages, Threads); Instagram must be a Business or Creator account | $0 |
 | ☐ A9 | Pinterest developer app; request Trends access | $0 |
 | ☐ A10 | TikTok developer app (Login Kit + Display API) | $0 |
 | ☐ A11 | X developer account; buy credits and set a console spending limit (needs your approval of the amount) | Paid, proposed cap $7/month |
 | ☐ A12 | Anthropic Console account + API key; set a monthly spend limit | Paid, proposed cap $4/month |
 | ☐ A13 | Submit app reviews for Threads keyword search and Instagram Public Content Access (I'll draft everything) | $0 |
+
+### ☐ A7. Twitch developer app — free
+Why: the Twitch collector (live streams hourly, top-game clips every 3 h) needs an app Client ID and Secret. Read-only, no user login.
+1. Sign in at https://dev.twitch.tv/console (a Twitch account with two-factor authentication turned on is required).
+2. Applications → Register Your Application. Name: any unique name; OAuth Redirect URL: `http://localhost`; Category: Analytics Tool; Client Type: Confidential. Create.
+3. Click Manage on the new app. Copy the Client ID. Click New Secret and copy the secret.
+4. In Supabase → Edge Functions → Secrets, add `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`. Never paste them into chat or files.
+5. Run `git pull` and `node scripts/deploy-backend.mjs` in PowerShell from the project folder.
 
 ## Decisions needed
 | # | Decision | My recommendation |

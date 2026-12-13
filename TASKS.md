@@ -17,7 +17,7 @@
 ## Step 4 — Backend
 - [x] Migrations, RLS, owner claim (tested locally)
 - [x] Apply migrations 1–3 to Jackson's Supabase project; owner user; sign-ups disabled
-- [ ] Push migrations 4–6 and deploy functions (scripts/deploy-backend.mjs)
+- [x] Push migrations 4–8 and deploy functions (scripts/deploy-backend.mjs)
 - [x] Adapter SDK, rate limiter, budget guard (SQL), usage ledger
 - [x] Supabase-backed BudgetGuard/CollectionStore/JobStore + Edge Function wrapper
 - [x] Job runner with job_runs logging
@@ -26,4 +26,10 @@
 ## Step 5a — YouTube
 - [x] Adapter + tests
 - [x] collect-youtube Edge Function
+- [x] Real data verified in production (537 items, 2026-12-13)
+
+## Step 5b — Twitch
+- [x] Adapter + tests (streams, clips)
+- [x] collect-twitch Edge Function + schedule (migration 000009)
+- [ ] Jackson: Twitch keys (A7) + redeploy
 - [ ] Real data verified in production

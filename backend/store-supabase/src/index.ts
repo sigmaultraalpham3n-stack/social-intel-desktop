@@ -63,15 +63,21 @@ export function supabaseCollectionStore(db: SupabaseClient): CollectionStore {
       // Creators
       const creatorIds = new Map<string, string>();
       if (batch.creators.length > 0) {
+        const toRow = (c: (typeof batch.creators)[number]) => ({
+          platform_id: platform, external_id: c.externalId, handle: c.handle, display_name: c.displayName,
+          profile_url: c.profileUrl, avatar_url: c.avatarUrl, last_seen_at: batch.observedAt,
+        });
+        // Partial creator records (e.g. from Twitch clips, which lack the login) only add creators we haven't
+        // seen, so they never blank out a profile that a fuller source filled in.
+        const full = batch.creators.filter((c) => !c.partial).map(toRow);
+        const partial = batch.creators.filter((c) => c.partial).map(toRow);
+        if (full.length) check(await db.from("creators").upsert(full, { onConflict: "owner_id,platform_id,external_id" }), "upsert creators");
+        if (partial.length) {
+          check(await db.from("creators").upsert(partial, { onConflict: "owner_id,platform_id,external_id", ignoreDuplicates: true }), "insert new creators");
+        }
         const rows = check(
-          await db.from("creators").upsert(
-            batch.creators.map((c) => ({
-              platform_id: platform, external_id: c.externalId, handle: c.handle, display_name: c.displayName,
-              profile_url: c.profileUrl, avatar_url: c.avatarUrl, last_seen_at: batch.observedAt,
-            })),
-            { onConflict: "owner_id,platform_id,external_id" },
-          ).select("id, external_id"),
-          "upsert creators",
+          await db.from("creators").select("id, external_id").eq("platform_id", platform).in("external_id", batch.creators.map((c) => c.externalId)),
+          "read creator ids",
         ) as { id: string; external_id: string }[];
         for (const r of rows) creatorIds.set(r.external_id, r.id);
         const creatorObs = batch.creators

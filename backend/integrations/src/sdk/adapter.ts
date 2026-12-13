@@ -24,6 +24,8 @@ export interface NormalizedCreator {
   followers: MetricValue;
   totalViews: MetricValue;
   videoCount: MetricValue;
+  /** True when the source lacks profile fields (e.g. handle); the store then never overwrites a fuller record. */
+  partial?: boolean;
 }
 
 export interface NormalizedItem {

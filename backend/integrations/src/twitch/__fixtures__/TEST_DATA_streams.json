@@ -1,0 +1,9 @@
+{
+  "_note": "TEST DATA ONLY - synthetic Helix responses, not real Twitch data",
+  "data": [
+    { "id": "TEST-stream-1", "user_id": "TEST-u1", "user_login": "test_streamer_one", "user_name": "Test Streamer One", "game_id": "TEST-g1", "game_name": "Test Game", "type": "live", "title": "Test stream", "tags": ["English", "TestTag"], "viewer_count": 1234, "started_at": "2026-01-01T10:00:00Z", "language": "en", "thumbnail_url": "https://static-cdn.test.invalid/live_user_test-{width}x{height}.jpg" },
+    { "id": "TEST-stream-2", "user_id": "TEST-u2", "user_login": "test_streamer_two", "user_name": "Test Streamer Two", "type": "live", "title": "No game", "tags": null, "language": "es" },
+    { "id": "", "user_id": "TEST-u3", "user_login": "broken" }
+  ],
+  "pagination": {}
+}

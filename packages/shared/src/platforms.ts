@@ -24,5 +24,6 @@ export const CONTENT_TYPES = [
   "discussion",
   "livestream",
   "vod",
+  "clip",
 ] as const;
 export type ContentType = (typeof CONTENT_TYPES)[number];
