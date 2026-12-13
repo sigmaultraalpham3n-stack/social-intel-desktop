@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- First real YouTube collection (537 items). HTTP 404 now maps to `not_available`; YouTube category charts that don't exist in a region are skipped instead of marking the run partial.
 - Migration 000008: settling a free (zero-cost) API call no longer fails the collection job.
 - Migration 000007: explicit table grants for service_role/authenticated (hosted Supabase no longer grants them by default); CI mimics hosted default privileges. Deploy script confirms `secrets set` non-interactively.
 - YouTube adapter and collect-youtube Edge Function, Supabase stores, schedules, 30-day YouTube retention, deploy script.

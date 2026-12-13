@@ -69,6 +69,8 @@ export async function requestJson<T>(url: string, init: RequestInit = {}, opts: 
       throw new AdapterError(`Provider rejected credentials or permission (HTTP ${response.status})`, "auth", false);
     } else if (response.status >= 500) {
       lastError = new AdapterError(`Provider error HTTP ${response.status}`, "upstream", true, retryAfterMs);
+    } else if (response.status === 404) {
+      throw new AdapterError("Provider has no data for this request (HTTP 404)", "not_available", false);
     } else {
       throw new AdapterError(`Request failed HTTP ${response.status}`, "upstream", false);
     }

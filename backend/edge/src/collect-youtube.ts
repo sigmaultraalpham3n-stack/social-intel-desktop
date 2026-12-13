@@ -34,12 +34,14 @@ serve(async (req) => {
         ...Object.keys(YOUTUBE_CATEGORIES).map((videoCategoryId) => ({ platform: "youtube" as const, kind: "charts", params: { regionCode, videoCategoryId } })),
       ];
       for (const job of jobs) {
-        attempts++;
         const r = await runCollection(adapter, job, ctx, budget, store, runId);
+        // Some categories have no chart in some regions (YouTube answers 404): skip those quietly.
+        if (r.status === "failed" && r.error.kind === "not_available" && job.params["videoCategoryId"]) continue;
+        attempts++;
         if (r.status === "succeeded") { itemsIn += r.itemsIn; itemsNew += r.itemsNew; }
         else if (r.status === "failed") {
           failures++;
-          // Some categories have no chart in some regions (HTTP 400/404); a bad key fails everything.
+          // A bad key fails everything, so stop early.
           if (r.error.kind === "auth") return { status: "failed", itemsIn, itemsNew, error: r.error.message };
         }
       }

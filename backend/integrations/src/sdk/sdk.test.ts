@@ -49,6 +49,12 @@ describe("requestJson", () => {
     expect(f).toHaveBeenCalledTimes(1);
   });
 
+  it("maps 404 to not_available without retrying", async () => {
+    const f = vi.fn().mockResolvedValue(json(404, {}));
+    await expect(requestJson("https://api.test.invalid/x", {}, { fetch: f, sleep: noSleep })).rejects.toMatchObject({ kind: "not_available" });
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
   it("gives up after maxRetries network errors", async () => {
     const f = vi.fn().mockRejectedValue(new TypeError("fetch failed"));
     await expect(requestJson("https://api.test.invalid/x", {}, { fetch: f, sleep: noSleep, maxRetries: 2 })).rejects.toMatchObject({ kind: "network" });
