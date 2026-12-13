@@ -14,6 +14,15 @@
 | `pnpm secrets:check` | scan for committed credentials (also runs as a pre-commit hook) |
 | `pnpm dist:win` | build the Windows NSIS installer |
 
+## Database tests
+Migrations live in `supabase/migrations`. Integration tests (RLS, owner claim, budget caps) run when `TEST_DATABASE_URL` points at a disposable database:
+```bash
+docker run -d --name sid-testdb -e POSTGRES_PASSWORD=testpw -p 54329:5432 supabase/postgres:17.6.1.054
+for f in supabase/migrations/*.sql; do psql "postgres://postgres:testpw@localhost:54329/postgres" -v ON_ERROR_STOP=1 -q -f "$f"; done  # secretlint-disable-line -- throwaway local test DB
+TEST_DATABASE_URL=postgres://postgres:testpw@localhost:54329/postgres pnpm test  # secretlint-disable-line -- throwaway local test DB
+```
+CI runs the same steps on every push. Never point TEST_DATABASE_URL at the real Supabase project.
+
 ## Troubleshooting
 - `pnpm dev` says Electron failed to install: run `node node_modules/electron/install.js` once from `apps/desktop`.
 

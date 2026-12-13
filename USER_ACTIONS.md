@@ -29,7 +29,7 @@ Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access 
 
 ## Needed now (Step 4)
 
-### ☐ A5. Create a free Supabase account and project — free ($0, Free plan)
+### ☑ A5. Create a free Supabase account and project — free ($0, Free plan) (done 2026-12-13)
 **Why:** Supabase is the cloud database and background-job host. It keeps collecting data when your PC is off and keeps API keys off your PC.
 1. Go to https://supabase.com and click **Start your project**. Choose **Continue with GitHub** (easiest) and authorize.
 2. If asked to create an organization: name it anything (e.g. `Jackson`), type **Personal**, plan **Free - $0/month**.
@@ -52,6 +52,6 @@ Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access 
 ## Decisions needed
 | # | Decision | My recommendation |
 |---|---|---|
-| ☐ D1 | Approve the $20 budget split (Supabase $0, X $7, AI $4, reserve $9) | Approve |
-| ☐ D2 | Use third-party providers for TikTok/Reddit discovery? | Not now; revisit after core works. If yes, Apify Free ($0, $5 credit) only |
-| ☐ D3 | Accept unsigned installer (SmartScreen warning on install) | Accept for personal use |
+| ☑ D1 | Approve the $20 budget split (Supabase $0, X $7, AI $4, reserve $9) | Approved 2026-12-13 |
+| ☑ D2 | Use third-party providers for TikTok/Reddit discovery? | Decided 2026-12-13: keep OFF |
+| ☑ D3 | Accept unsigned installer (SmartScreen warning on install) | Accepted 2026-12-13 |

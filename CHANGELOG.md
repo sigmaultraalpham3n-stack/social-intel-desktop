@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-13
+- Database schema, RLS, owner claim, budget enforcement in SQL with integration tests; adapter SDK and job runner with unit tests; Supabase CLI.
 - Switched to pnpm 12 (lockfile regenerated, allowBuilds); first NSIS installer built on Windows.
 - Monorepo scaffold, secure Electron shell (sidebar with 14 sections, window-state persistence), shared logger, IPC validation, CI, secret scanning.
 - Phase 1 planning documents drafted: integration matrix, architecture, database schema, roadmap, user actions, known limitations, progress tracking.

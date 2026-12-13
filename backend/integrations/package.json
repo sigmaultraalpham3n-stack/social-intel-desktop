@@ -1,0 +1,11 @@
+{
+  "name": "@sid/integrations",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "description": "Platform adapters and the shared adapter SDK. Runtime-agnostic (uses global fetch) so it runs in Node tests and Supabase Edge Functions (Deno).",
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "@sid/shared": "workspace:*", "@sid/types": "workspace:*" }
+}

@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** PAUSED 2026-12-13 at Jackson's request. Step 1 complete; Step 4 (backend) started. Updated 2026-12-13.
+**Current phase:** Step 4 (backend foundation). Resumed 2026-12-13 afternoon. Updated 2026-12-13.
 
 ## Completed
 - Read and confirmed the full spec.
@@ -8,9 +8,12 @@
 - Researched API access, pricing and terms for all nine platforms (live sources).
 - Drafted PLATFORM_INTEGRATION_MATRIX.md, ARCHITECTURE.md, DATABASE_SCHEMA.md, DEVELOPMENT_ROADMAP.md, USER_ACTIONS.md, KNOWN_LIMITATIONS.md.
 
-## Step 4 work in progress
-- `supabase/migrations/20261213000001_core.sql` and `..._000002_trends_ai_ops.sql` written (tables per DATABASE_SCHEMA.md, `app.owner_id()` for server-side inserts). **Not yet applied or tested.** Still to write: RLS policies migration (owner-only on every table), seed of platforms/content types/genres, budget reserve/charge SQL functions, roll-up/retention jobs.
-- Test DB approach: `supabase/postgres` Docker image (has auth.uid, vector, pg_cron, pg_net, vault).
+## Step 4 progress
+- Migrations 000001–000003 (supabase/migrations): all tables from DATABASE_SCHEMA.md, owner claim (first auth user becomes owner, default budgets seeded), RLS forced on every table, budget_reserve/budget_settle (atomic, $20 total ceiling enforced by a CHECK constraint), budget_status view function, reference seed (9 platforms, 12 content types, 26 genres, capability matrix). Content observations are not partitioned (BRIN index + retention job instead) to keep the free tier simple.
+- DB integration tests (packages/database): 11 pass against supabase/postgres 17.6 (RLS isolation, owner defaults, caps, release on failure, total ceiling, paid switch).
+- Adapter SDK (backend/integrations): token-bucket rate limiter, JSON HTTP client with timeout/retry/Retry-After, AdapterError kinds, PlatformAdapter interface, runCollection (reserve → call → settle → normalize → store). 9 unit tests.
+- Job runner (backend/jobs): pause switch, job_runs bookkeeping, never throws. 3 unit tests.
+- Supabase CLI added as dev dependency; `supabase/config.jsonc` initialised.
 
 ## Remaining (next)
 - Installed Node.js 26.15.0, npm 11.21.3, Git 2.56.1, pnpm 12.29.0 (corepack not bundled with this Node).
@@ -20,10 +23,12 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
-- Waiting on A5 (Supabase account) and decisions D1–D3 in USER_ACTIONS.md.
+- None.
 
 ## Latest successful tests
+- 2026-12-13 afternoon: 35/35 tests (incl. 11 DB integration) pass; typecheck, lint, secretlint pass.
 - 2026-12-13 (Linux container): typecheck pass, lint pass, 12/12 unit tests pass, secretlint pass, desktop production build pass.
 
 ## Next action
-- Resume Step 4: finish RLS migration, apply all migrations to a local test DB, write budget guard + adapter SDK with tests. Then link Jackson's Supabase project (after A5) via `supabase login` on the PC and push migrations.
+- Link Jackson's Supabase project from the PC (`supabase login` → `link` → `db push --remote`), create owner user, disable sign-ups.
+- Then Supabase implementations of BudgetGuard/CollectionStore/JobStore + Edge Function wrapper, then Step 5a YouTube.

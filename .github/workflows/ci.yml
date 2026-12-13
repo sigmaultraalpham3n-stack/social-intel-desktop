@@ -26,3 +26,32 @@ jobs:
       - run: pnpm lint
       - run: pnpm test
       - run: pnpm --filter @sid/desktop build
+
+  database:
+    # Applies all migrations to a disposable Supabase Postgres and runs RLS/budget integration tests.
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: supabase/postgres:17.6.1.054
+        env:
+          POSTGRES_PASSWORD: testpw
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 20
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+      PGPASSWORD: testpw
+      TEST_DATABASE_URL: postgres://postgres:testpw@localhost:54329/postgres  # secretlint-disable-line -- throwaway CI database
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Apply migrations
+        run: for f in supabase/migrations/*.sql; do psql -h localhost -p 54329 -U postgres -v ON_ERROR_STOP=1 -q -f "$f"; done
+      - run: pnpm vitest run packages/database

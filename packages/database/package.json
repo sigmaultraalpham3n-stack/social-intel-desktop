@@ -1,0 +1,9 @@
+{
+  "name": "@sid/database",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SQL migrations live in /supabase/migrations; this package holds DB tests and helpers.",
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "devDependencies": { "pg": "^8.16.0", "@types/pg": "^8.15.0" }
+}

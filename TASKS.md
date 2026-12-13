@@ -15,6 +15,9 @@
 - [ ] Jackson approval
 
 ## Step 4 — Backend
-- [ ] Supabase project, migrations, RLS, owner auth
-- [ ] Adapter SDK, rate limiter, budget guard, usage ledger
-- [ ] Job runner + pg_cron, job_runs logging
+- [x] Migrations, RLS, owner claim (tested locally)
+- [ ] Apply migrations to Jackson's Supabase project; create owner user; disable sign-ups
+- [x] Adapter SDK, rate limiter, budget guard (SQL), usage ledger
+- [ ] Supabase-backed BudgetGuard/CollectionStore/JobStore + Edge Function wrapper
+- [x] Job runner with job_runs logging
+- [ ] pg_cron schedules
