@@ -104,7 +104,7 @@ export function supabaseCollectionStore(db: SupabaseClient): CollectionStore {
             description: i.description, thumbnail_url: i.thumbnailUrl,
             creator_id: i.creatorExternalId ? creatorIds.get(i.creatorExternalId) ?? null : null,
             published_at: i.publishedAt, duration_s: i.durationS, language: i.language, region: i.region,
-            retention_class: retention, last_seen_at: batch.observedAt,
+            retention_class: retention, last_seen_at: batch.observedAt, category_hint: i.categoryHint,
           })),
           { onConflict: "owner_id,platform_id,external_id" },
         ).select("id, external_id"),

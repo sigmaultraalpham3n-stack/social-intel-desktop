@@ -44,4 +44,5 @@
 - **First real collection 2026-12-13 15:24 UTC: partial, 622 items in, 537 new (148 video / 339 short mid-run), 622 observations, 15 free api_usage rows, $0.** One category chart returned 404; now mapped to not_available and skipped quietly (needs the next function deploy).
 - Step 5b Twitch built: TwitchAdapter (app token, top live streams 2×100 hourly, top 10 games × 20 clips from the last 24 h every 3rd hour), collect-twitch Edge Function, migration 000009 (content type 'clip', cron at :15). Store no longer lets partial creator records (clips lack login) overwrite fuller ones. 6 adapter tests.
 - **First Twitch run 2026-12-13 ~15:50 UTC: succeeded, 385 items (198 live streams, 187 clips), $0.** YouTube re-run succeeded with no 404 warning. Total 922 items.
-- NEXT: trend engine (Step 6) and desktop screens (Step 8) on the collected data, so Jackson can see results; own accounts (5d) later.
+- Step 6 v1 trend engine: migration 000010 (app.compute_trends hourly at :40; item scores with robust z velocity, stages, confidence, regression flags; hashtag topics; rule-based genres; genre popularity view). Spec in docs/architecture/TREND_SCORING.md. 15/15 DB tests.
+- NEXT: Jackson deploys (000010 + store category_hint); then desktop screens (Step 8) reading scores; own accounts (5d) later.

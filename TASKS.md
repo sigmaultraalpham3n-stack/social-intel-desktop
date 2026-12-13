@@ -33,3 +33,8 @@
 - [x] collect-twitch Edge Function + schedule (migration 000009)
 - [x] Jackson: Twitch keys (A7) + redeploy
 - [x] Real data verified in production (385 items, 2026-12-13)
+
+## Step 6 — Trend engine
+- [x] v1 item scores, stages, confidence, hashtag topics, rule genres, genre popularity (migration 000010)
+- [ ] Deployed and verified on real data
+- [ ] Embedding-based cross-platform topics (with Step 7 AI)

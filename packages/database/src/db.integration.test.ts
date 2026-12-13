@@ -189,4 +189,51 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     expect(daily.rows.some((r) => r.views_last === "15")).toBe(true);
     void oldYt;
   });
+  it("trend engine scores items from real deltas, flags regressions, and builds hashtag topics and genre popularity", async () => {
+    await asService();
+    const creators: string[] = [];
+    for (const n of [1, 2, 3]) {
+      creators.push((await client.query<{ id: string }>(
+        "insert into public.creators (platform_id, external_id) values ('youtube', $1) returning id", [`TEST-c${n}`])).rows[0]!.id);
+    }
+    const tag = (await client.query<{ id: string }>("insert into public.hashtags (platform_id, tag) values ('youtube', 'testtrend') returning id")).rows[0]!.id;
+    const stopTag = (await client.query<{ id: string }>("insert into public.hashtags (platform_id, tag) values ('youtube', 'shorts') returning id")).rows[0]!.id;
+    // 12 synthetic videos: views 2h ago and now. TEST-v0 is small but explodes; TEST-v11 goes down (regression).
+    const ids: string[] = [];
+    for (let n = 0; n < 12; n++) {
+      const id = (await client.query<{ id: string }>(
+        `insert into public.content_items (platform_id, content_type, external_id, url, creator_id, category_hint, published_at, last_seen_at)
+         values ('youtube', 'video', $1, 'https://example.test/' || $1, $2, '20', now() - interval '2 days', now()) returning id`,
+        [`TEST-v${n}`, creators[n % 3]])).rows[0]!.id;
+      ids.push(id);
+      const before = n === 0 ? 100 : 100_000 * (n + 1);
+      const after = n === 0 ? 50_000 : n === 11 ? before - 10 : before + 1_000 * n;
+      for (const [hoursAgo, views] of [[2, before], [0, after]] as const) {
+        await client.query(
+          "insert into public.content_observations (item_id, observed_at, views, likes, source_provider, source_endpoint) values ($1, now() - make_interval(hours => $2), $3, $4, 'test', 'test')",
+          [id, hoursAgo, views, Math.floor(views / 50)]);
+      }
+      if (n < 4) await client.query("insert into public.item_hashtags (item_id, hashtag_id) values ($1, $2), ($1, $3)", [id, tag, stopTag]);
+    }
+    const res = (await client.query("select app.compute_trends() as r")).rows[0].r;
+    expect(res.items_scored).toBe(12);
+
+    const score = async (ext: string) => (await client.query(
+      "select s.* from public.item_scores s join public.content_items i on i.id = s.item_id where i.external_id = $1", [ext])).rows[0];
+    const early = await score("TEST-v0");
+    expect(early.stage).toBe("early");
+    expect(early.components.basis).toBe("interval");
+    expect(early.velocity).toBeCloseTo((50_000 - 100) / 2, 0);
+    const regressed = await score("TEST-v11");
+    expect(regressed.velocity).toBeNull();
+    expect(regressed.confidence).toBe("insufficient");
+    expect((await client.query("select count(*)::int as n from public.data_quality_flags where flag = 'metric_regression'")).rows[0].n).toBe(1);
+
+    const topics = await client.query("select t.key, o.stage, o.source_count from public.topics t join public.topic_observations o on o.topic_id = t.id");
+    expect(topics.rows.map((r) => r.key)).toEqual(["hashtag:youtube:testtrend"]); // stop-listed #shorts is ignored
+    expect(topics.rows[0].source_count).toBe(3);
+
+    const genres = await client.query("select slug, (stage_mix->>'items')::int as items from public.genre_popularity_latest");
+    expect(genres.rows).toEqual([{ slug: "gaming", items: 12 }]);
+  });
 });
