@@ -1,0 +1,36 @@
+{
+  "name": "social-intel-desktop",
+  "private": true,
+  "description": "Personal social intelligence platform for Windows desktop",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=10"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @sid/desktop dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "secrets:check": "secretlint \"**/*\"",
+    "dist:win": "pnpm --filter @sid/desktop dist:win",
+    "prepare": "simple-git-hooks"
+  },
+  "simple-git-hooks": {
+    "pre-commit": "pnpm secrets:check"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "@secretlint/secretlint-rule-preset-recommend": "^13.1.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-react-hooks": "^7.0.0",
+    "globals": "^17.0.0",
+    "secretlint": "^14.1.0",
+    "simple-git-hooks": "^2.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "^8.75.0",
+    "vitest": "^5.1.2"
+  }
+}

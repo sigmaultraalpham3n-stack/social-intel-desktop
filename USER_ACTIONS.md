@@ -1,0 +1,48 @@
+# User Actions
+
+Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
+
+## Needed now (Step 1)
+
+### ☑ A1. Approve the environment check on your PC — free (done 2026-12-13)
+**Why:** I need to see your Windows version, whether Node.js, pnpm and Git are installed, and how much disk space you have before setting up the project.
+**How:** A Claude approval prompt appears on your PC (Claude desktop app). Click **Allow**. It runs read-only commands such as `node -v`, `git --version`, `winver` info and disk space. Nothing is installed or changed.
+
+### ☑ A2. Install Node.js LTS and Git — free (done 2026-12-13 by Claude via winget: Node 26.15.0, npm 11.21.3, Git 2.56.1, pnpm 12.29.0 via npm -g)
+**Option:** reply "install them" and I'll install both with Windows' built-in `winget` installer instead.
+**Why:** Node.js runs the build tools; Git saves version history.
+1. Node.js: go to https://nodejs.org → click the **LTS** download for Windows (x64 .msi) → run it → accept defaults (leave "Automatically install necessary tools" unticked).
+2. Git: go to https://git-scm.com/download/win → download **64-bit Git for Windows Setup** → run it → accept defaults.
+3. Open a new **PowerShell** window (Start → type "PowerShell") and run `node -v` and `git --version`. Each should print a version number.
+4. Enable pnpm: in PowerShell run `corepack enable`.
+
+### ☑ A3. Create a private GitHub repository and add it to this project — free (done 2026-12-13: sigmaultraalpham3n-stack/social-intel-desktop)
+**Why:** Keeps all code and progress safe, lets me commit work, and later hosts installer updates.
+1. Sign in at https://github.com (create a free account if needed).
+2. Click **+** (top right) → **New repository** → name `social-intel-desktop` → choose **Private** → tick "Add a README" → **Create repository**.
+3. Connect GitHub to Claude: https://claude.ai/connect-github and install the Claude GitHub app on that repository when asked.
+4. In this project, open **Project settings → Resources** and add the repository.
+(Alternative: tell me to create the private repo for you once GitHub is connected.)
+
+### ☐ A4. Decide on a project folder on your PC — free
+Suggested: `C:\Users\<you>\Documents\social-intel-desktop`. I'll ask for access to it when we start building.
+
+## Needed soon (Step 4–5) — instructions provided when we get there
+| # | Action | Cost |
+|---|---|---|
+| ☐ A5 | Create a free Supabase account and project (https://supabase.com) | $0 (Free plan) |
+| ☐ A6 | Google Cloud project + enable YouTube Data API v3 and YouTube Analytics API, create API key and OAuth client | $0 |
+| ☐ A7 | Twitch developer app (https://dev.twitch.tv/console) | $0 |
+| ☐ A8 | Meta developer app (Instagram, Facebook Pages, Threads); Instagram must be a Business or Creator account | $0 |
+| ☐ A9 | Pinterest developer app; request Trends access | $0 |
+| ☐ A10 | TikTok developer app (Login Kit + Display API) | $0 |
+| ☐ A11 | X developer account; buy credits and set a console spending limit (needs your approval of the amount) | Paid, proposed cap $7/month |
+| ☐ A12 | Anthropic Console account + API key; set a monthly spend limit | Paid, proposed cap $4/month |
+| ☐ A13 | Submit app reviews for Threads keyword search and Instagram Public Content Access (I'll draft everything) | $0 |
+
+## Decisions needed
+| # | Decision | My recommendation |
+|---|---|---|
+| ☐ D1 | Approve the $20 budget split (Supabase $0, X $7, AI $4, reserve $9) | Approve |
+| ☐ D2 | Use third-party providers for TikTok/Reddit discovery? | Not now; revisit after core works. If yes, Apify Free ($0, $5 credit) only |
+| ☐ D3 | Accept unsigned installer (SmartScreen warning on install) | Accept for personal use |

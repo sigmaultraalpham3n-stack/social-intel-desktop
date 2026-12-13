@@ -1,0 +1,23 @@
+appId: app.socialintel.desktop
+productName: Social Intel
+directories:
+  output: release/${version}
+  buildResources: build
+files:
+  - out/**/*
+  - package.json
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  # Unsigned for now (see KNOWN_LIMITATIONS.md): Windows SmartScreen will warn on first install.
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Social Intel
+  uninstallDisplayName: Social Intel
+  artifactName: SocialIntel-Setup-${version}.${ext}

@@ -1,0 +1,30 @@
+# Known Limitations
+
+Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI instead of inventing values.
+
+## Platform access
+| Platform | Limitation | Effect in app |
+|---|---|---|
+| Reddit | New public API access closed 2026-10-31; remaining public API ends March 2027 | Reddit discovery **unavailable** (Discussions category relies on other sources) unless you approve a third-party provider |
+| TikTok | Research API is for academics/non-profits only; no official trend, hashtag or sound API for individuals | TikTok discovery **unavailable** via official API; own-account stats available |
+| Facebook | Public Page content needs business verification + app review; no search/trends API | Facebook discovery **unavailable**; own Pages only |
+| Instagram | Hashtag search needs Meta app review; max 30 unique hashtags per 7 days; no Story hashtags | Instagram discovery **pending approval**; limited hashtag rotation if approved |
+| Threads | Keyword search returns only your own posts until `threads_keyword_search` is approved; 2,200 queries/24h | Threads discovery **pending approval** |
+| Pinterest | Trends endpoint documented for agencies/enterprise/partners; today's data only | Pinterest trends **pending approval** |
+| X | Pay-per-use: $0.005 per post read; ~$7/month buys roughly 1,000–1,300 posts | X monitoring is **targeted sampling** of watchlist terms, not broad coverage |
+| YouTube | Shares and dislikes not provided; stats of others' channels may be kept only 30 days without a compliance audit; search capped at 100 calls/day | Shares shown as unavailable; YouTube history charts limited to 30 days by default |
+| Twitch | No likes/shares; no historical viewer data from the API | History built from our own snapshots from the day collection starts |
+
+## Metrics generally
+- History for any platform starts the day we begin collecting; no platform provides past growth curves for other people's content.
+- Growth rates are calculated by this app from our own snapshots and are labelled as such.
+- Follower growth for other creators is only as good as our snapshot frequency.
+- YouTube subscriber counts are rounded by YouTube.
+
+## Infrastructure
+- Supabase Free plan: 500 MB database (drives retention rules), project may pause after a week with no activity.
+- Unsigned installer: Windows SmartScreen will warn on first install.
+- Collection runs in the cloud; the desktop must be open (or in the tray) to show Windows toasts.
+
+## Not yet implemented
+Everything beyond documentation. See PROGRESS.md.

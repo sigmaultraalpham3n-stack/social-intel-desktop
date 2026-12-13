@@ -1,0 +1,32 @@
+{
+  "name": "@sid/desktop",
+  "productName": "Social Intel",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Personal social intelligence platform for Windows",
+  "author": "Jackson",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "preview": "electron-vite preview",
+    "typecheck": "tsc -p tsconfig.node.json && tsc -p tsconfig.web.json",
+    "dist:win": "electron-vite build && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "@sid/shared": "workspace:*",
+    "@sid/validation": "workspace:*"
+  },
+  "devDependencies": {
+    "@sid/types": "workspace:*",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "electron": "45.7.0",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "vite": "^8.0.0"
+  }
+}
