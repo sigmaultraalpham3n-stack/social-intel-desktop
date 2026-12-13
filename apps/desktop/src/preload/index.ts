@@ -1,6 +1,12 @@
-import { contextBridge, ipcRenderer } from "electron";
+﻿import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import type { IpcResponses } from "@sid/validation";
-import type { DesktopApi } from "./api";
+import type { AppEvent, DesktopApi } from "./api";
+
+const EVENTS: Record<AppEvent, string> = {
+  navigate: "app:navigate",
+  "alerts-changed": "app:alerts-changed",
+  "settings-changed": "app:settings-changed",
+};
 
 // The only surface the renderer sees. No raw ipcRenderer, no Node APIs, no keys or tokens.
 const api: DesktopApi = {
@@ -13,6 +19,29 @@ const api: DesktopApi = {
   },
   query: (q) => ipcRenderer.invoke("data:query", q) as Promise<IpcResponses["data:query"]>,
   connectTikTok: () => ipcRenderer.invoke("own:connect-tiktok") as Promise<IpcResponses["own:connect-tiktok"]>,
+  saved: {
+    set: (entityType, entityId, saved) => ipcRenderer.invoke("saved:set", { entityType, entityId, saved }) as Promise<IpcResponses["saved:set"]>,
+    ids: () => ipcRenderer.invoke("saved:list-ids") as Promise<IpcResponses["saved:list-ids"]>,
+  },
+  alerts: {
+    markRead: (ids) => ipcRenderer.invoke("alerts:mark-read", ids ? { ids } : {}) as Promise<IpcResponses["alerts:mark-read"]>,
+    rules: () => ipcRenderer.invoke("alerts:rules") as Promise<IpcResponses["alerts:rules"]>,
+    setRule: (kind, enabled) => ipcRenderer.invoke("alerts:set-rule", { kind, enabled }) as Promise<IpcResponses["alerts:set-rule"]>,
+  },
+  settings: {
+    get: () => ipcRenderer.invoke("settings:get") as Promise<IpcResponses["settings:get"]>,
+    set: (patch) => ipcRenderer.invoke("settings:set", patch) as Promise<IpcResponses["settings:set"]>,
+  },
+  monitoring: {
+    get: () => ipcRenderer.invoke("monitoring:get") as Promise<IpcResponses["monitoring:get"]>,
+    set: (enabled) => ipcRenderer.invoke("monitoring:set", { enabled }) as Promise<IpcResponses["monitoring:set"]>,
+  },
+  on: (event, cb) => {
+    const channel = EVENTS[event];
+    const listener = (_e: IpcRendererEvent, arg?: unknown) => cb(typeof arg === "string" ? arg : undefined);
+    ipcRenderer.on(channel, listener);
+    return () => { ipcRenderer.removeListener(channel, listener); };
+  },
 };
 
 contextBridge.exposeInMainWorld("desktop", api);

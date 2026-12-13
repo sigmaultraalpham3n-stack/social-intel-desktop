@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import type { Row } from "@sid/validation";
 import { useData } from "../lib/useData";
 import { fmtNum, num, PLATFORM_LABEL, TYPE_LABEL, timeAgo } from "../lib/format";
@@ -7,6 +7,8 @@ import { avg, groupBy, isRising, scores } from "../lib/derive";
 import { Card, Dot, Empty, Legend, PlatformTag } from "../components/ui";
 import { BarList, BubblePack, Donut, Histogram, Radar, ScoreRing } from "../components/charts/Charts";
 import { Chips, Confidence, StageBadge, Status, open } from "./common";
+import { Star } from "../lib/saved";
+import { TopicHistory } from "../components/History";
 
 type Platform = "youtube" | "twitch";
 type Items = { view: "items"; rows: Row[] };
@@ -16,6 +18,7 @@ export function TopicsView() {
   const [platform, setPlatform] = useState<Platform | "">("");
   const q = useData<{ view: "topics"; rows: Row[] }>({ view: "topics", limit: 200, ...(platform ? { platform } : {}) });
   const rows = q.data?.rows ?? [];
+  const [expanded, setExpanded] = useState<string | null>(null);
   const pack = rows.slice(0, 60).map((r) => {
     const c = (r["components"] ?? {}) as Record<string, unknown>;
     return {
@@ -38,14 +41,17 @@ export function TopicsView() {
       {rows.length > 0 && (
         <Card i={1} className="flush">
           <table className="table">
-            <thead><tr><th>#</th><th>Topic</th><th>Platform</th><th className="num">Score</th><th>Stage</th><th className="num">Creators</th><th className="num">Items</th><th>Confidence</th></tr></thead>
+            <thead><tr><th>#</th><th aria-label="Saved" /><th>Topic</th><th>Platform</th><th className="num">Score</th><th>Stage</th><th className="num">Creators</th><th className="num">Items</th><th>Confidence</th></tr></thead>
             <tbody>
               {rows.map((r, i) => {
                 const c = (r["components"] ?? {}) as Record<string, unknown>;
+                const id = String(r["topic_id"]);
                 return (
-                  <tr key={String(r["topic_id"])}>
+                  <Fragment key={id}>
+                  <tr className="clickable" onClick={() => setExpanded((e) => (e === id ? null : id))} title="Click to see how this topic has trended">
                     <td className="faint tabnum">{i + 1}</td>
-                    <td><b>{String(r["label"])}</b></td>
+                    <td style={{ width: 30 }}><Star type="topic" id={r["topic_id"]} size={16} /></td>
+                    <td><b>{String(r["label"])}</b> <span className="faint tiny">{expanded === id ? "▾" : "▸"}</span></td>
                     <td><PlatformTag id={r["platform_id"]} /></td>
                     <td className="num"><b>{fmtNum(r["score"])}</b></td>
                     <td><StageBadge stage={r["stage"]} /></td>
@@ -53,6 +59,8 @@ export function TopicsView() {
                     <td className="num">{fmtNum(c["items"])}</td>
                     <td><Confidence value={r["confidence"]} /></td>
                   </tr>
+                  {expanded === id && <tr className="expand"><td colSpan={9}><TopicHistory topicId={id} color={platformColor(r["platform_id"])} /></td></tr>}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -103,6 +111,7 @@ export function CreatorsView() {
                 <span style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
                   <Dot color={platformColor(r["platform_id"])} />
                   <button className="link" style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} onClick={() => open(r["creator_url"])}>{String(r["creator_name"] ?? "Not available")}</button>
+                  <Star type="creator" id={r["creator_id"]} size={15} />
                 </span>
                 <span className="track" style={{ height: 7 }}><span style={{ width: `${Math.max(0, Math.min(100, num(r["avg_score"]) ?? 0))}%`, background: `linear-gradient(90deg, color-mix(in srgb, ${platformColor(r["platform_id"])} 40%, transparent), ${platformColor(r["platform_id"])})`, ["--i" as string]: Math.min(i, 30) }} /></span>
                 <span className="tabnum"><b>{fmtNum(r["avg_score"])}</b></span>

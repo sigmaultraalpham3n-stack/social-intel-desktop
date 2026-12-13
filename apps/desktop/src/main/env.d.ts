@@ -7,3 +7,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+// electron-vite copies files imported with ?asset next to the main bundle and returns their runtime path.
+declare module "*?asset" {
+  const path: string;
+  export default path;
+}

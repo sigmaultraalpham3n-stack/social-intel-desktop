@@ -1,7 +1,10 @@
 import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
-import { authStatus, connectTikTok, runQuery, signIn, signOut } from "./backend";
+import {
+  alertRules, authStatus, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, setAlertRule, setMonitoring, setSaved, signIn, signOut,
+} from "./backend";
+import { checkAlertsNow, getSettings, updateSettings } from "./background";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
 
@@ -18,10 +21,27 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
     return { opened: true };
   },
   "auth:status": async () => authStatus(),
-  "auth:sign-in": async ({ email, password }) => signIn(email, password, log),
+  "auth:sign-in": async ({ email, password }) => {
+    const s = await signIn(email, password, log);
+    checkAlertsNow();
+    return s;
+  },
   "auth:sign-out": async () => signOut(),
   "data:query": async (q) => runQuery(q),
   "own:connect-tiktok": async () => connectTikTok(),
+  "saved:set": async ({ entityType, entityId, saved }) => setSaved(entityType, entityId, saved),
+  "saved:list-ids": async () => savedIds(),
+  "alerts:mark-read": async ({ ids }) => markAlertsRead(ids),
+  "alerts:rules": async () => alertRules(),
+  "alerts:set-rule": async ({ kind, enabled }) => setAlertRule(kind, enabled),
+  "settings:get": async () => getSettings(),
+  "settings:set": async (patch) => updateSettings(patch),
+  "monitoring:get": async () => monitoring(),
+  "monitoring:set": async ({ enabled }) => {
+    const r = await setMonitoring(enabled);
+    checkAlertsNow();
+    return r;
+  },
 };
 
 /** Registers only allow-listed channels; every payload is schema-validated before use. */

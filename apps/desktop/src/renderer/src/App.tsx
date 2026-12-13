@@ -10,6 +10,8 @@ import { ComingSoon, CreatorsView, GenresView, PlatformsView, TopicsView } from 
 import { Overview } from "./views/Overview";
 import { SettingsView } from "./views/SettingsView";
 import { PerformanceView } from "./views/PerformanceView";
+import { NotificationsView, SavedView } from "./views/PersonalViews";
+import { SavedProvider } from "./lib/saved";
 
 const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
@@ -21,6 +23,7 @@ export function App() {
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [theme, setTheme] = useTheme();
   const [refreshKey, setRefreshKey] = useState(0);
+  const [unread, setUnread] = useState(0);
 
   useEffect(() => {
     void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null }));
@@ -58,6 +61,20 @@ export function App() {
     return () => window.removeEventListener("keydown", onKey);
   }, [select, toggleSidebar]);
 
+  // Tray menu and notification clicks ask the window to open a section.
+  useEffect(() => window.desktop.on("navigate", (id) => { if (id && SECTIONS.some((s) => s.id === id)) select(id); }), [select]);
+
+  // Unread alert badge: refresh on start, when the main process sees new alerts, and every 10 minutes.
+  const signedIn = Boolean(auth?.signedIn);
+  useEffect(() => {
+    if (!signedIn) return;
+    const load = () => void window.desktop.query({ view: "alerts", limit: 1 }).then((r) => { if (r.view === "alerts") setUnread(r.unread); }).catch(() => undefined);
+    load();
+    const off = window.desktop.on("alerts-changed", () => { load(); setRefreshKey((k) => k + (active === "notifications" ? 1 : 0)); });
+    const t = setInterval(load, 10 * 60_000);
+    return () => { off(); clearInterval(t); };
+  }, [signedIn, active]);
+
   const section = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0]!;
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
@@ -75,14 +92,15 @@ export function App() {
     search: <SearchView />,
     ai: <ComingSoon title="AI Insights" icon="ai" lines={["Plain-English summaries of what's changing, cross-platform topic matching and trend explanations.", "Turns on once the Anthropic API key is added (capped at $4 a month)."]} />,
     performance: <PerformanceView />,
-    saved: <ComingSoon title="Saved" icon="saved" lines={["Items, creators and searches you bookmark will collect here.", "Saving arrives in an upcoming step."]} />,
-    notifications: <ComingSoon title="Notifications" icon="notifications" lines={["Alerts when something you watch starts breaking out.", "Alert rules arrive in an upcoming step."]} />,
+    saved: <SavedView go={select} />,
+    notifications: <NotificationsView onUnread={setUnread} />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,
   };
 
   return (
+    <SavedProvider>
     <div className="shell">
-      <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} />
+      <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} badges={{ notifications: unread }} />
       <main className="content">
         <header className="content-header">
           <div>
@@ -104,5 +122,6 @@ export function App() {
         </div>
       </main>
     </div>
+    </SavedProvider>
   );
 }

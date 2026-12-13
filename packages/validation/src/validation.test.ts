@@ -19,7 +19,11 @@ describe("isSafeExternalUrl", () => {
 
 describe("ipc validation", () => {
   it("lists only the allow-listed channels", () => {
-    expect(IPC_CHANNELS.sort()).toEqual(["app:get-info", "auth:sign-in", "auth:sign-out", "auth:status", "data:query", "own:connect-tiktok", "shell:open-external"]);
+    expect(IPC_CHANNELS.sort()).toEqual([
+      "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
+      "data:query", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set",
+      "settings:get", "settings:set", "shell:open-external",
+    ]);
   });
   it("accepts only known data queries and filters", () => {
     expect(parseIpcRequest("data:query", { view: "items", platform: "youtube", stage: "emerging", limit: 50 })).toBeTruthy();
@@ -28,6 +32,20 @@ describe("ipc validation", () => {
     expect(() => parseIpcRequest("data:query", { view: "items", genre: "x'; drop table" })).toThrow();
     expect(() => parseIpcRequest("data:query", { view: "items", extra: 1 })).toThrow();
     expect(() => parseIpcRequest("auth:sign-in", { email: "not-an-email", password: "x" })).toThrow();
+  });
+  it("validates saved, alerts, history and settings payloads", () => {
+    const id = "3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e";
+    expect(parseIpcRequest("saved:set", { entityType: "item", entityId: id, saved: true })).toBeTruthy();
+    expect(() => parseIpcRequest("saved:set", { entityType: "ai_result", entityId: id, saved: true })).toThrow();
+    expect(() => parseIpcRequest("saved:set", { entityType: "item", entityId: "1 or 1=1", saved: true })).toThrow();
+    expect(parseIpcRequest("data:query", { view: "item_history", itemId: id })).toBeTruthy();
+    expect(() => parseIpcRequest("data:query", { view: "topic_history", topicId: "abc" })).toThrow();
+    expect(parseIpcRequest("alerts:mark-read", {})).toEqual({});
+    expect(() => parseIpcRequest("alerts:mark-read", { ids: [-1] })).toThrow();
+    expect(() => parseIpcRequest("alerts:set-rule", { kind: "ai_discovery", enabled: true })).toThrow();
+    expect(parseIpcRequest("settings:set", { closeToTray: false })).toEqual({ closeToTray: false });
+    expect(() => parseIpcRequest("settings:set", { minImportance: 9 })).toThrow();
+    expect(() => parseIpcRequest("settings:set", { autoUpdateUrl: "x" })).toThrow();
   });
   it("rejects unsafe URLs for shell:open-external", () => {
     expect(() => parseIpcRequest("shell:open-external", { url: "file:///etc/passwd" })).toThrow();

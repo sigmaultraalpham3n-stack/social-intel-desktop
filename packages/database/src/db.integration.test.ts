@@ -335,4 +335,34 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     expect(r2.resolved).toBe(1);
     expect((await client.query("select count(*)::int as n from public.data_quality_flags where entity_id = 'collect-youtube' and resolved_at is null")).rows[0].n).toBe(0);
   });
+
+  it("alerts: new emerging, rapid growth and saved-item jumps, deduped daily, switchable per kind", async () => {
+    await asService();
+    const item = (await client.query<{ id: string }>(
+      "insert into public.content_items (platform_id, content_type, external_id, url, title) values ('youtube', 'video', 'TEST-alert', 'https://example.test/a', 'TEST video') returning id")).rows[0]!.id;
+    const ins = "insert into public.item_scores (item_id, computed_at, score, stage, confidence, velocity, velocity_z, components) values ($1, now() - make_interval(hours => $2), $3, $4, 'moderate', $5, $6, '{}')";
+    await client.query(ins, [item, 1, 60, null, 100, 0.5]);
+    await client.query(ins, [item, 0, 85, "emerging", 9000, 3.6]);
+
+    await asUser(OWNER);
+    await client.query("insert into public.saved_items (entity_type, entity_id) values ('item', $1)", [item]);
+    const saved = (await client.query("select label, score, stage from public.v_saved")).rows;
+    expect(saved).toEqual([{ label: "TEST video", score: 85, stage: "emerging" }]);
+
+    await asService();
+    expect((await client.query("select app.generate_alerts() as r")).rows[0].r.alerts).toBe(3);
+    expect((await client.query("select app.generate_alerts() as r")).rows[0].r.alerts).toBe(0); // same day: deduped
+    const kinds = (await client.query("select rule_kind from public.alerts order by rule_kind")).rows.map((r) => r.rule_kind);
+    expect(kinds).toEqual(["new_emerging", "rapid_growth", "saved_topic"]);
+
+    await asUser(OWNER);
+    await client.query("insert into public.notification_rules (kind, enabled) values ('rapid_growth', false)");
+    await asService();
+    await client.query("delete from public.alerts");
+    expect((await client.query("select app.generate_alerts() as r")).rows[0].r.alerts).toBe(2);
+
+    await asUser(INTRUDER);
+    expect((await client.query("select count(*)::int as n from public.alerts")).rows[0].n).toBe(0);
+    expect((await client.query("select count(*)::int as n from public.v_saved")).rows[0].n).toBe(0);
+  });
 });

@@ -25,8 +25,8 @@
 
 ## Step 5a — YouTube
 - [x] Creator subscriber snapshots + creator score (000013), tested locally
-- [x] Data-quality checks (000014), tested locally
-- [ ] Deploy 000013–000014 (Jackson, PC)
+- [x] Data-quality checks (000016), tested locally
+- [ ] Deploy 000015–000016 (Jackson, PC)
 - [x] Beginner user guide (docs/USER_GUIDE.md)
 - [ ] Show v_data_quality flags on the Status tab (after the PC free-features work lands)
 - [x] Adapter + tests
@@ -47,4 +47,6 @@
 ## Step 8 — Desktop UI
 - [x] Sign-in + encrypted session, data IPC, 9 sections on real data
 - [ ] Verified on Jackson's PC
-- [ ] Remaining sections: AI Insights, Performance, Search, Saved, Notifications; charts/history; app icon
+- [x] Saved, Notifications, item/topic history charts, app icon (2026-12-13)
+- [x] Step 9 background: tray, close-to-tray, start with Windows, pause/resume collection, desktop pop-ups (2026-12-13)
+- [ ] Remaining sections: AI Insights (needs Anthropic key)

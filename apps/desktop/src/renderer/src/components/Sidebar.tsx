@@ -10,11 +10,12 @@ interface Props {
   onSelect(id: string): void;
   onToggle(): void;
   onTheme(t: Theme): void;
+  badges?: Record<string, number>;
 }
 
 const GROUPS: SectionDef["group"][] = ["Discover", "Analyze", "Personal", "System"];
 
-export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle, onTheme }: Props) {
+export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle, onTheme, badges = {} }: Props) {
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">
       <div className="sidebar-top">
@@ -36,6 +37,7 @@ export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle,
             >
               <span className="nav-icon" aria-hidden><Icon name={s.id} size={17} /></span>
               {!collapsed && <span className="nav-label">{s.label}</span>}
+              {(badges[s.id] ?? 0) > 0 && <span className="nav-badge" aria-label={`${badges[s.id]} unread`}>{badges[s.id]! > 99 ? "99+" : badges[s.id]}</span>}
             </button>
           ))}
         </div>

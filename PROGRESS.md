@@ -23,11 +23,12 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
-- Migrations 000013 (creator scores), 000014 (data quality) + new collect-youtube bundle need Jackson to run `git pull` + `node scripts/deploy-backend.mjs` on the PC.
+- Migrations 000015 (creator scores), 000016 (data quality) (renumbered: 000013 is saved/alerts, already live) + new collect-youtube bundle need Jackson to run `git pull` + `node scripts/deploy-backend.mjs` on the PC.
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
-- 2026-12-13 evening (container): typecheck, lint, secretlint; 48 unit + 18 DB integration tests pass (000013 creator scores, 000014 data quality).
+- 2026-12-13 evening (container): typecheck, lint, secretlint; 48 unit + 18 DB integration tests pass (000015 creator scores, 000016 data quality).
+- 2026-12-13 ~17:45 CT (Jackson's PC): saved items, alerts, history, tray. Typecheck, lint, 48 tests (17 DB integration incl. new alerts test skipped locally, run in CI), secretlint, build pass. Migration 000013 is live (Jackson's deploy pushed it); save/unsave, item and topic history checked against live data.
 - 2026-12-13 ~11:15 CT (Jackson's PC, UI redesign): typecheck, lint, 40 tests (15 DB integration skipped locally), secretlint and desktop build pass; every tab screenshotted against live data in dark and light.
 - 2026-12-13 09:30 CT: 13/13 DB integration tests pass against hosted-style default privileges with migration 000007.
 - 2026-12-13 15:05 CT: 44/44 tests (12 DB integration incl. retention) pass; typecheck, lint, secretlint pass.

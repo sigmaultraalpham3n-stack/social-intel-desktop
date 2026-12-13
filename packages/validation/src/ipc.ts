@@ -22,6 +22,10 @@ export const dataQuerySchema = z.discriminatedUnion("view", [
   z.object({ view: z.literal("genres") }).strict(),
   z.object({ view: z.literal("status") }).strict(),
   z.object({ view: z.literal("own") }).strict(),
+  z.object({ view: z.literal("item_history"), itemId: z.string().uuid() }).strict(),
+  z.object({ view: z.literal("topic_history"), topicId: z.string().uuid() }).strict(),
+  z.object({ view: z.literal("saved") }).strict(),
+  z.object({ view: z.literal("alerts"), limit: z.number().int().min(1).max(500).optional() }).strict(),
 ]);
 export type DataQuery = z.infer<typeof dataQuerySchema>;
 
@@ -35,7 +39,26 @@ export type Row = Record<string, unknown>;
 export type DataResult =
   | { view: "items" | "creators" | "topics" | "genres"; rows: Row[] }
   | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[] }
-  | { view: "own"; accounts: Row[]; history: Row[]; content: Row[] };
+  | { view: "own"; accounts: Row[]; history: Row[]; content: Row[] }
+  | { view: "item_history"; scores: Row[]; observations: Row[] }
+  | { view: "topic_history"; rows: Row[] }
+  | { view: "saved"; rows: Row[] }
+  | { view: "alerts"; rows: Row[]; unread: number };
+
+export const SAVED_ENTITY_TYPES = ["item", "topic", "creator"] as const;
+export type SavedEntityType = (typeof SAVED_ENTITY_TYPES)[number];
+
+/** Preferences kept on this PC (not in the database). */
+export const localSettingsSchema = z.object({
+  closeToTray: z.boolean(),
+  startWithWindows: z.boolean(),
+  desktopAlerts: z.boolean(),
+  /** 1 = every alert, 2 = medium and high, 3 = high only. */
+  minImportance: z.number().int().min(1).max(3),
+}).strict();
+export type LocalSettings = z.infer<typeof localSettingsSchema>;
+export const ALERT_KINDS = ["new_emerging", "rapid_growth", "saved_topic"] as const;
+export type AlertKind = (typeof ALERT_KINDS)[number];
 
 /**
  * Every IPC channel the renderer may call, with its request schema.
@@ -51,6 +74,15 @@ export const ipcSchemas = {
   "auth:sign-out": z.undefined(),
   "data:query": dataQuerySchema,
   "own:connect-tiktok": z.undefined(),
+  "saved:set": z.object({ entityType: z.enum(SAVED_ENTITY_TYPES), entityId: z.string().uuid(), saved: z.boolean() }).strict(),
+  "saved:list-ids": z.undefined(),
+  "alerts:mark-read": z.object({ ids: z.array(z.number().int().positive()).max(500).optional() }).strict(),
+  "alerts:rules": z.undefined(),
+  "alerts:set-rule": z.object({ kind: z.enum(ALERT_KINDS), enabled: z.boolean() }).strict(),
+  "settings:get": z.undefined(),
+  "settings:set": localSettingsSchema.partial().strict(),
+  "monitoring:get": z.undefined(),
+  "monitoring:set": z.object({ enabled: z.boolean() }).strict(),
 } as const;
 
 export type IpcChannel = keyof typeof ipcSchemas;
@@ -70,6 +102,15 @@ export interface IpcResponses {
   "auth:sign-out": AuthStatus;
   "data:query": DataResult;
   "own:connect-tiktok": { opened: boolean };
+  "saved:set": { saved: boolean };
+  "saved:list-ids": string[];
+  "alerts:mark-read": { updated: number };
+  "alerts:rules": Record<AlertKind, boolean>;
+  "alerts:set-rule": Record<AlertKind, boolean>;
+  "settings:get": LocalSettings;
+  "settings:set": LocalSettings;
+  "monitoring:get": { enabled: boolean };
+  "monitoring:set": { enabled: boolean };
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];

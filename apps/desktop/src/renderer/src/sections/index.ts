@@ -20,7 +20,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "ai", label: "AI Insights", group: "Analyze", icon: "✦", shortcut: "Ctrl+9", blurb: "AI summaries of what is changing" },
   { id: "performance", label: "Performance", group: "Personal", icon: "↗", blurb: "How your own accounts are doing" },
   { id: "search", label: "Search and Discovery", group: "Personal", icon: "⌕", shortcut: "Ctrl+K", blurb: "Find anything in your collected data" },
-  { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items and searches you saved" },
-  { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Alerts about new trends" },
-  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance and account" },
+  { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items, topics and creators you starred" },
+  { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Breakouts, fast growers and jumps in things you saved" },
+  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, background and account" },
 ];

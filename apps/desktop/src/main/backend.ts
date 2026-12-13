@@ -3,7 +3,7 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
-import type { AuthStatus, DataQuery, DataResult } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type AuthStatus, type DataQuery, type DataResult, type Row, type SavedEntityType } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -119,6 +119,40 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
       fail("own content", content.error);
       return { view: "own", accounts: accounts.data ?? [], history: history.data ?? [], content: content.data ?? [] };
     }
+    case "item_history": {
+      const since = new Date(Date.now() - 14 * 86400_000).toISOString();
+      const [scores, obs] = await Promise.all([
+        d.from("item_scores").select("computed_at, score, stage, velocity, confidence").eq("item_id", q.itemId)
+          .gte("computed_at", since).order("computed_at").limit(1000),
+        d.from("content_observations").select("observed_at, views, likes, comments, live_viewers").eq("item_id", q.itemId)
+          .gte("observed_at", since).order("observed_at").limit(1000),
+      ]);
+      fail("item scores", scores.error);
+      fail("item observations", obs.error);
+      return { view: "item_history", scores: scores.data ?? [], observations: obs.data ?? [] };
+    }
+    case "topic_history": {
+      const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+      const { data, error } = await d.from("topic_observations").select("observed_at, score, stage, source_count")
+        .eq("topic_id", q.topicId).gte("observed_at", since).order("observed_at").limit(1000);
+      fail("topic history", error);
+      return { view: "topic_history", rows: data ?? [] };
+    }
+    case "saved": {
+      const { data, error } = await d.from("v_saved").select("*").order("created_at", { ascending: false }).limit(500);
+      fail("saved", error);
+      return { view: "saved", rows: data ?? [] };
+    }
+    case "alerts": {
+      const [list, unread] = await Promise.all([
+        d.from("alerts").select("id, rule_kind, entity_type, entity_id, importance, title, body, created_at, read_at")
+          .order("created_at", { ascending: false }).limit(limit),
+        d.from("alerts").select("id", { count: "exact", head: true }).is("read_at", null),
+      ]);
+      fail("alerts", list.error);
+      fail("unread alerts", unread.error);
+      return { view: "alerts", rows: list.data ?? [], unread: unread.count ?? 0 };
+    }
     case "status": {
       const [jobs, counts, budget] = await Promise.all([
         d.from("v_job_status").select("*"),
@@ -146,4 +180,81 @@ export async function connectTikTok(): Promise<{ opened: boolean }> {
   if (typeof url !== "string" || !url.startsWith("https://www.tiktok.com/v2/auth/authorize/")) throw new Error("Unexpected sign-in URL");
   await shell.openExternal(url);
   return { opened: true };
+}
+
+/** Saves or un-saves an item, topic or creator for the signed-in owner (RLS applies). */
+export async function setSaved(entityType: SavedEntityType, entityId: string, saved: boolean): Promise<{ saved: boolean }> {
+  const t = db().from("saved_items");
+  const { error } = saved
+    ? await t.upsert({ entity_type: entityType, entity_id: entityId }, { onConflict: "owner_id,entity_type,entity_id", ignoreDuplicates: true })
+    : await t.delete().eq("entity_type", entityType).eq("entity_id", entityId);
+  if (error) throw new Error(`saved: ${error.message}`);
+  return { saved };
+}
+
+/** Keys like "item:<uuid>" for every saved thing, so lists can show filled stars. */
+export async function savedIds(): Promise<string[]> {
+  const { data, error } = await db().from("saved_items").select("entity_type, entity_id").limit(1000);
+  if (error) throw new Error(`saved ids: ${error.message}`);
+  return (data ?? []).map((r: Row) => `${String(r["entity_type"])}:${String(r["entity_id"])}`);
+}
+
+export async function markAlertsRead(ids?: number[]): Promise<{ updated: number }> {
+  let r = db().from("alerts").update({ read_at: new Date().toISOString() }, { count: "exact" }).is("read_at", null);
+  if (ids?.length) r = r.in("id", ids);
+  const { error, count } = await r;
+  if (error) throw new Error(`alerts: ${error.message}`);
+  return { updated: count ?? 0 };
+}
+
+/** Alerts not yet shown as a desktop notification; marks them delivered so each pops up once. */
+export async function takeUndeliveredAlerts(): Promise<Row[]> {
+  const d = db();
+  const { data, error } = await d.from("alerts").select("id, title, body, importance, entity_type, entity_id")
+    .is("delivered_at", null).order("created_at", { ascending: false }).limit(20);
+  if (error) throw new Error(`alerts: ${error.message}`);
+  const rows = data ?? [];
+  if (rows.length) {
+    const { error: e2 } = await d.from("alerts").update({ delivered_at: new Date().toISOString() }).in("id", rows.map((r: Row) => r["id"] as number));
+    if (e2) throw new Error(`alerts delivered: ${e2.message}`);
+  }
+  return rows;
+}
+
+export async function alertRules(): Promise<Record<AlertKind, boolean>> {
+  const { data, error } = await db().from("notification_rules").select("kind, enabled").in("kind", [...ALERT_KINDS]);
+  if (error) throw new Error(`rules: ${error.message}`);
+  const out = Object.fromEntries(ALERT_KINDS.map((k) => [k, true])) as Record<AlertKind, boolean>;
+  for (const r of data ?? []) if (r.enabled === false) out[r.kind as AlertKind] = false;
+  return out;
+}
+
+export async function setAlertRule(kind: AlertKind, enabled: boolean): Promise<Record<AlertKind, boolean>> {
+  const t = db().from("notification_rules");
+  const { data, error } = await t.select("id").eq("kind", kind);
+  if (error) throw new Error(`rules: ${error.message}`);
+  const { error: e2 } = data?.length
+    ? await t.update({ enabled }).eq("kind", kind)
+    : await t.insert({ kind, enabled });
+  if (e2) throw new Error(`rules: ${e2.message}`);
+  return alertRules();
+}
+
+/** The cloud pause switch the collectors honour (app_state.monitoring_enabled; missing means on). */
+export async function monitoring(): Promise<{ enabled: boolean }> {
+  const { data, error } = await db().from("app_state").select("value").eq("key", "monitoring_enabled").maybeSingle();
+  if (error) throw new Error(`monitoring: ${error.message}`);
+  return { enabled: (data as { value: unknown } | null)?.value !== false };
+}
+
+export async function setMonitoring(enabled: boolean): Promise<{ enabled: boolean }> {
+  const { error } = await db().from("app_state").upsert({ key: "monitoring_enabled", value: enabled, updated_at: new Date().toISOString() }, { onConflict: "owner_id,key" });
+  if (error) throw new Error(`monitoring: ${error.message}`);
+  return monitoring();
+}
+
+export async function isSignedIn(): Promise<boolean> {
+  if (!URL_ || !KEY) return false;
+  const { data } = await db().auth.getSession();
+  return Boolean(data.session);
 }

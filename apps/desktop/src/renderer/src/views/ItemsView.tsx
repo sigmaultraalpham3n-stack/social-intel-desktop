@@ -7,6 +7,8 @@ import { groupBy, isRising } from "../lib/derive";
 import { Card, Dot, Empty, Legend, PlatformTag } from "../components/ui";
 import { BarList, BubbleScatter, Donut, Histogram, ScoreRing } from "../components/charts/Charts";
 import { Chips, Confidence, StageBadge, Status, open } from "./common";
+import { Star } from "../lib/saved";
+import { ItemHistory } from "../components/History";
 
 type Platform = "youtube" | "twitch";
 type CT = "video" | "short" | "livestream" | "clip";
@@ -66,6 +68,7 @@ export function ItemList({ rows, max = 200 }: { rows: Row[]; max?: number }) {
 
 function ItemRow({ r, rank, maxVel }: { r: Row; rank: number; maxVel: number }) {
   const [openWhy, setOpenWhy] = useState(false);
+  const [openHist, setOpenHist] = useState(false);
   const live = r["content_type"] === "livestream";
   const c = (r["components"] ?? {}) as Record<string, unknown>;
   const t = thumb(r);
@@ -104,13 +107,16 @@ function ItemRow({ r, rank, maxVel }: { r: Row; rank: number; maxVel: number }) 
             <div className="track" style={{ height: 5 }}><span style={{ width: `${(100 * Math.max(0, vel ?? 0)) / maxVel}%`, background: platformColor(r["platform_id"]) }} /></div>
           </div>
           <ScoreRing score={num(r["score"])} size={44} color={platformColor(r["platform_id"])} />
+          <Star type="item" id={r["item_id"]} />
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}><StageBadge stage={r["stage"]} /></div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <Confidence value={r["confidence"]} />
           <button className="link tiny" style={{ color: "var(--accent)" }} onClick={() => setOpenWhy((v) => !v)}>{openWhy ? "Hide" : "Why?"}</button>
+          <button className="link tiny" style={{ color: "var(--accent)" }} onClick={() => setOpenHist((v) => !v)}>{openHist ? "Hide trend" : "Trend"}</button>
         </div>
       </div>
+      {openHist && <div className="item-wide"><ItemHistory itemId={String(r["item_id"])} color={platformColor(r["platform_id"])} live={live} /></div>}
     </div>
   );
 }
@@ -202,6 +208,7 @@ export function VideosView() {
                 <span className="tag"><PlatformTag id={r["platform_id"]} /></span>
                 <span className="sc">{fmtNum(r["score"])}</span>
               </button>
+              <span className="vstar"><Star type="item" id={r["item_id"]} /></span>
               <div className="vbody">
                 <button className="title link" onClick={() => open(r["url"])} title={String(r["title"] ?? "")}>{String(r["title"] ?? "(untitled)")}</button>
                 <div className="meta"><span className="muted">{String(r["creator_name"] ?? "")}</span><span className="badge" style={{ color: typeColor(r["content_type"]) }}>{TYPE_LABEL[String(r["content_type"])] ?? ""}</span></div>

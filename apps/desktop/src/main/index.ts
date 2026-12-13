@@ -4,6 +4,8 @@ import { createLogger } from "@sid/shared";
 import { isSafeExternalUrl } from "@sid/validation";
 import { registerIpc } from "./ipc";
 import { loadWindowState, trackWindowState } from "./window-state";
+import { attachCloseToTray, HIDDEN_ARG, isQuitting, showWindow, startBackground } from "./background";
+import iconPath from "../../build/icon.png?asset";
 
 const log = createLogger("main");
 const isDev = !app.isPackaged && Boolean(process.env["ELECTRON_RENDERER_URL"]);
@@ -35,6 +37,7 @@ function createMainWindow(): BrowserWindow {
     show: false,
     backgroundColor: "#0a0a0b",
     title: "Social Intel",
+    icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {
       preload: join(__dirname, "../preload/index.js"),
@@ -47,7 +50,10 @@ function createMainWindow(): BrowserWindow {
   });
   if (state.maximized) win.maximize();
   trackWindowState(win);
-  win.once("ready-to-show", () => win.show());
+  // Started by Windows at sign-in: stay in the tray until opened.
+  const startHidden = process.argv.includes(HIDDEN_ARG);
+  win.once("ready-to-show", () => { if (!startHidden) win.show(); });
+  attachCloseToTray(win);
 
   // Never navigate the app window away or open new Electron windows; send http(s) links to the browser.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -71,13 +77,7 @@ app.on("web-contents-created", (_e, contents) => {
   contents.on("will-attach-webview", (event) => event.preventDefault());
 });
 
-app.on("second-instance", () => {
-  const [win] = BrowserWindow.getAllWindows();
-  if (win) {
-    if (win.isMinimized()) win.restore();
-    win.focus();
-  }
-});
+app.on("second-instance", () => showWindow());
 
 void app.whenReady().then(() => {
   app.setAppUserModelId("app.socialintel.desktop");
@@ -89,13 +89,15 @@ void app.whenReady().then(() => {
   }
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "notifications"));
   registerIpc(log);
-  createMainWindow();
+  let main: BrowserWindow | null = createMainWindow();
+  main.on("closed", () => { main = null; });
+  startBackground(log, () => main);
   log.info("app ready", { version: app.getVersion(), dev: isDev });
 });
 
 app.on("window-all-closed", () => {
-  // Tray / minimize-to-tray behaviour arrives in Step 9; until then closing the window exits.
-  app.quit();
+  // Only reached when close-to-tray is off or the user chose Quit.
+  if (isQuitting() || process.platform !== "darwin") app.quit();
 });
 
 process.on("uncaughtException", (err) => log.error("uncaught exception", { error: err.stack ?? String(err) }));
