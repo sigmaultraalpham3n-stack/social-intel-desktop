@@ -23,7 +23,7 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
-- Deploy migrations 000018–000019 (editable schedules/budget caps; schedule-aware data-quality check). 000015–000017 were deployed 2026-12-13 ~5:30 PM CT. (Old note: 000017 (alerts fix). Until then the hourly compute-trends cron fails and trend scores stop updating.
+- Deploy migrations 000018–000019 (editable schedules/budget caps; schedule-aware data-quality check). 000015–000017 were deployed 2026-12-13 ~5:30 PM CT.
 - Migrations 000015 (creator scores), 000016 (data quality) (renumbered: 000013 is saved/alerts, already live) + new collect-youtube bundle need Jackson to run `git pull` + `node scripts/deploy-backend.mjs` on the PC.
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
