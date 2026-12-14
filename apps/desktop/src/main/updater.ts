@@ -8,14 +8,20 @@ import { markQuitting } from "./background";
 
 /**
  * Online updates from the public download page (GitHub Releases of social-intel-download).
- * Each release carries SocialIntel-Setup-<version>.exe and latest.json ({ version, file, sha512, size }) written by
- * the release workflow. The app downloads the installer only from that repository's release URLs, checks its SHA-512
+ * Each release carries Trendscope-Setup-<version>.exe and latest.json ({ version, file, sha512, size }) written by
+ * the release workflow. The app was called "Social Intel" before 0.2.1, so releases also carry an identical copy named
+ * SocialIntel-Setup-<version>.exe (and latest.json names that copy) for copies still on 0.2.0; both copies have the
+ * same bytes and checksum, so either name is accepted here. The app downloads the installer only from that repository's release URLs, checks its SHA-512
  * against latest.json, and only then runs it. Nothing comes from the renderer.
  */
 export const RELEASE_REPO = "sigmaultraalpham3n-stack/social-intel-download";
 const LATEST_API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
 const DOWNLOAD_PREFIX = `https://github.com/${RELEASE_REPO}/releases/download/`;
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
+/** The app's old name lives on in a few places nobody sees, so existing installs keep working after the rename. */
+export const LEGACY_DATA_FOLDER = "Social Intel";
+export const installerName = (version: string) => `Trendscope-Setup-${version}.exe`;
+const legacyInstallerName = (version: string) => `SocialIntel-Setup-${version}.exe`;
 
 export function compareVersions(a: string, b: string): number {
   const pa = a.split(".").map(Number);
@@ -38,7 +44,7 @@ export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prer
   if (!VERSION_RE.test(version) || compareVersions(version, current) <= 0) return null;
   const assets = Array.isArray(release.assets) ? (release.assets as ReleaseAsset[]) : [];
   const url = (name: string) => assets.find((a) => a?.name === name)?.browser_download_url;
-  const installerUrl = url(`SocialIntel-Setup-${version}.exe`);
+  const installerUrl = url(installerName(version)) ?? url(legacyInstallerName(version));
   const manifestUrl = url("latest.json");
   if (!installerUrl?.startsWith(DOWNLOAD_PREFIX) || !manifestUrl?.startsWith(DOWNLOAD_PREFIX)) return null;
   return { version, installerUrl, manifestUrl };
@@ -47,10 +53,10 @@ export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prer
 export function parseManifest(raw: unknown, version: string): Manifest | null {
   if (!raw || typeof raw !== "object") return null;
   const m = raw as Record<string, unknown>;
-  if (m["version"] !== version || m["file"] !== `SocialIntel-Setup-${version}.exe`) return null;
+  if (m["version"] !== version || (m["file"] !== installerName(version) && m["file"] !== legacyInstallerName(version))) return null;
   if (typeof m["sha512"] !== "string" || !/^[A-Za-z0-9+/]{86}==$/.test(m["sha512"])) return null;
   if (typeof m["size"] !== "number" || m["size"] < 10_000_000 || m["size"] > 600_000_000) return null;
-  return { version, file: m["file"], sha512: m["sha512"], size: m["size"] };
+  return { version, file: installerName(version), sha512: m["sha512"], size: m["size"] };
 }
 
 let cache: { at: number; found: Found | null } | null = null;
@@ -58,7 +64,7 @@ let cache: { at: number; found: Found | null } | null = null;
 async function latest(): Promise<Found | null> {
   if (cache && Date.now() - cache.at < 30 * 60_000) return cache.found;
   const res = await fetch(LATEST_API, {
-    headers: { accept: "application/vnd.github+json", "user-agent": "SocialIntel-Desktop" },
+    headers: { accept: "application/vnd.github+json", "user-agent": "Trendscope-Desktop" },
     signal: AbortSignal.timeout(15_000),
   });
   // 404: no release yet (or the page isn't public yet). Not an error for the person.
@@ -111,7 +117,7 @@ export async function installUpdate(): Promise<{ started: boolean }> {
   if (bytes.length !== manifest.size || createHash("sha512").update(bytes).digest("base64") !== manifest.sha512) {
     throw new Error("The downloaded update didn't pass its safety check, so it wasn't installed. Try again later.");
   }
-  const dir = join(app.getPath("temp"), "social-intel-update");
+  const dir = join(app.getPath("temp"), "trendscope-update");
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
   const path = join(dir, manifest.file);

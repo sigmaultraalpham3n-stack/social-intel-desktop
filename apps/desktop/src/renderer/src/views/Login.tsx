@@ -22,8 +22,8 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
   if (!status.configured) {
     return (
       <div className="login-wrap"><div className="login">
-        <span className="brand-mark" /><h1>Social Intel</h1>
-        <p>This copy of the app isn't connected to the Social Intel server.</p>
+        <span className="brand-mark" /><h1>Trendscope</h1>
+        <p>This copy of the app isn't connected to the Trendscope server.</p>
         <p className="muted">Download the app again from the official download page and install it over this one.</p>
       </div></div>
     );
@@ -95,8 +95,8 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
 
   return (
     <div className="login-wrap"><form className="login" onSubmit={signIn}>
-      <span className="brand-mark" /><h1>Social Intel</h1>
-      <p className="muted">Sign in with your Social Intel email and password.</p>
+      <span className="brand-mark" /><h1>Trendscope</h1>
+      <p className="muted">Sign in with your Trendscope email and password.</p>
       <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
       <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
       {error && <p className="error">{error}</p>}

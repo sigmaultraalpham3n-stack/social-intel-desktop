@@ -55,7 +55,7 @@ serve(async (req) => {
   if (!key || !to) return json(200, { id, status: "saved", subject });
 
   const text = [
-    `Feedback #${id} from the Social Intel desktop app`,
+    `Feedback #${id} from the Trendscope desktop app`,
     "",
     `Type: ${feedbackKindLabel(kind)}`,
     `From: ${name ?? "(no name given)"} (${role === "viewer" ? "member" : role} login${u.user.email ? `, ${u.user.email}` : ""})`,
@@ -71,7 +71,7 @@ serve(async (req) => {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify({ from: env("FEEDBACK_FROM") ?? "Social Intel <onboarding@resend.dev>", to: [to], subject, text }),
+      body: JSON.stringify({ from: env("FEEDBACK_FROM") ?? "Trendscope <onboarding@resend.dev>", to: [to], subject, text }),
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) throw new Error(`Resend HTTP ${res.status}`);

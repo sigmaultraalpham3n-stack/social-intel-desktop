@@ -67,9 +67,9 @@ serve(async (req) => {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
-        from: env("FEEDBACK_FROM") ?? "Social Intel <onboarding@resend.dev>", to: [to],
+        from: env("FEEDBACK_FROM") ?? "Trendscope <onboarding@resend.dev>", to: [to],
         subject: `[SocialIntel Access] ${name} asked for access`,
-        text: `${name} (${email}) asked to use Social Intel.${note ? `\n\nTheir note: ${note}` : ""}\n\nOpen the app > Settings > People to approve or deny.`,
+        text: `${name} (${email}) asked to use Trendscope.${note ? `\n\nTheir note: ${note}` : ""}\n\nOpen the app > Settings > People to approve or deny.`,
       }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => undefined);

@@ -60,7 +60,7 @@ function BackgroundCard({ owner }: { owner: boolean }) {
   }, [owner]);
   const patch = (p: Partial<LocalSettings>) => void window.desktop.settings.set(p).then(setLocal);
   return (
-    <Card span={7} i={2} title="Background" icon="layers" sub="How Social Intel keeps running when you're not looking at it.">
+    <Card span={7} i={2} title="Background" icon="layers" sub="How Trendscope keeps running when you're not looking at it.">
       <div className="setting">
         <div><div>Keep running in the tray when closed</div><div className="faint small">Closing the window hides it next to the clock so alerts keep arriving. Right-click the tray icon and choose Quit to exit.</div></div>
         <Switch label="Keep running in the tray" on={local?.closeToTray ?? true} disabled={!local} onChange={(v) => patch({ closeToTray: v })} />

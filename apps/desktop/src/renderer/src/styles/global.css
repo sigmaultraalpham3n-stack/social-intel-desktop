@@ -1,4 +1,4 @@
-/* Social Intel design system. Dark is the default; [data-theme="light"] on <html> switches palettes.
+/* Trendscope design system. Dark is the default; [data-theme="light"] on <html> switches palettes.
    Every colour used by components comes from these tokens so both themes stay consistent. */
 :root {
   --bg: #07080a;

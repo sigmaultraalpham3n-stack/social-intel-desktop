@@ -72,7 +72,7 @@ await page.setContent(`<html><body style="margin:0;background:#0b0c10;font-famil
   <div id="sheet" style="display:flex;gap:40px;align-items:center;padding:48px;width:fit-content">
     <img src="data:image/png;base64,${big.toString("base64")}" width="420" height="420">
     <div style="display:flex;flex-direction:column;gap:22px">
-      <div style="color:#eceef2;font-size:30px;font-weight:600">Social Intel</div>
+      <div style="color:#eceef2;font-size:30px;font-weight:600">Trendscope</div>
       ${row("#16171c", "#eceef2")}
       ${row("#eef0f4", "#16171c")}
     </div>

@@ -8,6 +8,7 @@ import { attachCloseToTray, getSettings, HIDDEN_ARG, isQuitting, loadSettings, s
 import { attachWindowMode } from "./window-mode";
 import { startUsageTracking } from "./usage";
 import iconPath from "../../build/icon.ico?asset";
+import { LEGACY_DATA_FOLDER } from "./updater";
 
 const log = createLogger("main");
 const isDev = !app.isPackaged && Boolean(process.env["ELECTRON_RENDERER_URL"]);
@@ -26,6 +27,10 @@ const CSP = [
   "form-action 'none'",
 ].join("; ");
 
+// The app was called "Social Intel" before 0.2.1. Keep using its data folder (%APPDATA%\Social Intel) so people stay
+// signed in and keep their settings, usage and window size after the rename. Must run before anything reads userData.
+app.setPath("userData", join(app.getPath("appData"), LEGACY_DATA_FOLDER));
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 }
@@ -38,7 +43,7 @@ function createMainWindow(): BrowserWindow {
     minHeight: 700,
     show: false,
     backgroundColor: "#0a0a0b",
-    title: "Social Intel",
+    title: "Trendscope",
     icon: iconPath,
     autoHideMenuBar: true,
     webPreferences: {

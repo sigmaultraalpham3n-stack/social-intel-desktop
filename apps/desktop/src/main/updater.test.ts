@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("electron", () => ({ app: {}, shell: {} }));
 vi.mock("./background", () => ({ markQuitting: () => undefined }));
@@ -21,14 +23,29 @@ describe("online updater", () => {
     expect(pickRelease({ ...rel, assets: [dl("SocialIntel-Setup-0.2.0.exe")] }, "0.1.8")).toBeNull(); // no checksum file
     expect(pickRelease({ ...rel, assets: [dl("SocialIntel-Setup-0.2.0.exe", "someone/else"), dl("latest.json")] }, "0.1.8")).toBeNull();
   });
+  it("prefers the Trendscope installer and still reads releases from before the rename", () => {
+    const both = { tag_name: "v0.2.0", assets: [dl("SocialIntel-Setup-0.2.0.exe"), dl("Trendscope-Setup-0.2.0.exe"), dl("latest.json")] };
+    expect(pickRelease(both, "0.1.8")?.installerUrl).toMatch(/Trendscope-Setup-0\.2\.0\.exe$/);
+    const legacy = { tag_name: "v0.2.0", assets: [dl("SocialIntel-Setup-0.2.0.exe"), dl("latest.json")] };
+    expect(pickRelease(legacy, "0.1.8")?.installerUrl).toMatch(/SocialIntel-Setup-0\.2\.0\.exe$/);
+  });
   it("accepts only a well-formed checksum file for that exact version", () => {
     const sha512 = `${"A".repeat(86)}==`;
     const ok = { version: "0.2.0", file: "SocialIntel-Setup-0.2.0.exe", sha512, size: 120_000_000 };
-    expect(parseManifest(ok, "0.2.0")).toEqual(ok);
+    expect(parseManifest(ok, "0.2.0")).toEqual({ ...ok, file: "Trendscope-Setup-0.2.0.exe" });
+    expect(parseManifest({ ...ok, file: "Trendscope-Setup-0.2.0.exe" }, "0.2.0")).toEqual({ ...ok, file: "Trendscope-Setup-0.2.0.exe" });
     expect(parseManifest({ ...ok, version: "0.2.1" }, "0.2.0")).toBeNull();
     expect(parseManifest({ ...ok, file: "..\\evil.exe" }, "0.2.0")).toBeNull();
     expect(parseManifest({ ...ok, sha512: "abc" }, "0.2.0")).toBeNull();
     expect(parseManifest({ ...ok, size: 5 }, "0.2.0")).toBeNull();
     expect(parseManifest(null, "0.2.0")).toBeNull();
+  });
+  it("keeps publishing the files that copies from before the rename (0.2.0) look for", () => {
+    const yml = readFileSync(join(__dirname, "../../../../.github/workflows/release.yml"), "utf8");
+    expect(yml).toContain('cp "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup-$VERSION.exe"');
+    expect(yml).toMatch(/"\$DIR\/SocialIntel-Setup-\$VERSION\.exe" "\$DIR\/SocialIntel-Setup\.exe" "\$DIR\/latest\.json"/);
+    expect(yml).toMatch(/"\$DIR\/Trendscope-Setup-\$VERSION\.exe" "\$DIR\/Trendscope-Setup\.exe"/);
+    const manifestScript = readFileSync(join(__dirname, "../../../../scripts/release-manifest.mjs"), "utf8");
+    expect(manifestScript).toContain("const file = `SocialIntel-Setup-${version}.exe`;");
   });
 });

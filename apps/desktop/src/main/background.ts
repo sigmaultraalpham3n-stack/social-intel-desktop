@@ -88,7 +88,7 @@ export function trayTop(rows: Record<string, unknown>[]): { tooltip: string; ite
     return { label: label.replace(/&/g, "&&"), url: typeof r["url"] === "string" ? r["url"] : null };
   });
   // Windows cuts tray tooltips at 127 characters.
-  const tooltip = rows.length ? `Social Intel · #1 now: ${short(String(rows[0]!["title"] ?? "Untitled"), 90)}`.slice(0, 127) : "Social Intel";
+  const tooltip = rows.length ? `Trendscope · #1 now: ${short(String(rows[0]!["title"] ?? "Untitled"), 90)}`.slice(0, 127) : "Trendscope";
   return { tooltip, items };
 }
 
@@ -118,7 +118,7 @@ async function rebuildTrayMenu(): Promise<void> {
       { label: "See all trends…", click: () => showWindow("trending-now") },
       { type: "separator" as const },
     ] : []),
-    { label: "Open Social Intel", click: () => showWindow() },
+    { label: "Open Trendscope", click: () => showWindow() },
     { label: "Notifications", click: () => showWindow("notifications") },
     { type: "separator" },
     ...(!isOwner ? [] : [{
@@ -281,7 +281,7 @@ export function startBackground(logger: Logger, windowGetter: () => BrowserWindo
 
   // tray.ico holds 16-48 px versions drawn for the tray, so Windows picks a sharp one at any display scale.
   tray = new Tray(nativeImage.createFromPath(trayIconPath));
-  tray.setToolTip("Social Intel");
+  tray.setToolTip("Trendscope");
   tray.on("click", () => showWindow());
   void rebuildTrayMenu();
 
