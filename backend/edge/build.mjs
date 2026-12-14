@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "../..");
-const functions = ["collect-youtube", "collect-twitch", "collect-own", "collect-tracked", "collect-highlights", "tiktok-oauth", "manage-viewer", "send-feedback"];
+const functions = ["collect-youtube", "collect-twitch", "collect-own", "collect-tracked", "collect-highlights", "tiktok-oauth", "manage-viewer", "send-feedback", "request-access"];
 
 for (const name of functions) {
   const outdir = join(root, "supabase/functions", name);
