@@ -51,7 +51,8 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Desktop shortcut: the installer puts "Social Intel" back on the desktop on every install and update. If you rename the shortcut, the next update adds a fresh "Social Intel" one beside it. Taskbar pins point at the installed exe and keep working as long as the install folder stays the same. Windows can keep showing a cached old icon until you sign out or restart.
 
 ## Sharing (viewer)
-- Only one viewer at a time. The viewer only gets alerts of kinds the owner has switched on (their copies follow their own switches too); watchlist-based alerts are not generated for the viewer.
+- Up to 10 viewer logins (000025). Viewer usage (time, pages, last used) appears only once their app is 0.1.8+ and online; the synced history starts with the last 60 days their PC still had. Time per page is counted per PC and merged with greatest(), so someone using two PCs shows the larger PC's page totals, not the sum. "Last used" means the window was in use; time spent only in the tray doesn't count.
+- Lifetime: YouTube's subscribers, views and video count are the channel's own all-time totals; growth history is only 30 days (YouTube API data-retention rule). Achievements and levels come only from counted usage. The viewer only gets alerts of kinds the owner has switched on (their copies follow their own switches too); watchlist-based alerts are not generated for the viewer.
 - The viewer's app does not update itself (the update check looks in the owner's local release folder); send them each new installer.
 - Owner-scoped tables created by migrations before 000021 are shared read-only automatically; new ones need `select app.share_with_viewer('<table>')` (or app.personal / app.owner_only) in their migration, otherwise the viewer can't see them.
 

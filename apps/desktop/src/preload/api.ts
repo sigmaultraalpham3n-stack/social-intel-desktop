@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -55,10 +55,16 @@ export interface DesktopApi {
   digestNow(): Promise<{ shown: boolean }>;
   sendFeedback(kind: FeedbackKind, message: string, name?: string): Promise<FeedbackResult>;
   viewer: {
-    get(): Promise<ViewerInfo | null>;
-    create(email: string, password: string): Promise<ViewerInfo | null>;
-    remove(): Promise<ViewerInfo | null>;
+    list(): Promise<ViewerSummary[]>;
+    create(email: string, password: string, name?: string): Promise<ViewerSummary[]>;
+    remove(userId: string): Promise<ViewerSummary[]>;
+    setPassword(userId: string, password: string): Promise<{ changed: boolean }>;
+    details(userId: string): Promise<ViewerDetails | null>;
   };
+  /** Sends this login's usage counters (and the time per page) to the cloud so they count toward Lifetime and the owner can see viewers' use. */
+  usageSync(pages: Record<string, number>): Promise<{ synced: boolean }>;
+  /** This login's lifetime numbers kept in the cloud; null before the backend update or when offline. */
+  lifetime(): Promise<CloudLifetime | null>;
   /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id; "fullscreen-changed" passes "1" or "0". */
   on(event: AppEvent, cb: (arg?: string) => void): () => void;
 }

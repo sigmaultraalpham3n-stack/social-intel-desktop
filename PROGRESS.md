@@ -2,6 +2,13 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Shared logins and Lifetime 0.1.8 (2026-12-14, branch claude/project-thread-40z2il on top of 0.1.7)
+- Migration 000025: app.viewer loses the singleton (max 10 in svc_set_viewer, optional name); svc_is_viewer; usage_days / usage_pages (RLS: own rows or owner; writes only via report_usage, greatest() merge, 400-day window); get_viewers, viewer_details(uuid), my_lifetime() (all security definer, owner checks inside).
+- manage-viewer: create {email,password,name}, remove {userId} (legacy no-id remove still works with one viewer), set-password {userId,password}.
+- Main: usage.json gains `lifetime` totals (seedLifetime), `syncUsage(pages)` -> reportUsage (rate-limited to 1/min); IPC viewer:list/create/remove/set-password/details, usage:sync, lifetime:get (viewer:get removed).
+- Renderer: views/ViewersCard.tsx (Settings > Shared logins), views/LifetimeView.tsx (+ LifetimeTeaser in Settings), lib/lifetime.ts (merge, streaks, level, achievements, heatmap; unit tests). App syncs usage 20 s after sign-in, then every 5 min.
+- Screenshots (sample data): /mnt/project-files/pc-app/screens/0.1.8/; mock patch + Playwright script in /mnt/project-files/pc-app/showcase/scripts/ (mock-patch-0.1.8.js, shoot-0.1.8.cjs).
+
 ## App polish 0.1.7 (2026-12-14, branch claude/project-thread-jvbd35 on top of 0.1.6)
 - Renderer: `lib/prefs.ts` (volume, speed 1-4, compact; `data-speed` / `data-compact` on <html>), `lib/sound.ts` (Web Audio, one capture-phase click listener), `lib/useData.ts` (memory + localStorage cache `cache.v1:*`, `refreshing` flag, `prefetch`, cleared on sign-out), pages lazy-loaded in App.tsx with `warmUp()` prefetch, `lib/csv.ts` + `components/Export.tsx`, `lib/visit.ts` + `components/SinceLastVisit.tsx`, `lib/whatsnew.ts` + `components/Overlays.tsx` (what's new, `?` cheat sheet), `lib/tabtime.ts`, `views/SettingsExtras.tsx`, `views/FeedbackView.tsx`.
 - Main: `window-mode.ts` (F11/Esc via before-input-event, `settings.fullscreen`), `usage.ts` (usage.json, 60 days, app.getAppMetrics), background.ts digest (`digest.json`, due from digestHour for 6 h) and live pop-ups (`v_tracked_accounts.live_now`, first check only records).
@@ -44,6 +51,7 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
+- Deploy migration 000025 + manage-viewer, install app 0.1.8 (branch claude/project-thread-40z2il).
 - Kick: Jackson creates a Kick developer app and adds KICK_CLIENT_ID / KICK_CLIENT_SECRET secrets; deploy 000023 + app 0.1.5.
 - Deploy migration 000022 + collect-tracked + collect-highlights + updated collect-youtube/collect-twitch, then install app 0.1.4 (branch claude/project-thread-5lsx6t).
 - Deploy migration 000021 (viewer role) + Edge Function manage-viewer, then install app 0.1.3 (branch claude/project-thread-b6ebqp).
@@ -52,6 +60,7 @@
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
+- 2026-12-14 (container, 0.1.8): typecheck, lint, secretlint; 139 tests incl. 30 DB integration against supabase/postgres 17.6.1.054.
 - 2026-12-14 (container, 0.1.7): typecheck, lint, secretlint, desktop build; 97 unit tests pass (DB integration tests skipped here, no Docker; CI runs them).
 - 2026-12-14 later (container): Kick added; 110 tests incl. 29 DB integration pass; typecheck, lint, secretlint pass.
 - 2026-12-14 (container): typecheck, lint, secretlint, desktop build; 104 tests incl. 28 DB integration (3 new: tracked accounts RLS/limit, highlights writes/views) against supabase/postgres 17.6.1.054. Highlights and Tracked Accounts tabs screenshotted with sample data.

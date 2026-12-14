@@ -483,11 +483,65 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect((await client.query("update public.alerts set read_at = now()")).rowCount).toBe(1);
     });
 
-    it("allows only one viewer, never the owner", async () => {
+    it("allows up to 10 viewers, never the owner", async () => {
       await asService();
-      await expectFail("select public.svc_set_viewer($1)", [INTRUDER], /already a viewer/);
       await expectFail("select public.svc_set_viewer($1)", [OWNER], /owner cannot/);
-      expect((await client.query("select public.svc_viewer_id() as id")).rows[0].id).toBe(VIEWER);
+      const extra = Array.from({ length: 9 }, (_, i) => `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`);
+      for (const [i, id] of extra.entries()) {
+        await client.query("insert into auth.users (id, email) values ($1, $2)", [id, `viewer${i}@test.invalid`]);
+        await client.query("select public.svc_set_viewer($1, $2)", [id, `Viewer ${i}`]);
+      }
+      expect((await client.query("select count(*)::int as n from app.viewer")).rows[0].n).toBe(10);
+      await expectFail("select public.svc_set_viewer($1)", [INTRUDER], /up to 10 viewer/);
+      expect((await client.query("select public.svc_is_viewer($1) as v", [extra[0]])).rows[0].v).toBe(true);
+      expect((await client.query("select public.svc_is_viewer($1) as v", [INTRUDER])).rows[0].v).toBe(false);
+      await asUser(extra[3]!);
+      expect((await client.query("select public.my_role() as r")).rows[0].r).toBe("viewer");
+    });
+
+    it("syncs usage: each login writes only its own, the owner reads everyone's", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      await asUser(VIEWER);
+      await client.query("select public.report_usage($1, $2)", [
+        JSON.stringify([{ date: today, openMinutes: 30, activeMinutes: 20, launches: 2 }, { date: "1999-01-01", openMinutes: 5, activeMinutes: 5, launches: 1 }]),
+        JSON.stringify({ overview: 600, "trending-now": 120, "BAD KEY": 5 }),
+      ]);
+      // Same or smaller numbers never lower the totals; bigger ones raise them.
+      await client.query("select public.report_usage($1, $2)", [
+        JSON.stringify([{ date: today, openMinutes: 10, activeMinutes: 25, launches: 1 }]), JSON.stringify({ overview: 60 }),
+      ]);
+      expect((await client.query("select day::text, open_minutes, active_minutes, launches, last_active_at is not null as used from public.usage_days")).rows)
+        .toEqual([{ day: today, open_minutes: 30, active_minutes: 25, launches: 2, used: true }]);
+      expect((await client.query("select page, seconds::int from public.usage_pages order by page")).rows)
+        .toEqual([{ page: "overview", seconds: 600 }, { page: "trending-now", seconds: 120 }]);
+      await expectFail("insert into public.usage_days (user_id, day) values ($1, current_date)", [VIEWER], /permission denied/);
+      await client.query("insert into public.saved_items (entity_type, entity_id) values ('topic', 'viewer-topic')");
+      expect((await client.query("select public.viewer_details($1) as d", [VIEWER])).rows[0].d).toBeNull();
+      expect((await client.query("select * from public.get_viewers()")).rowCount).toBe(0);
+      const mine = (await client.query("select public.my_lifetime() as l")).rows[0].l;
+      expect(mine.saved).toBe(1);
+      expect(mine.pages).toEqual({ overview: 600, "trending-now": 120 });
+
+      await client.query("reset role");
+      await asUser(INTRUDER);
+      await expectFail("select public.report_usage('[]'::jsonb)", [], /not allowed/);
+      expect((await client.query("select * from public.usage_days")).rowCount).toBe(0);
+      expect((await client.query("select public.my_lifetime() as l")).rows[0].l).toBeNull();
+
+      await client.query("reset role");
+      await asUser(OWNER);
+      await client.query("select public.report_usage($1)", [JSON.stringify([{ date: today, openMinutes: 9, activeMinutes: 9, launches: 1 }])]);
+      expect((await client.query("select count(*)::int as n from public.usage_days")).rows[0].n).toBe(2);
+      const list = (await client.query("select email, active_minutes::int, active_minutes_7d::int, days_used::int, launches::int, saved::int, last_used_at is not null as used from public.get_viewers()")).rows;
+      expect(list).toEqual([{ email: "viewer@test.invalid", active_minutes: 25, active_minutes_7d: 25, days_used: 1, launches: 2, saved: 1, used: true }]);
+      const d = (await client.query("select public.viewer_details($1) as d", [VIEWER])).rows[0].d;
+      expect(d.days).toEqual([{ date: today, openMinutes: 30, activeMinutes: 25, launches: 2 }]);
+      expect(d.pages[0]).toEqual({ page: "overview", seconds: 600 });
+      expect(d.saved).toHaveLength(1);
+      expect(d.saved[0].entityType).toBe("topic");
+      expect((await client.query("select public.viewer_details($1) as d", [INTRUDER])).rows[0].d).toBeNull();
+      // The owner's lifetime counts only the owner's own minutes.
+      expect((await client.query("select public.my_lifetime() as l")).rows[0].l.days).toEqual([{ date: today, openMinutes: 9, activeMinutes: 9, launches: 1 }]);
     });
   });
 

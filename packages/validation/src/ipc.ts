@@ -47,7 +47,43 @@ export interface AuthStatus {
   role: UserRole | null;
 }
 
-export interface ViewerInfo { email: string; addedAt: string }
+/** One view-only login, as the owner sees it in Settings (usage comes from the synced usage tables, 000025). */
+export interface ViewerSummary {
+  userId: string;
+  email: string;
+  /** Optional nickname the owner gave them. */
+  name: string | null;
+  addedAt: string;
+  lastSignInAt: string | null;
+  /** Last time their app was in use (window focused). Null until their app has synced once (app 0.1.8+). */
+  lastUsedAt: string | null;
+  activeMinutes: number;
+  activeMinutes7d: number;
+  daysUsed: number;
+  launches: number;
+  saved: number;
+}
+export interface ViewerSavedItem { entityType: string; createdAt: string; label: string | null; platform: string | null; url: string | null }
+export interface ViewerDetails {
+  days: UsageDay[];
+  pages: { page: string; seconds: number }[];
+  saved: ViewerSavedItem[];
+  alertsTotal: number;
+  alertsUnread: number;
+  firstUsed: string | null;
+}
+/** The signed-in login's lifetime numbers kept in the cloud (my_lifetime). Null values are "Not available". */
+export interface CloudLifetime {
+  days: UsageDay[];
+  pages: Record<string, number>;
+  saved: number | null;
+  alerts: number | null;
+  feedback: number | null;
+  memberSince: string | null;
+  itemsCollected: number | null;
+  creatorsSeen: number | null;
+  trackedAccounts: number | null;
+}
 
 /** Result of adding a tracked account: the first lookup runs straight away. */
 export interface TrackedAddResult { id: string; status: "pending" | "active" | "not_found" | "error"; displayName: string | null; error: string | null }
@@ -93,8 +129,11 @@ export interface UpdateInfo { current: string; available: boolean; version: stri
 export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
 /** One day of app use on this PC, counted by the main process once a minute. */
 export interface UsageDay { date: string; openMinutes: number; activeMinutes: number; launches: number }
+/** Running totals on this PC that, unlike `days`, are never trimmed. */
+export interface UsageLifetime { since: string; openMinutes: number; activeMinutes: number; launches: number }
 export interface UsageInfo {
   days: UsageDay[];
+  lifetime: UsageLifetime;
   /** Live resource use of every Social Intel process together. Null when Electron can't report it. */
   memoryMb: number | null;
   cpuPercent: number | null;
@@ -136,10 +175,15 @@ export const ipcSchemas = {
   "schedule:set": z.object({ job: z.enum(SCHEDULED_JOBS), everyMinutes: z.number().int().min(30).max(1440) }).strict(),
   "update:check": z.undefined(),
   "update:install": z.undefined(),
-  "viewer:get": z.undefined(),
-  // The password goes straight to Supabase Auth through an owner-only Edge Function; it is never logged or stored by the app.
-  "viewer:create": z.object({ email: z.string().email().max(254), password: z.string().min(10).max(72) }).strict(),
-  "viewer:remove": z.undefined(),
+  "viewer:list": z.undefined(),
+  // Passwords go straight to Supabase Auth through an owner-only Edge Function; they are never logged or stored by the app.
+  "viewer:create": z.object({ email: z.string().email().max(254), password: z.string().min(10).max(72), name: z.string().trim().max(40).optional() }).strict(),
+  "viewer:remove": z.object({ userId: z.string().uuid() }).strict(),
+  "viewer:set-password": z.object({ userId: z.string().uuid(), password: z.string().min(10).max(72) }).strict(),
+  "viewer:details": z.object({ userId: z.string().uuid() }).strict(),
+  "usage:sync": z.object({ pages: z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.number().int().min(0).max(1e10)) }).strict()
+    .refine((v) => Object.keys(v.pages).length <= 80, { message: "Too many pages" }),
+  "lifetime:get": z.undefined(),
   "tracked:add": z.object({
     platform: z.enum(TRACKABLE_PLATFORMS),
     input: z.string().trim().min(2).max(200),
@@ -198,9 +242,13 @@ export interface IpcResponses {
   "tracked:add": TrackedAddResult;
   "tracked:remove": { removed: boolean };
   "tracked:refresh": { started: boolean };
-  "viewer:get": ViewerInfo | null;
-  "viewer:create": ViewerInfo | null;
-  "viewer:remove": ViewerInfo | null;
+  "viewer:list": ViewerSummary[];
+  "viewer:create": ViewerSummary[];
+  "viewer:remove": ViewerSummary[];
+  "viewer:set-password": { changed: boolean };
+  "viewer:details": ViewerDetails | null;
+  "usage:sync": { synced: boolean };
+  "lifetime:get": CloudLifetime | null;
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];

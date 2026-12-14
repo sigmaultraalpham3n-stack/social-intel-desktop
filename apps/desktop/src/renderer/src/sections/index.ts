@@ -7,7 +7,7 @@ export interface SectionDef {
   blurb: string;
 }
 
-/** The 14 sections from the spec plus Highlights and Tracked Accounts (2026-12-14), in sidebar order. */
+/** The 14 sections from the spec plus Highlights, Tracked Accounts, Weekly Recap, Feedback and Lifetime (2026-12-14), in sidebar order. */
 export const SECTIONS: SectionDef[] = [
   { id: "overview", label: "Overview", group: "Discover", icon: "◎", shortcut: "Ctrl+1", blurb: "Everything happening across your platforms at a glance" },
   { id: "trending-now", label: "Trending Now", group: "Discover", icon: "▲", shortcut: "Ctrl+2", blurb: "The highest-scoring items right now" },
@@ -26,5 +26,6 @@ export const SECTIONS: SectionDef[] = [
   { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items, topics and creators you starred" },
   { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Breakouts, fast growers and jumps in things you saved" },
   { id: "feedback", label: "Feedback", group: "System", icon: "✉", blurb: "Send an idea or a problem straight to the owner's email" },
-  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background and account" },
+  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background, shared logins and account" },
+  { id: "lifetime", label: "Lifetime", group: "System", icon: "♛", blurb: "Your all-time profile: time in the app, streaks, achievements and your channels' lifetime stats" },
 ];

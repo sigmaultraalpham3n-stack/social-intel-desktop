@@ -61,10 +61,14 @@ const api: DesktopApi = {
   digestNow: () => ipcRenderer.invoke("digest:now") as Promise<IpcResponses["digest:now"]>,
   sendFeedback: (kind, message, name) => ipcRenderer.invoke("feedback:send", name ? { kind, message, name } : { kind, message }) as Promise<IpcResponses["feedback:send"]>,
   viewer: {
-    get: () => ipcRenderer.invoke("viewer:get") as Promise<IpcResponses["viewer:get"]>,
-    create: (email, password) => ipcRenderer.invoke("viewer:create", { email, password }) as Promise<IpcResponses["viewer:create"]>,
-    remove: () => ipcRenderer.invoke("viewer:remove") as Promise<IpcResponses["viewer:remove"]>,
+    list: () => ipcRenderer.invoke("viewer:list") as Promise<IpcResponses["viewer:list"]>,
+    create: (email, password, name) => ipcRenderer.invoke("viewer:create", name ? { email, password, name } : { email, password }) as Promise<IpcResponses["viewer:create"]>,
+    remove: (userId) => ipcRenderer.invoke("viewer:remove", { userId }) as Promise<IpcResponses["viewer:remove"]>,
+    setPassword: (userId, password) => ipcRenderer.invoke("viewer:set-password", { userId, password }) as Promise<IpcResponses["viewer:set-password"]>,
+    details: (userId) => ipcRenderer.invoke("viewer:details", { userId }) as Promise<IpcResponses["viewer:details"]>,
   },
+  usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,
+  lifetime: () => ipcRenderer.invoke("lifetime:get") as Promise<IpcResponses["lifetime:get"]>,
   on: (event, cb) => {
     const channel = EVENTS[event];
     const listener = (_e: IpcRendererEvent, arg?: unknown) => cb(typeof arg === "string" ? arg : undefined);

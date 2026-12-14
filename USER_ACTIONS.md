@@ -2,6 +2,11 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Shared logins and Lifetime (2026-12-14)
+
+### ☐ A27. Deploy the update and install v0.1.8 — free
+In a new PowerShell window: `cd C:\Users\Katie\Claude\social-intel-desktop`, `git pull`, `pnpm.cmd install`, `node scripts/deploy-backend.mjs` (adds migration 000025 and the updated manage-viewer function), `pnpm.cmd release:win`, then click **Install now** in the app. Then Settings > Shared logins > **Add a login** for each person, and send them `apps\desktop\release\0.1.8\SocialIntel-Setup-0.1.8.exe`. Their usage only shows once they run 0.1.8 or newer.
+
 ## App polish and feedback (2026-12-14)
 
 ### ☐ A25. Deploy the update and install v0.1.7 — free

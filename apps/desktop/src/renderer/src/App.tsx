@@ -13,7 +13,7 @@ import { RoleContext } from "./lib/role";
 import { CheatSheet, WhatsNew } from "./components/Overlays";
 import { clearDataCache, prefetch } from "./lib/useData";
 import { installClickSounds, play } from "./lib/sound";
-import { enterTab } from "./lib/tabtime";
+import { enterTab, tabSeconds } from "./lib/tabtime";
 import { markWhatsNewSeen, pendingWhatsNew } from "./lib/whatsnew";
 import { useFullscreen } from "./lib/fullscreen";
 
@@ -38,6 +38,7 @@ const HighlightsView = lazy(() => import("./views/HighlightsView").then((m) => (
 const TrackedView = lazy(() => import("./views/TrackedView").then((m) => ({ default: m.TrackedView })));
 const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default: m.RecapView })));
 const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
+const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
 /** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
 function warmUp(): void {
@@ -134,6 +135,16 @@ export function App() {
     return () => { off(); clearInterval(t); };
   }, [signedIn, active]);
 
+  // Usage sync: this login's minutes and time per page go to the cloud every 5 minutes (Lifetime page, and the owner's
+  // view of each shared login). Failures are silent; the counters keep going on this PC.
+  useEffect(() => {
+    if (!signedIn) return;
+    const sync = () => void window.desktop.usageSync(tabSeconds()).catch(() => undefined);
+    const first = setTimeout(sync, 20_000);
+    const t = setInterval(sync, 5 * 60_000);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, [signedIn]);
+
   useEffect(() => {
     if (!auth) return;
     if (!auth.signedIn) { clearDataCache(); return; }
@@ -177,7 +188,8 @@ export function App() {
     notifications: <NotificationsView onUnread={setUnread} />,
     recap: <RecapView />,
     feedback: <FeedbackView />,
-    settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,
+    settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
+    lifetime: <LifetimeView email={auth.email} />,
   };
 
   return (

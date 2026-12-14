@@ -2,10 +2,10 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewer, manageViewer, addTracked, removeTracked, refreshTracked, sendFeedback,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, addTracked, removeTracked, refreshTracked, sendFeedback,
 } from "./backend";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
-import { usageInfo } from "./usage";
+import { syncUsage, usageInfo } from "./usage";
 import { setFullscreen } from "./window-mode";
 import { checkForUpdate, installUpdate } from "./updater";
 
@@ -49,9 +49,13 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "schedule:set": async ({ job, everyMinutes }) => setSchedule(job, everyMinutes),
   "update:check": async () => checkForUpdate(),
   "update:install": async () => installUpdate(),
-  "viewer:get": async () => viewer(),
-  "viewer:create": async ({ email, password }) => manageViewer({ action: "create", email, password }),
-  "viewer:remove": async () => manageViewer({ action: "remove" }),
+  "viewer:list": async () => viewers(),
+  "viewer:create": async ({ email, password, name }) => { await manageViewer({ action: "create", email, password, name }); return viewers(); },
+  "viewer:remove": async ({ userId }) => { await manageViewer({ action: "remove", userId }); return viewers(); },
+  "viewer:set-password": async ({ userId, password }) => { await manageViewer({ action: "set-password", userId, password }); return { changed: true }; },
+  "viewer:details": async ({ userId }) => viewerDetails(userId),
+  "usage:sync": async ({ pages }) => ({ synced: await syncUsage(pages) }),
+  "lifetime:get": async () => myLifetime(),
   "tracked:add": async ({ platform, input }) => addTracked(platform, input),
   "tracked:remove": async ({ id }) => removeTracked(id),
   "tracked:refresh": async ({ id }) => refreshTracked(id),

@@ -2,24 +2,42 @@ import { app, type BrowserWindow } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { cpus } from "node:os";
-import type { UsageDay, UsageInfo } from "@sid/validation";
+import type { UsageDay, UsageInfo, UsageLifetime } from "@sid/validation";
+import { reportUsage } from "./backend";
 
 /**
- * Local app-usage counter for the Settings graph. Nothing leaves the PC.
+ * App-usage counter for the Settings graph and the Lifetime page.
  * Once a minute: +1 "open" minute while the app runs (window or tray), +1 "active" minute while the window is focused.
- * Keeps the last 60 days.
+ * Keeps the last 60 days plus running lifetime totals. While signed in, the renderer asks for a sync every few
+ * minutes (syncUsage) so the totals reach the cloud: they then count across PCs, last forever, and the owner can see
+ * how each viewer uses the app.
  */
 const KEEP_DAYS = 60;
 const TICK_MS = 60_000;
 const file = () => join(app.getPath("userData"), "usage.json");
 const startedAt = Date.now();
 let days: UsageDay[] = [];
+let lifetime: UsageLifetime | null = null;
 let timer: NodeJS.Timeout | null = null;
 
 /** Local calendar date as YYYY-MM-DD. */
 export function localDate(d = new Date()): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** Lifetime totals: the saved ones, or (first run after updating) the sum of the days kept so far. Pure, for tests. */
+export function seedLifetime(saved: unknown, list: UsageDay[], today: string): UsageLifetime {
+  const s = saved as Partial<UsageLifetime> | null;
+  if (s && typeof s.since === "string" && [s.openMinutes, s.activeMinutes, s.launches].every((n) => Number.isFinite(n))) {
+    return { since: s.since, openMinutes: s.openMinutes!, activeMinutes: s.activeMinutes!, launches: s.launches! };
+  }
+  return {
+    since: list[0]?.date ?? today,
+    openMinutes: list.reduce((a, d) => a + d.openMinutes, 0),
+    activeMinutes: list.reduce((a, d) => a + d.activeMinutes, 0),
+    launches: list.reduce((a, d) => a + d.launches, 0),
+  };
 }
 
 /** Adds to today's row (creating it) and trims to the newest KEEP_DAYS rows. Pure, for tests. */
@@ -39,19 +57,31 @@ export function bump(list: UsageDay[], date: string, add: Partial<Omit<UsageDay,
 function load(): void {
   try {
     if (!existsSync(file())) return;
-    const raw = JSON.parse(readFileSync(file(), "utf8")) as { days?: unknown };
+    const raw = JSON.parse(readFileSync(file(), "utf8")) as { days?: unknown; lifetime?: unknown };
     if (!Array.isArray(raw.days)) return;
     days = raw.days.filter((d): d is UsageDay =>
       typeof d === "object" && d !== null && typeof (d as UsageDay).date === "string" &&
       [(d as UsageDay).openMinutes, (d as UsageDay).activeMinutes, (d as UsageDay).launches].every((n) => Number.isFinite(n)));
+    lifetime = seedLifetime(raw.lifetime, days, localDate());
   } catch {
     days = [];
   }
 }
 
+function life(): UsageLifetime {
+  lifetime ??= seedLifetime(null, days, localDate());
+  return lifetime;
+}
+
+function add(a: Partial<Omit<UsageDay, "date">>): void {
+  days = bump(days, localDate(), a);
+  const l = life();
+  lifetime = { since: l.since, openMinutes: l.openMinutes + (a.openMinutes ?? 0), activeMinutes: l.activeMinutes + (a.activeMinutes ?? 0), launches: l.launches + (a.launches ?? 0) };
+}
+
 function save(): void {
   try {
-    writeFileSync(file(), JSON.stringify({ days }));
+    writeFileSync(file(), JSON.stringify({ days, lifetime: life() }));
   } catch {
     // Usage stats are nice to have; never break the app over them.
   }
@@ -59,12 +89,12 @@ function save(): void {
 
 export function startUsageTracking(getWindow: () => BrowserWindow | null): void {
   load();
-  days = bump(days, localDate(), { launches: 1 });
+  add({ launches: 1 });
   save();
   timer = setInterval(() => {
     const win = getWindow();
     const active = Boolean(win && win.isVisible() && win.isFocused() && !win.isMinimized());
-    days = bump(days, localDate(), { openMinutes: 1, activeMinutes: active ? 1 : 0 });
+    add({ openMinutes: 1, activeMinutes: active ? 1 : 0 });
     save();
   }, TICK_MS);
   app.on("will-quit", () => { if (timer) clearInterval(timer); save(); });
@@ -86,6 +116,7 @@ export function usageInfo(): UsageInfo {
   }
   return {
     days,
+    lifetime: life(),
     memoryMb: ok && processes ? Math.round(memoryKb / 1024) : null,
     // Electron reports percent of one core; divide by the core count for a Task Manager style number.
     cpuPercent: ok && processes ? Math.round((cpu / Math.max(1, navigatorCores())) * 10) / 10 : null,
@@ -99,5 +130,17 @@ function navigatorCores(): number {
     return cpus().length || 1;
   } catch {
     return 1;
+  }
+}
+
+let lastSync = 0;
+/** Sends the kept days and the renderer's time per page to the cloud, at most once a minute. */
+export async function syncUsage(pages: Record<string, number>): Promise<boolean> {
+  if (Date.now() - lastSync < 60_000) return true;
+  lastSync = Date.now();
+  try {
+    return await reportUsage(days, pages);
+  } catch {
+    return false;
   }
 }

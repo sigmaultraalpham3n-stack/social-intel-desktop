@@ -1,5 +1,12 @@
 # Tasks
 
+## Shared logins and Lifetime 0.1.8 (2026-12-14)
+- [x] Migration 000025: up to 10 viewers, usage_days / usage_pages + report_usage, get_viewers, viewer_details, my_lifetime (2 new DB tests)
+- [x] manage-viewer: create with name, remove by id, set-password
+- [x] Settings > Shared logins (expandable usage panels), usage sync every 5 min
+- [x] Lifetime page + Settings banner (level, streaks, achievements, heatmap, channel lifetime stats)
+- [ ] Deploy 000025 + manage-viewer and install 0.1.8 (Jackson, PC); send viewers the 0.1.8 installer
+
 ## App polish 0.1.7 (2026-12-14)
 - [x] Sounds + volume, F11 full screen, speed slider, compact mode, data cache + lazy pages + prefetch
 - [x] Settings usage graph (local), morning digest, live pop-ups for tracked accounts

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -341,27 +341,92 @@ function friendlyRpcError(what: string, message: string): string {
   return `${what}: ${message}`;
 }
 
-/** Owner only: the single read-only viewer login, if any. */
-export async function viewer(): Promise<ViewerInfo | null> {
-  const { data, error } = await db().rpc("get_viewer");
-  if (error) throw new Error(friendlyRpcError("viewer", error.message));
-  const r = ((data ?? []) as Row[])[0];
-  return r ? { email: String(r["email"]), addedAt: String(r["added_at"]) } : null;
+const numOr0 = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const numOrNull = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+const strOrNull = (v: unknown) => (typeof v === "string" && v ? v : null);
+
+function usageDays(v: unknown): UsageDay[] {
+  if (!Array.isArray(v)) return [];
+  return v.map((d: Row) => ({ date: String(d["date"]), openMinutes: numOr0(d["openMinutes"]), activeMinutes: numOr0(d["activeMinutes"]), launches: numOr0(d["launches"]) }));
 }
 
-/** Creates or removes the viewer through the owner-only manage-viewer Edge Function (needs the service role). */
-export async function manageViewer(body: { action: "create"; email: string; password: string } | { action: "remove" }): Promise<ViewerInfo | null> {
-  const { data } = await db().auth.getSession();
-  if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
-  const res = await fetch(`${URL_}/functions/v1/manage-viewer`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY, "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+/** Owner only: every view-only login with its usage summary (migration 000025). */
+export async function viewers(): Promise<ViewerSummary[]> {
+  const { data, error } = await db().rpc("get_viewers");
+  if (error) throw new Error(friendlyRpcError("viewers", error.message));
+  return ((data ?? []) as Row[]).map((r) => ({
+    userId: String(r["user_id"]),
+    email: String(r["email"]),
+    name: strOrNull(r["name"]),
+    addedAt: String(r["added_at"]),
+    lastSignInAt: strOrNull(r["last_sign_in_at"]),
+    lastUsedAt: strOrNull(r["last_used_at"]),
+    activeMinutes: numOr0(r["active_minutes"]),
+    activeMinutes7d: numOr0(r["active_minutes_7d"]),
+    daysUsed: numOr0(r["days_used"]),
+    launches: numOr0(r["launches"]),
+    saved: numOr0(r["saved"]),
+  }));
+}
+
+/** Owner only: one viewer's daily minutes, time per page and saved items. */
+export async function viewerDetails(userId: string): Promise<ViewerDetails | null> {
+  const { data, error } = await db().rpc("viewer_details", { p_user_id: userId });
+  if (error) throw new Error(friendlyRpcError("viewer details", error.message));
+  if (!data || typeof data !== "object") return null;
+  const d = data as Row;
+  return {
+    days: usageDays(d["days"]),
+    pages: Array.isArray(d["pages"]) ? (d["pages"] as Row[]).map((p) => ({ page: String(p["page"]), seconds: numOr0(p["seconds"]) })) : [],
+    saved: Array.isArray(d["saved"]) ? (d["saved"] as Row[]).map((x) => ({
+      entityType: String(x["entityType"]), createdAt: String(x["createdAt"]), label: strOrNull(x["label"]), platform: strOrNull(x["platform"]), url: strOrNull(x["url"]),
+    })) : [],
+    alertsTotal: numOr0(d["alertsTotal"]),
+    alertsUnread: numOr0(d["alertsUnread"]),
+    firstUsed: strOrNull(d["firstUsed"]),
+  };
+}
+
+/** Creates, removes or re-passwords a viewer through the owner-only manage-viewer Edge Function (needs the service role). */
+export async function manageViewer(body:
+  | { action: "create"; email: string; password: string; name?: string | undefined }
+  | { action: "remove"; userId: string }
+  | { action: "set-password"; userId: string; password: string }): Promise<void> {
+  const res = await invokeFunction("manage-viewer", body, 30_000);
   if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
   const out = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
-  return viewer();
+}
+
+/**
+ * Sends this login's local usage counters to the cloud (report_usage merges with greatest(), so repeats are harmless).
+ * Returns false when signed out, offline or before the backend update: usage keeps counting locally either way.
+ */
+export async function reportUsage(days: UsageDay[], pages: Record<string, number>): Promise<boolean> {
+  if (!URL_ || !KEY) return false;
+  const { data } = await db().auth.getSession();
+  if (!data.session) return false;
+  const { error } = await db().rpc("report_usage", { p_days: days, p_pages: pages });
+  return !error;
+}
+
+/** The signed-in login's lifetime numbers from the cloud, or null if they aren't available (yet). */
+export async function myLifetime(): Promise<CloudLifetime | null> {
+  const { data, error } = await db().rpc("my_lifetime");
+  if (error || !data || typeof data !== "object") return null;
+  const d = data as Row;
+  const pages = d["pages"] && typeof d["pages"] === "object" ? Object.fromEntries(Object.entries(d["pages"] as Row).map(([k, v]) => [k, numOr0(v)])) : {};
+  return {
+    days: usageDays(d["days"]),
+    pages,
+    saved: numOrNull(d["saved"]),
+    alerts: numOrNull(d["alerts"]),
+    feedback: numOrNull(d["feedback"]),
+    memberSince: strOrNull(d["memberSince"]),
+    itemsCollected: numOrNull(d["itemsCollected"]),
+    creatorsSeen: numOrNull(d["creatorsSeen"]),
+    trackedAccounts: numOrNull(d["trackedAccounts"]),
+  };
 }
 
 /** Calls an owner-only Edge Function with the signed-in session. */
