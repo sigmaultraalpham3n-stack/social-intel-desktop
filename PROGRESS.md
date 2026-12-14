@@ -2,6 +2,27 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Public release 0.2.0 (2026-12-14, branch claude/project-thread-u9wtpd on top of 0.1.8)
+- Migration 000026: app.viewer.role (member | co_owner), max 100 people; app.is_co_owner / app.is_admin; app.access_requests (pending logins read nothing, 200 waiting cap); my_role() returns owner | co_owner | viewer | pending. Clean slate: tracked_accounts, connected_accounts, own_* and new performance_links are personal (each person sees only their own); saved-item / saved-topic alerts generated per person. Limits: 25 tracked accounts for owner and co-owners, 10 for members, 150 distinct YouTube channels overall. Co-owners get all owner settings (schedules, budget caps, pause, feedback, usage panels) through admin-checked RPCs.
+- Edge Functions: manage-viewer (create with role, approve, deny, set-role owner-only, remove, set-password; rules in backend/edge/src/people.ts), new public request-access (rate limited, never reveals whether an email exists), collect-own per person, tiktok-oauth per person, collect-tracked per person.
+- App 0.2.0: Login with Request access; waiting screen; People panel (requests, roles, filter); Performance "Your accounts" (link YouTube by handle, TikTok connect, Check now); 44 achievements in groups and tiers; in-app Guide (docs/GETTING_STARTED.md is the single source); online updater from the public repo sigmaultraalpham3n-stack/social-intel-download (GitHub Releases + latest.json with SHA-512). The build no longer embeds the PC's release folder path.
+- .github/workflows/release.yml: Actions > Release > Run workflow builds the installer on windows-latest and publishes it to the download repo (needs secrets RELEASES_TOKEN and SUPABASE_PUBLISHABLE_KEY).
+- Screenshots: /mnt/project-files/pc-app/screens/0.2.0/; mock-patch-0.2.0.js + shoot-0.2.0.cjs in showcase/scripts.
+
+## Shared logins and Lifetime 0.1.8 (2026-12-14, branch claude/project-thread-40z2il on top of 0.1.7)
+- Migration 000025: app.viewer loses the singleton (max 10 in svc_set_viewer, optional name); svc_is_viewer; usage_days / usage_pages (RLS: own rows or owner; writes only via report_usage, greatest() merge, 400-day window); get_viewers, viewer_details(uuid), my_lifetime() (all security definer, owner checks inside).
+- manage-viewer: create {email,password,name}, remove {userId} (legacy no-id remove still works with one viewer), set-password {userId,password}.
+- Main: usage.json gains `lifetime` totals (seedLifetime), `syncUsage(pages)` -> reportUsage (rate-limited to 1/min); IPC viewer:list/create/remove/set-password/details, usage:sync, lifetime:get (viewer:get removed).
+- Renderer: views/ViewersCard.tsx (Settings > Shared logins), views/LifetimeView.tsx (+ LifetimeTeaser in Settings), lib/lifetime.ts (merge, streaks, level, achievements, heatmap; unit tests). App syncs usage 20 s after sign-in, then every 5 min.
+- Screenshots (sample data): /mnt/project-files/pc-app/screens/0.1.8/; mock patch + Playwright script in /mnt/project-files/pc-app/showcase/scripts/ (mock-patch-0.1.8.js, shoot-0.1.8.cjs).
+
+## App polish 0.1.7 (2026-12-14, branch claude/project-thread-jvbd35 on top of 0.1.6)
+- Renderer: `lib/prefs.ts` (volume, speed 1-4, compact; `data-speed` / `data-compact` on <html>), `lib/sound.ts` (Web Audio, one capture-phase click listener), `lib/useData.ts` (memory + localStorage cache `cache.v1:*`, `refreshing` flag, `prefetch`, cleared on sign-out), pages lazy-loaded in App.tsx with `warmUp()` prefetch, `lib/csv.ts` + `components/Export.tsx`, `lib/visit.ts` + `components/SinceLastVisit.tsx`, `lib/whatsnew.ts` + `components/Overlays.tsx` (what's new, `?` cheat sheet), `lib/tabtime.ts`, `views/SettingsExtras.tsx`, `views/FeedbackView.tsx`.
+- Main: `window-mode.ts` (F11/Esc via before-input-event, `settings.fullscreen`), `usage.ts` (usage.json, 60 days, app.getAppMetrics), background.ts digest (`digest.json`, due from digestHour for 6 h) and live pop-ups (`v_tracked_accounts.live_now`, first check only records).
+- Backend: migration 000024 `public.feedback` (service-role writes, owner reads); Edge Function send-feedback (owner or viewer, 20/day, Resend if RESEND_API_KEY + FEEDBACK_TO set). Subject built by `feedbackSubject` in packages/shared.
+- Weekly Recap: `views/RecapView.tsx` (`weekly()` over the top-500 items by first_seen_at), Monday pop-up `maybeWeekly` (weekly.json, `settings.weeklyRecap`). Tray mini-view: `trayTop()` in background.ts, top 3 in the context menu + tooltip.
+- Screenshots (sample data): /mnt/project-files/pc-app/screens/0.1.7/.
+
 ## App icon and desktop shortcut (2026-12-14, app 0.1.6, branch claude/project-thread-6ztapg on top of 0.1.5)
 - Icon sources: `apps/desktop/build/icon-src/` (icon.svg for 48 px+, icon-small.svg for 16-40 px, tray.svg). `node scripts/render-icons.mjs` (needs Playwright Chromium, present in cloud sessions) writes build/icon.png, icon.ico, tray.ico and icon-preview.png. Outputs are committed.
 - electron-builder: win.icon + installer/uninstaller/header icons = build/icon.ico; `createDesktopShortcut: always`; `include: build/installer.nsh` (customInstall rewrites "$DESKTOP\Social Intel.lnk" with AUMI and runs `ie4uinit -show`). Window icon = icon.ico, tray = tray.ico.
@@ -37,6 +58,7 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
+- Deploy migration 000025 + manage-viewer, install app 0.1.8 (branch claude/project-thread-40z2il).
 - Kick: Jackson creates a Kick developer app and adds KICK_CLIENT_ID / KICK_CLIENT_SECRET secrets; deploy 000023 + app 0.1.5.
 - Deploy migration 000022 + collect-tracked + collect-highlights + updated collect-youtube/collect-twitch, then install app 0.1.4 (branch claude/project-thread-5lsx6t).
 - Deploy migration 000021 (viewer role) + Edge Function manage-viewer, then install app 0.1.3 (branch claude/project-thread-b6ebqp).
@@ -45,6 +67,8 @@
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
+- 2026-12-14 (container, 0.1.8): typecheck, lint, secretlint; 139 tests incl. 30 DB integration against supabase/postgres 17.6.1.054.
+- 2026-12-14 (container, 0.1.7): typecheck, lint, secretlint, desktop build; 97 unit tests pass (DB integration tests skipped here, no Docker; CI runs them).
 - 2026-12-14 later (container): Kick added; 110 tests incl. 29 DB integration pass; typecheck, lint, secretlint pass.
 - 2026-12-14 (container): typecheck, lint, secretlint, desktop build; 104 tests incl. 28 DB integration (3 new: tracked accounts RLS/limit, highlights writes/views) against supabase/postgres 17.6.1.054. Highlights and Tracked Accounts tabs screenshotted with sample data.
 - 2026-12-13 ~18:00 CT (container): typecheck, lint, secretlint, desktop build; 77 tests incl. 25 DB integration (5 new viewer-role tests) against supabase/postgres 17.6 with hosted default privileges.

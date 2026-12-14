@@ -1,7 +1,7 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole } from "@sid/validation";
 
-export type AppEvent = "navigate" | "alerts-changed" | "settings-changed";
+export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
 export interface DesktopApi {
   getAppInfo(): Promise<{ version: string; platform: string; electron: string }>;
@@ -10,6 +10,17 @@ export interface DesktopApi {
     status(): Promise<AuthStatus>;
     signIn(email: string, password: string): Promise<AuthStatus>;
     signOut(): Promise<AuthStatus>;
+    /** Asks the owner for access (works without signing in). */
+    requestAccess(req: { email: string; password: string; name: string; note?: string }): Promise<{ requested: boolean }>;
+  };
+  own: {
+    linkYoutube(handle: string | null): Promise<{ handle: string | null }>;
+    refresh(): Promise<{ status: string }>;
+    disconnect(accountId: string): Promise<{ removed: boolean }>;
+  };
+  access: {
+    list(): Promise<AccessRequest[]>;
+    decide(userId: string, approve: boolean, role?: PersonRole): Promise<AccessRequest[]>;
   };
   query(q: DataQuery): Promise<DataResult>;
   connectTikTok(): Promise<{ opened: boolean }>;
@@ -47,11 +58,25 @@ export interface DesktopApi {
     remove(id: string): Promise<{ removed: boolean }>;
     refresh(id?: string): Promise<{ started: boolean }>;
   };
-  viewer: {
-    get(): Promise<ViewerInfo | null>;
-    create(email: string, password: string): Promise<ViewerInfo | null>;
-    remove(): Promise<ViewerInfo | null>;
+  window: {
+    /** Turns true full screen on or off (toggles when `on` is left out). */
+    fullscreen(on?: boolean): Promise<{ on: boolean }>;
   };
-  /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id. */
+  usage(): Promise<UsageInfo>;
+  digestNow(): Promise<{ shown: boolean }>;
+  sendFeedback(kind: FeedbackKind, message: string, name?: string): Promise<FeedbackResult>;
+  viewer: {
+    list(): Promise<ViewerSummary[]>;
+    create(email: string, password: string, name?: string, role?: PersonRole): Promise<ViewerSummary[]>;
+    setRole(userId: string, role: PersonRole): Promise<ViewerSummary[]>;
+    remove(userId: string): Promise<ViewerSummary[]>;
+    setPassword(userId: string, password: string): Promise<{ changed: boolean }>;
+    details(userId: string): Promise<ViewerDetails | null>;
+  };
+  /** Sends this login's usage counters (and the time per page) to the cloud so they count toward Lifetime and the owner can see viewers' use. */
+  usageSync(pages: Record<string, number>): Promise<{ synced: boolean }>;
+  /** This login's lifetime numbers kept in the cloud; null before the backend update or when offline. */
+  lifetime(): Promise<CloudLifetime | null>;
+  /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id; "fullscreen-changed" passes "1" or "0". */
   on(event: AppEvent, cb: (arg?: string) => void): () => void;
 }

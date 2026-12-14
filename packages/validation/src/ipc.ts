@@ -36,8 +36,14 @@ export const dataQuerySchema = z.discriminatedUnion("view", [
 ]);
 export type DataQuery = z.infer<typeof dataQuerySchema>;
 
-/** owner: full control. viewer: read-only shared login (own saved items, alerts and local settings only). none: signed in without access. */
-export type UserRole = "owner" | "viewer" | "none";
+/**
+ * owner: full control. co_owner: the owner's powers, and manages members (not co-owners). viewer: a member (own saved
+ * items, tracked accounts, Performance, alerts and local settings; reads the shared trend data). pending: asked for
+ * access and waits for approval. none: signed in without access.
+ */
+export type UserRole = "owner" | "co_owner" | "viewer" | "pending" | "none";
+export type PersonRole = "member" | "co_owner";
+export const isAdminRole = (r: UserRole | null | undefined): boolean => r === "owner" || r === "co_owner";
 
 export interface AuthStatus {
   configured: boolean;
@@ -47,7 +53,50 @@ export interface AuthStatus {
   role: UserRole | null;
 }
 
-export interface ViewerInfo { email: string; addedAt: string }
+/** One view-only login, as the owner sees it in Settings (usage comes from the synced usage tables, 000025). */
+export interface ViewerSummary {
+  userId: string;
+  email: string;
+  /** Optional nickname the owner gave them. */
+  name: string | null;
+  role: PersonRole;
+  addedAt: string;
+  lastSignInAt: string | null;
+  /** Last time their app was in use (window focused). Null until their app has synced once (app 0.1.8+). */
+  lastUsedAt: string | null;
+  activeMinutes: number;
+  activeMinutes7d: number;
+  daysUsed: number;
+  launches: number;
+  saved: number;
+}
+export interface ViewerSavedItem { entityType: string; createdAt: string; label: string | null; platform: string | null; url: string | null }
+export interface ViewerDetails {
+  days: UsageDay[];
+  pages: { page: string; seconds: number }[];
+  saved: ViewerSavedItem[];
+  alertsTotal: number;
+  alertsUnread: number;
+  firstUsed: string | null;
+}
+/** The signed-in login's lifetime numbers kept in the cloud (my_lifetime). Null values are "Not available". */
+export interface CloudLifetime {
+  days: UsageDay[];
+  pages: Record<string, number>;
+  saved: number | null;
+  alerts: number | null;
+  feedback: number | null;
+  memberSince: string | null;
+  itemsCollected: number | null;
+  creatorsSeen: number | null;
+  trackedAccounts: number | null;
+  linkedAccounts: number | null;
+  watchlist: number | null;
+  savedFilters: number | null;
+}
+
+/** Someone who asked for access from the sign-in screen and waits for approval. */
+export interface AccessRequest { userId: string; email: string; name: string | null; note: string | null; createdAt: string }
 
 /** Result of adding a tracked account: the first lookup runs straight away. */
 export interface TrackedAddResult { id: string; status: "pending" | "active" | "not_found" | "error"; displayName: string | null; error: string | null }
@@ -56,7 +105,7 @@ export type Row = Record<string, unknown>;
 export type DataResult =
   | { view: "items" | "creators" | "topics" | "genres"; rows: Row[] }
   | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[]; flags: Row[] }
-  | { view: "own"; accounts: Row[]; history: Row[]; content: Row[] }
+  | { view: "own"; accounts: Row[]; history: Row[]; content: Row[]; link: { youtubeHandle: string | null; youtubeError: string | null } }
   | { view: "item_history"; scores: Row[]; observations: Row[] }
   | { view: "topic_history"; rows: Row[] }
   | { view: "saved"; rows: Row[] }
@@ -74,6 +123,16 @@ export const localSettingsSchema = z.object({
   desktopAlerts: z.boolean(),
   /** 1 = every alert, 2 = medium and high, 3 = high only. */
   minImportance: z.number().int().min(1).max(3),
+  /** Open in true full screen (F11 style, no window frame or taskbar). */
+  fullscreen: z.boolean(),
+  /** Morning Windows pop-up with the top 5 breakouts. */
+  dailyDigest: z.boolean(),
+  /** Local hour (0-23) the morning digest is shown at, or the first time the app runs after it. */
+  digestHour: z.number().int().min(0).max(23),
+  /** Windows pop-up when a tracked account goes live. */
+  liveAlerts: z.boolean(),
+  /** Monday pop-up pointing to the Weekly Recap page. */
+  weeklyRecap: z.boolean(),
 }).strict();
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
 export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
@@ -81,6 +140,24 @@ export type ScheduledJob = (typeof SCHEDULED_JOBS)[number];
 export interface JobSchedule { job: ScheduledJob; everyMinutes: number; options: number[]; cron: string | null }
 export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null }
 export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
+/** One day of app use on this PC, counted by the main process once a minute. */
+export interface UsageDay { date: string; openMinutes: number; activeMinutes: number; launches: number }
+/** Running totals on this PC that, unlike `days`, are never trimmed. */
+export interface UsageLifetime { since: string; openMinutes: number; activeMinutes: number; launches: number }
+export interface UsageInfo {
+  days: UsageDay[];
+  lifetime: UsageLifetime;
+  /** Live resource use of every Social Intel process together. Null when Electron can't report it. */
+  memoryMb: number | null;
+  cpuPercent: number | null;
+  processes: number;
+  uptimeMinutes: number;
+}
+export const FEEDBACK_KINDS = ["idea", "bug", "other"] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+/** emailed: the email went out. saved: stored in the database, email not set up or failed (it will be in the list). */
+export interface FeedbackResult { id: number; status: "emailed" | "saved"; subject: string }
+
 export const ALERT_KINDS = ["new_emerging", "rapid_growth", "saved_topic"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
@@ -111,16 +188,42 @@ export const ipcSchemas = {
   "schedule:set": z.object({ job: z.enum(SCHEDULED_JOBS), everyMinutes: z.number().int().min(30).max(1440) }).strict(),
   "update:check": z.undefined(),
   "update:install": z.undefined(),
-  "viewer:get": z.undefined(),
-  // The password goes straight to Supabase Auth through an owner-only Edge Function; it is never logged or stored by the app.
-  "viewer:create": z.object({ email: z.string().email().max(254), password: z.string().min(10).max(72) }).strict(),
-  "viewer:remove": z.undefined(),
+  "viewer:list": z.undefined(),
+  // Passwords go straight to Supabase Auth through an owner-only Edge Function; they are never logged or stored by the app.
+  "viewer:create": z.object({
+    email: z.string().email().max(254), password: z.string().min(10).max(72), name: z.string().trim().max(40).optional(),
+    role: z.enum(["member", "co_owner"]).optional(),
+  }).strict(),
+  "viewer:set-role": z.object({ userId: z.string().uuid(), role: z.enum(["member", "co_owner"]) }).strict(),
+  "access:request": z.object({
+    email: z.string().email().max(254), password: z.string().min(10).max(72),
+    name: z.string().trim().min(1).max(40), note: z.string().trim().max(300).optional(),
+  }).strict(),
+  "access:list": z.undefined(),
+  "access:decide": z.object({ userId: z.string().uuid(), approve: z.boolean(), role: z.enum(["member", "co_owner"]).optional() }).strict(),
+  "own:link-youtube": z.object({ handle: z.string().trim().max(120).nullable() }).strict(),
+  "own:refresh": z.undefined(),
+  "own:disconnect": z.object({ accountId: z.string().uuid() }).strict(),
+  "viewer:remove": z.object({ userId: z.string().uuid() }).strict(),
+  "viewer:set-password": z.object({ userId: z.string().uuid(), password: z.string().min(10).max(72) }).strict(),
+  "viewer:details": z.object({ userId: z.string().uuid() }).strict(),
+  "usage:sync": z.object({ pages: z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.number().int().min(0).max(1e10)) }).strict()
+    .refine((v) => Object.keys(v.pages).length <= 80, { message: "Too many pages" }),
+  "lifetime:get": z.undefined(),
   "tracked:add": z.object({
     platform: z.enum(TRACKABLE_PLATFORMS),
     input: z.string().trim().min(2).max(200),
   }).strict().refine((v) => parseAccountInput(v.platform, v.input) !== null, { message: "Not a handle, channel link or channel id for that platform" }),
   "tracked:remove": z.object({ id: z.string().uuid() }).strict(),
   "tracked:refresh": z.object({ id: z.string().uuid().optional() }).strict(),
+  "window:fullscreen": z.object({ on: z.boolean().optional() }).strict(),
+  "usage:get": z.undefined(),
+  "digest:now": z.undefined(),
+  "feedback:send": z.object({
+    kind: z.enum(FEEDBACK_KINDS),
+    message: z.string().trim().min(5).max(4000),
+    name: z.string().trim().max(80).optional(),
+  }).strict(),
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
@@ -156,14 +259,29 @@ export interface IpcResponses {
   "schedule:set": JobSchedule[];
   "update:check": UpdateInfo;
   "update:install": { started: boolean };
+  "window:fullscreen": { on: boolean };
+  "usage:get": UsageInfo;
+  "digest:now": { shown: boolean };
+  "feedback:send": FeedbackResult;
   "budget:get": BudgetCap[];
   "budget:set": BudgetCap[];
   "tracked:add": TrackedAddResult;
   "tracked:remove": { removed: boolean };
   "tracked:refresh": { started: boolean };
-  "viewer:get": ViewerInfo | null;
-  "viewer:create": ViewerInfo | null;
-  "viewer:remove": ViewerInfo | null;
+  "viewer:list": ViewerSummary[];
+  "viewer:create": ViewerSummary[];
+  "viewer:remove": ViewerSummary[];
+  "viewer:set-password": { changed: boolean };
+  "viewer:set-role": ViewerSummary[];
+  "access:request": { requested: boolean };
+  "access:list": AccessRequest[];
+  "access:decide": AccessRequest[];
+  "own:link-youtube": { handle: string | null };
+  "own:refresh": { status: string };
+  "own:disconnect": { removed: boolean };
+  "viewer:details": ViewerDetails | null;
+  "usage:sync": { synced: boolean };
+  "lifetime:get": CloudLifetime | null;
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];

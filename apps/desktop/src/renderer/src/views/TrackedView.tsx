@@ -7,8 +7,8 @@ import { useData } from "../lib/useData";
 import { platformColor } from "../lib/colors";
 import { NA, fmtNum, num, timeAgo, TYPE_LABEL } from "../lib/format";
 import { Status, open } from "./common";
-import { useIsOwner } from "../lib/role";
 import { HighlightChips } from "./HighlightsView";
+import { useIsAdmin } from "../lib/role";
 
 type TrackedData = { view: "tracked"; accounts: Row[]; items: Row[]; highlights: Row[]; history: Row[] };
 type Platform = "youtube" | "twitch" | "kick";
@@ -34,7 +34,8 @@ function StatusBadge({ a }: { a: Row }) {
 /** Accounts you chose to follow closely: their latest uploads, VODs, clips and live status, with highlights. */
 export function TrackedView() {
   const q = useData<TrackedData>({ view: "tracked" });
-  const owner = useIsOwner();
+  // Owner and co-owners can track 25, members 10 (the database enforces it).
+  const cap = useIsAdmin() ? 25 : 10;
   const [platform, setPlatform] = useState<Platform>("youtube");
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -91,8 +92,8 @@ export function TrackedView() {
 
   return (
     <div className="bento">
-      {owner && (
-        <Card span={12} i={0} title="Track an account" sub="Any public YouTube, Twitch or Kick channel, in any language or country. Checked every 3 hours; up to 25 accounts.">
+      {(
+        <Card span={12} i={0} title="Track an account" sub={`Any public YouTube, Twitch or Kick channel, in any language or country. Checked every 3 hours; up to ${cap} accounts. Only you see your list.`}>
           <form className="track-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
             <select value={platform} onChange={(e) => setPlatform(e.target.value as Platform)} aria-label="Platform">
               <option value="youtube">YouTube</option>
@@ -109,10 +110,10 @@ export function TrackedView() {
       )}
 
       {!q.data ? <div className="span-12"><Status loading={q.loading} error={q.error} empty={false} onRetry={q.reload} /></div> : accounts.length === 0 ? (
-        <Card span={12} i={1}><Empty height={160}>{owner ? "You're not tracking any accounts yet. Add one above." : "No accounts are being tracked yet."}</Empty></Card>
+        <Card span={12} i={1}><Empty height={160}>You're not tracking any accounts yet. Add one above: only you see your list.</Empty></Card>
       ) : (
         <>
-          <Card span={4} i={1} title="Accounts tracked"><div className="kpi"><div className="kpi-value"><CountUp value={accounts.length} format={(n) => Math.round(n).toString()} /><span className="unit">of 25</span></div></div></Card>
+          <Card span={4} i={1} title="Accounts tracked"><div className="kpi"><div className="kpi-value"><CountUp value={accounts.length} format={(n) => Math.round(n).toString()} /><span className="unit">of {cap}</span></div></div></Card>
           <Card span={4} i={2} title="Live right now"><div className="kpi"><div className="kpi-value"><CountUp value={live} format={(n) => Math.round(n).toString()} /></div></div></Card>
           <Card span={4} i={3} title="Highlights found"><div className="kpi"><div className="kpi-value"><CountUp value={(q.data.highlights ?? []).length} format={(n) => Math.round(n).toLocaleString()} /></div></div></Card>
 
@@ -128,7 +129,7 @@ export function TrackedView() {
               <Card key={id} span={12} i={4 + Math.min(i, 8)}
                 title={<><PlatformTag id={p} /> {a["profile_url"] ? <button className="link" onClick={() => open(a["profile_url"])}>{name}</button> : name} <StatusBadge a={a} /></>}
                 sub={`${String(a["handle"] ?? a["input"])} · checked ${a["last_checked_at"] ? timeAgo(a["last_checked_at"]) : "not yet"}${a["status"] === "error" || a["status"] === "not_found" ? ` · ${String(a["error"] ?? "")}` : ""}`}
-                right={owner && (
+                right={(
                   <div style={{ display: "flex", gap: 8 }}>
                     <button className="btn" disabled={busy !== null} onClick={() => void refresh(id)}>{busy === id ? "Checking…" : "Check now"}</button>
                     <button className="btn" disabled={busy !== null} onClick={() => void remove(id, name)}>Remove</button>

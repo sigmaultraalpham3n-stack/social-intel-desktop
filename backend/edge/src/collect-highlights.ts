@@ -45,7 +45,7 @@ serve(async (req) => {
     const since = new Date(Date.now() - 14 * 86400_000).toISOString();
     const fromTracked = tracked.length
       ? check(await db.from("content_items").select("id, external_id, duration_s, published_at")
-          .eq("platform_id", "youtube").eq("content_type", "video").in("creator_id", tracked.map((t) => t.creator_id))
+          .eq("platform_id", "youtube").eq("content_type", "video").in("creator_id", [...new Set(tracked.map((t) => t.creator_id))])
           .gte("duration_s", MIN_LENGTH_S).gte("published_at", since).order("published_at", { ascending: false }).limit(40), "read tracked videos") as { id: string; external_id: string; duration_s: number | null; published_at: string | null }[]
       : [];
     const trending = check(await db.from("v_trending_items").select("item_id, url, duration_s, published_at")

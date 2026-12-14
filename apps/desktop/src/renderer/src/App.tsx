@@ -1,34 +1,85 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { AuthStatus } from "@sid/validation";
 import { SECTIONS } from "./sections";
 import { Sidebar } from "./components/Sidebar";
 import { Icon } from "./components/Icons";
 import { useTheme } from "./lib/theme";
 import { Login } from "./views/Login";
-import { EmergingView, SearchView, TrendingNowView, VideosView } from "./views/ItemsView";
-import { ComingSoon, CreatorsView, GenresView, PlatformsView, TopicsView } from "./views/OtherViews";
 import { Overview } from "./views/Overview";
-import { SettingsView } from "./views/SettingsView";
-import { PerformanceView } from "./views/PerformanceView";
-import { HighlightsView } from "./views/HighlightsView";
-import { TrackedView } from "./views/TrackedView";
-import { NotificationsView, SavedView } from "./views/PersonalViews";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RoleContext } from "./lib/role";
+import { CheatSheet, WhatsNew } from "./components/Overlays";
+import { clearDataCache, prefetch } from "./lib/useData";
+import { installClickSounds, play } from "./lib/sound";
+import { enterTab, tabSeconds } from "./lib/tabtime";
+import { markWhatsNewSeen, pendingWhatsNew } from "./lib/whatsnew";
+import { useFullscreen } from "./lib/fullscreen";
+
+// Overview is in the main bundle (first page most of the time); every other page loads on first visit.
+const ItemsViews = () => import("./views/ItemsView");
+const OtherViews = () => import("./views/OtherViews");
+const PersonalViews = () => import("./views/PersonalViews");
+const TrendingNowView = lazy(() => ItemsViews().then((m) => ({ default: m.TrendingNowView })));
+const EmergingView = lazy(() => ItemsViews().then((m) => ({ default: m.EmergingView })));
+const VideosView = lazy(() => ItemsViews().then((m) => ({ default: m.VideosView })));
+const SearchView = lazy(() => ItemsViews().then((m) => ({ default: m.SearchView })));
+const TopicsView = lazy(() => OtherViews().then((m) => ({ default: m.TopicsView })));
+const CreatorsView = lazy(() => OtherViews().then((m) => ({ default: m.CreatorsView })));
+const GenresView = lazy(() => OtherViews().then((m) => ({ default: m.GenresView })));
+const PlatformsView = lazy(() => OtherViews().then((m) => ({ default: m.PlatformsView })));
+const ComingSoon = lazy(() => OtherViews().then((m) => ({ default: m.ComingSoon })));
+const SavedView = lazy(() => PersonalViews().then((m) => ({ default: m.SavedView })));
+const NotificationsView = lazy(() => PersonalViews().then((m) => ({ default: m.NotificationsView })));
+const SettingsView = lazy(() => import("./views/SettingsView").then((m) => ({ default: m.SettingsView })));
+const PerformanceView = lazy(() => import("./views/PerformanceView").then((m) => ({ default: m.PerformanceView })));
+const HighlightsView = lazy(() => import("./views/HighlightsView").then((m) => ({ default: m.HighlightsView })));
+const TrackedView = lazy(() => import("./views/TrackedView").then((m) => ({ default: m.TrackedView })));
+const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default: m.RecapView })));
+const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
+const GuideView = lazy(() => import("./views/GuideView").then((m) => ({ default: m.GuideView })));
+const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
+
+/** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
+function warmUp(): void {
+  void ItemsViews(); void OtherViews(); void PersonalViews();
+  for (const q of [
+    { view: "items", limit: 200 },
+    { view: "items", limit: 500 },
+    { view: "items", limit: 200, contentTypes: ["video", "short", "clip"] },
+    { view: "topics", limit: 200 },
+    { view: "creators", limit: 200 },
+    { view: "genres" },
+    { view: "status" },
+    { view: "tracked" },
+    { view: "highlights" },
+  ] as const) prefetch(q as Parameters<typeof prefetch>[0]);
+}
 
 const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
 
 export function App() {
-  const [active, setActive] = useState(() => localStorage.getItem(LAST_SECTION_KEY) ?? "overview");
+  // First launch on this PC opens the Guide; after that, the page you were on last.
+  const [active, setActive] = useState(() => localStorage.getItem(LAST_SECTION_KEY) ?? "guide");
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === "1");
   const [version, setVersion] = useState<string | null>(null);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
   const [theme, setTheme] = useTheme();
   const [refreshKey, setRefreshKey] = useState(0);
   const [unread, setUnread] = useState(0);
+  const [keysOpen, setKeysOpen] = useState(false);
+  const [notesClosed, setNotesClosed] = useState<string | null>(null);
+  const [fullscreen, setFullscreen] = useFullscreen();
+  const lastUnread = useRef<number | null>(null);
+
+  useEffect(() => installClickSounds(), []);
+  useEffect(() => { enterTab(active); }, [active]);
+  // A brand-new install opens the Guide instead of "What's new" (there is nothing "new" to someone who just arrived).
+  const [firstLaunch] = useState(() => localStorage.getItem(LAST_SECTION_KEY) === null);
+  useEffect(() => { if (firstLaunch && version) { markWhatsNewSeen(version); localStorage.setItem(LAST_SECTION_KEY, "guide"); } }, [firstLaunch, version]);
+  const notes = version && !firstLaunch && notesClosed !== version ? pendingWhatsNew(version) : null;
 
   useEffect(() => {
     void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null, role: null }));
@@ -40,6 +91,7 @@ export function App() {
 
   const select = useCallback((id: string) => {
     setActive(id);
+    document.querySelector(".content")?.scrollTo({ top: 0 });
     localStorage.setItem(LAST_SECTION_KEY, id);
   }, []);
 
@@ -52,7 +104,10 @@ export function App() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName));
+      if (e.key === "?" && !typing && !e.ctrlKey && !e.altKey) { setKeysOpen((v) => !v); e.preventDefault(); return; }
       if (!e.ctrlKey || e.altKey) return;
+      if (e.key.toLowerCase() === "r") { setRefreshKey((k) => k + 1); e.preventDefault(); return; }
       if (e.key === ",") select("settings");
       else if (e.key.toLowerCase() === "k") select("search");
       else if (e.key.toLowerCase() === "b") toggleSidebar();
@@ -73,24 +128,53 @@ export function App() {
   const signedIn = Boolean(auth?.signedIn);
   useEffect(() => {
     if (!signedIn) return;
-    const load = () => void window.desktop.query({ view: "alerts", limit: 1 }).then((r) => { if (r.view === "alerts") setUnread(r.unread); }).catch(() => undefined);
+    const load = () => void window.desktop.query({ view: "alerts", limit: 1 }).then((r) => {
+      if (r.view !== "alerts") return;
+      if (lastUnread.current !== null && r.unread > lastUnread.current) play("alert");
+      lastUnread.current = r.unread;
+      setUnread(r.unread);
+    }).catch(() => undefined);
     load();
     const off = window.desktop.on("alerts-changed", () => { load(); setRefreshKey((k) => k + (active === "notifications" ? 1 : 0)); });
     const t = setInterval(load, 10 * 60_000);
     return () => { off(); clearInterval(t); };
   }, [signedIn, active]);
 
+  // Usage sync: this login's minutes and time per page go to the cloud every 5 minutes (Lifetime page, and the owner's
+  // view of each shared login). Failures are silent; the counters keep going on this PC.
+  useEffect(() => {
+    if (!signedIn) return;
+    const sync = () => void window.desktop.usageSync(tabSeconds()).catch(() => undefined);
+    const first = setTimeout(sync, 20_000);
+    const t = setInterval(sync, 5 * 60_000);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, [signedIn]);
+
+  useEffect(() => {
+    if (!auth) return;
+    if (!auth.signedIn) { clearDataCache(); return; }
+    play("open");
+    const t = setTimeout(warmUp, 1500);
+    return () => clearTimeout(t);
+  }, [auth]);
+
   const section = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0]!;
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
   if (!auth.signedIn) return <Login status={auth} onDone={setAuth} />;
-  if (auth.role === "none") {
+  if (auth.role === "pending" || auth.role === "none") {
+    const pending = auth.role === "pending";
     return (
       <div className="login-wrap">
-        <section className="card" style={{ maxWidth: 460 }}>
-          <div className="card-title" style={{ marginBottom: 8 }}>This login has no access</div>
-          <p className="muted small">{auth.email ?? "This account"} isn't the owner or the shared viewer of this app. Ask the owner to share access with you.</p>
-          <button className="btn" onClick={() => void window.desktop.auth.signOut().then(setAuth)}><Icon name="logout" size={14} />Sign out</button>
+        <section className="card" style={{ maxWidth: 480 }}>
+          <div className="card-title" style={{ marginBottom: 8 }}>{pending ? "Waiting for approval" : "This login has no access"}</div>
+          <p className="muted small">{pending
+            ? `Your request for ${auth.email ?? "this login"} has been sent. The owner approves new people by hand. Check back later: press "Check again", or just open the app again later.`
+            : `${auth.email ?? "This account"} isn't one of the app's people (it may have been removed). Ask the owner for access.`}</p>
+          <span style={{ display: "flex", gap: 8 }}>
+            {pending && <button className="btn primary" onClick={() => void window.desktop.auth.status().then(setAuth)}><Icon name="refresh" size={14} />Check again</button>}
+            <button className="btn" onClick={() => void window.desktop.auth.signOut().then(setAuth)}><Icon name="logout" size={14} />Sign out</button>
+          </span>
         </section>
       </div>
     );
@@ -98,7 +182,7 @@ export function App() {
   const role = auth.role ?? "owner";
 
   const views: Record<string, ReactNode> = {
-    overview: <Overview go={select} />,
+    overview: <Overview go={select} unread={unread} />,
     "trending-now": <TrendingNowView />,
     emerging: <EmergingView />,
     videos: <VideosView />,
@@ -113,7 +197,11 @@ export function App() {
     tracked: <TrackedView />,
     saved: <SavedView go={select} />,
     notifications: <NotificationsView onUnread={setUnread} />,
-    settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,
+    recap: <RecapView />,
+    feedback: <FeedbackView />,
+    settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
+    lifetime: <LifetimeView email={auth.email} go={select} />,
+    guide: <GuideView go={select} />,
   };
 
   return (
@@ -129,22 +217,28 @@ export function App() {
             <div className="sub faint small">{section.blurb}</div>
           </div>
           <div className="header-actions">
-            {role === "viewer" && <span className="badge" title="Shared view: you can change your own saved items, alerts and appearance only">View only</span>}
+            {role === "co_owner" && <span className="badge" title="You have the owner's powers, except making or removing co-owners">Co-owner</span>}
             <span className="live-pill"><span className="pulse" />Live data</span>
-            <button className="btn" onClick={() => setRefreshKey((k) => k + 1)} title="Reload this page's data"><Icon name="refresh" size={15} />Refresh</button>
+            <button className="icon-btn" onClick={() => setKeysOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><Icon name="keyboard" size={16} /></button>
+            <button className="icon-btn" onClick={() => setFullscreen(!fullscreen)} title={fullscreen ? "Leave full screen (F11 or Esc)" : "Full screen (F11)"} aria-label="Toggle full screen"><Icon name="fullscreen" size={16} /></button>
+            <button className="btn" onClick={() => setRefreshKey((k) => k + 1)} title="Reload this page's data (Ctrl+R)"><Icon name="refresh" size={15} />Refresh</button>
           </div>
         </header>
         <div key={`${section.id}#${refreshKey}`}>
           <ErrorBoundary label={section.label}>
+          <Suspense fallback={<p className="muted pad">Loading…</p>}>
           {views[section.id] ?? (
             <section className="card" style={{ maxWidth: 560 }}>
               <div className="card-title" style={{ marginBottom: 8 }}><Icon name={section.id} size={16} />{section.label} is coming soon</div>
               <p className="muted small" style={{ margin: 0 }}>This section needs data sources that aren't connected yet. It will show real data once they are; no sample or placeholder numbers are ever shown.</p>
             </section>
           )}
+          </Suspense>
           </ErrorBoundary>
         </div>
       </main>
+      {keysOpen && <CheatSheet onClose={() => setKeysOpen(false)} />}
+      {!keysOpen && notes && <WhatsNew notes={notes} onClose={() => { markWhatsNewSeen(notes.version); setNotesClosed(notes.version); }} />}
     </div>
     </SavedProvider>
     </RoleContext.Provider>

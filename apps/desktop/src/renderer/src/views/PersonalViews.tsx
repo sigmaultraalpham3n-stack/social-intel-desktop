@@ -1,3 +1,4 @@
+import { Switch } from "../components/ui";
 import { useEffect, useState } from "react";
 import type { AlertKind, LocalSettings, Row } from "@sid/validation";
 import { useData } from "../lib/useData";
@@ -11,13 +12,6 @@ import { Star, useSaved } from "../lib/saved";
 import { Chips, StageBadge, Status, open } from "./common";
 
 /* ------------------------------------------------------------------ shared */
-export function Switch({ on, onChange, label, disabled = false }: { on: boolean; onChange(v: boolean): void; label: string; disabled?: boolean }) {
-  return (
-    <button className={`switch${on ? " on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
-      <span />
-    </button>
-  );
-}
 
 type SavedType = "item" | "topic" | "creator";
 const TYPE_NAME: Record<SavedType, string> = { item: "Items", topic: "Topics", creator: "Creators" };
@@ -219,3 +213,5 @@ function AlertSettings() {
     </>
   );
 }
+
+export { Switch };
