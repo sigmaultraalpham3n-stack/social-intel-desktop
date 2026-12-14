@@ -5,7 +5,7 @@ Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each.
 ## Public release (2026-12-14)
 
 ### ☐ A28. Merge the pull requests — free
-On GitHub, open sigmaultraalpham3n-stack/social-intel-desktop > **Pull requests**. Merge them oldest first (#2, #3, #4, #5, then the "public release" one): open each, click **Merge pull request**, then **Confirm merge**. If GitHub asks to change the base branch first, click **Edit** next to the title and pick **main**.
+On GitHub, open sigmaultraalpham3n-stack/social-intel-desktop > **Pull requests**. Merge them newest first so no base branch needs changing: #7, then #5, #4, #3 and #2 last (that one goes into main). Open each, click **Merge pull request**, then **Confirm merge**, and skip "Delete branch". #6 (Discord script) merges into main on its own.
 
 ### ☐ A29. Deploy the backend — free
 Open a new PowerShell window and run one line at a time:
