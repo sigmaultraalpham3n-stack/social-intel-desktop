@@ -10,7 +10,7 @@ export const LINKS = {
   // download page exists; until then the #download post says "coming soon".
   download: "https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest/download/Trendscope-Setup.exe",
   releases: "https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest",
-  // The Trendscope website (download, install steps, what the app does, trailer).
+  // The Trendscope website (download, install steps, what the app does).
   website: "https://sigmaultraalpham3n-stack.github.io/trendscope/",
   // Optional: the current version number shown in #download, like "0.2.0".
   version: "",
@@ -23,7 +23,7 @@ const downloadBody = () =>
     ? `## [⬇️ Download Trendscope${LINKS.version ? ` ${LINKS.version}` : ""} for Windows](${LINKS.download})\n` +
       `Click the link above and your browser downloads **Trendscope-Setup.exe** straight away. ` +
       `(Prefer to see the release notes first? [Open the release page](${LINKS.releases}). ` +
-      `Step-by-step pictures and the trailer are on the [Trendscope website](${LINKS.website}).)`
+      `Step-by-step pictures are on the [Trendscope website](${LINKS.website}).)`
     : "## ⏳ Download link coming soon\nThe first public version is being prepared. Turn on notifications for {#announcements} and you'll know the moment it's out.";
 
 /** @type {Record<string, {pin?: boolean, embeds: object[]}[]>} channel key -> messages, in order */
