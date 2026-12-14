@@ -8,8 +8,8 @@
 export const LINKS = {
   // Where the installer lives. Must be free and public. Set once the public
   // download page exists; until then the #download post says "coming soon".
-  download: "https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest/download/Trendscope-Setup.exe",
-  releases: "https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest",
+  download: "https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest/download/Trendscope-Setup.exe",
+  releases: "https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest",
   // The Trendscope website (download, install steps, what the app does, trailer).
   website: "https://sigmaultraalpham3n-stack.github.io/trendscope/",
   // Optional: the current version number shown in #download, like "0.2.0".

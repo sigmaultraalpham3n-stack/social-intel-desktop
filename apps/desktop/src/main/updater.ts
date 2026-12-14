@@ -7,7 +7,7 @@ import type { UpdateInfo } from "@sid/validation";
 import { markQuitting } from "./background";
 
 /**
- * Online updates from the public download page (GitHub Releases of social-intel-download).
+ * Online updates from the public download page (GitHub Releases of the "trendscope" repo, formerly social-intel-download).
  * Each release carries Trendscope-Setup-<version>.exe and latest.json ({ version, file, sha512, size }) written by
  * the release workflow. The app was called "Social Intel" before 0.2.1, so releases also carry an identical copy named
  * SocialIntel-Setup-<version>.exe (and latest.json names that copy) for copies still on 0.2.0; both copies have the

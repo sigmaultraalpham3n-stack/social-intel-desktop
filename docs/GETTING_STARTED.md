@@ -16,7 +16,7 @@ This guide takes you from download to expert, one step at a time. You don't need
 2. Click the big **Download for Windows** button. Your browser downloads **Trendscope-Setup.exe** (about 120 MB).
 3. If your browser asks whether to keep the file, click **Keep** (in Edge: click the three dots next to the download, then **Keep**, then **Keep anyway**).
 
-Only download Trendscope from the website above (or its download page, **https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest**) or from the official Discord server. Never install a copy someone sends you directly.
+Only download Trendscope from the website above (or its download page, **https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest**) or from the official Discord server. Never install a copy someone sends you directly.
 
 ## 3. Install it
 
