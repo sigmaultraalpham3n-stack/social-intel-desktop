@@ -44,5 +44,27 @@ export async function authorize(req: Request, db: SupabaseClient): Promise<"sche
   return null;
 }
 
+export type PersonRole = "owner" | "co_owner" | "member" | "pending";
+export interface Caller { userId: string; email: string | null; role: PersonRole }
+
+/**
+ * The signed-in person behind a request (any role, including "pending" for a login that asked for access and
+ * hasn't been approved yet), or null for no or a bad token. Callers decide what each role may do.
+ */
+export async function caller(req: Request, db: SupabaseClient): Promise<Caller | null> {
+  const auth = req.headers.get("authorization");
+  if (!auth?.startsWith("Bearer ")) return null;
+  const { data, error } = await db.auth.getUser(auth.slice(7));
+  if (error || !data.user) return null;
+  const { data: role, error: e2 } = await db.rpc("svc_user_role", { p_user_id: data.user.id });
+  if (e2) {
+    // Before migration 000026 is deployed: fall back to the owner check.
+    const { data: owner } = await db.rpc("svc_is_owner", { p_user_id: data.user.id });
+    return owner === true ? { userId: data.user.id, email: data.user.email ?? null, role: "owner" } : null;
+  }
+  if (role !== "owner" && role !== "co_owner" && role !== "member" && role !== "pending") return null;
+  return { userId: data.user.id, email: data.user.email ?? null, role };
+}
+
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });

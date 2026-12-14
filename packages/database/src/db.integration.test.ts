@@ -387,7 +387,7 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     await asUser(INTRUDER);
     await expectFail("select public.set_collection_schedule('collect-twitch', 60)", [], /only the owner/);
     expect((await client.query("select count(*)::int as n from public.get_collection_schedules()")).rows[0].n).toBe(0);
-    await expectFail("select public.set_budget_cap('x', 1)", [], /total cap/); // RLS: the intruder sees no budgets at all
+    await expectFail("select public.set_budget_cap('x', 1)", [], /only the owner/);
     await client.query("reset role");
     await asService();
     expect((await client.query("select monthly_cap_usd from public.budget_limits where scope = 'x'")).rows[0].monthly_cap_usd).toBe("5.00");
@@ -429,10 +429,11 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect((await client.query("select * from public.get_collection_schedules()")).rowCount).toBe(0);
       expect((await client.query("select * from public.get_viewer()")).rowCount).toBe(0);
       await expectFail("select public.set_collection_schedule('collect-twitch', 60)", [], /only the owner/);
-      await expectFail("select public.set_budget_cap('x', 1)", [], /total cap/);
+      await expectFail("select public.set_budget_cap('x', 1)", [], /only the owner/);
+      await expectFail("select public.set_monitoring(false)", [], /only the owner/);
       await expectFail("insert into public.app_state (key, value) values ('monitoring_enabled', 'false')", [], /row-level security/);
       await expectFail("insert into public.budget_limits (scope, monthly_cap_usd) values ('x', 1)", [], /row-level security/);
-      await expectFail("insert into public.connected_accounts (platform_id, external_id) values ('youtube', 'TEST-acct')", [], /row-level security/);
+      await expectFail("insert into public.connected_accounts (platform_id, external_id) values ('youtube', 'TEST-acct')", [], /permission denied|row-level security/);
       await expectFail("select public.svc_set_viewer($1)", [VIEWER], /permission denied/);
       await client.query("reset role");
       await asService();
@@ -483,11 +484,65 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect((await client.query("update public.alerts set read_at = now()")).rowCount).toBe(1);
     });
 
-    it("allows only one viewer, never the owner", async () => {
+    it("allows up to 100 people, never the owner", async () => {
       await asService();
-      await expectFail("select public.svc_set_viewer($1)", [INTRUDER], /already a viewer/);
       await expectFail("select public.svc_set_viewer($1)", [OWNER], /owner cannot/);
-      expect((await client.query("select public.svc_viewer_id() as id")).rows[0].id).toBe(VIEWER);
+      const extra = Array.from({ length: 99 }, (_, i) => `00000000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`);
+      for (const [i, id] of extra.entries()) {
+        await client.query("insert into auth.users (id, email) values ($1, $2)", [id, `viewer${i}@test.invalid`]);
+        await client.query("select public.svc_set_viewer($1, $2)", [id, `Viewer ${i}`]);
+      }
+      expect((await client.query("select count(*)::int as n from app.viewer")).rows[0].n).toBe(100);
+      await expectFail("select public.svc_set_viewer($1)", [INTRUDER], /up to 100 people/);
+      expect((await client.query("select public.svc_is_viewer($1) as v", [extra[0]])).rows[0].v).toBe(true);
+      expect((await client.query("select public.svc_is_viewer($1) as v", [INTRUDER])).rows[0].v).toBe(false);
+      await asUser(extra[3]!);
+      expect((await client.query("select public.my_role() as r")).rows[0].r).toBe("viewer");
+    });
+
+    it("syncs usage: each login writes only its own, the owner reads everyone's", async () => {
+      const today = new Date().toISOString().slice(0, 10);
+      await asUser(VIEWER);
+      await client.query("select public.report_usage($1, $2)", [
+        JSON.stringify([{ date: today, openMinutes: 30, activeMinutes: 20, launches: 2 }, { date: "1999-01-01", openMinutes: 5, activeMinutes: 5, launches: 1 }]),
+        JSON.stringify({ overview: 600, "trending-now": 120, "BAD KEY": 5 }),
+      ]);
+      // Same or smaller numbers never lower the totals; bigger ones raise them.
+      await client.query("select public.report_usage($1, $2)", [
+        JSON.stringify([{ date: today, openMinutes: 10, activeMinutes: 25, launches: 1 }]), JSON.stringify({ overview: 60 }),
+      ]);
+      expect((await client.query("select day::text, open_minutes, active_minutes, launches, last_active_at is not null as used from public.usage_days")).rows)
+        .toEqual([{ day: today, open_minutes: 30, active_minutes: 25, launches: 2, used: true }]);
+      expect((await client.query("select page, seconds::int from public.usage_pages order by page")).rows)
+        .toEqual([{ page: "overview", seconds: 600 }, { page: "trending-now", seconds: 120 }]);
+      await expectFail("insert into public.usage_days (user_id, day) values ($1, current_date)", [VIEWER], /permission denied/);
+      await client.query("insert into public.saved_items (entity_type, entity_id) values ('topic', 'viewer-topic')");
+      expect((await client.query("select public.viewer_details($1) as d", [VIEWER])).rows[0].d).toBeNull();
+      expect((await client.query("select * from public.get_viewers()")).rowCount).toBe(0);
+      const mine = (await client.query("select public.my_lifetime() as l")).rows[0].l;
+      expect(mine.saved).toBe(1);
+      expect(mine.pages).toEqual({ overview: 600, "trending-now": 120 });
+
+      await client.query("reset role");
+      await asUser(INTRUDER);
+      await expectFail("select public.report_usage('[]'::jsonb)", [], /not allowed/);
+      expect((await client.query("select * from public.usage_days")).rowCount).toBe(0);
+      expect((await client.query("select public.my_lifetime() as l")).rows[0].l).toBeNull();
+
+      await client.query("reset role");
+      await asUser(OWNER);
+      await client.query("select public.report_usage($1)", [JSON.stringify([{ date: today, openMinutes: 9, activeMinutes: 9, launches: 1 }])]);
+      expect((await client.query("select count(*)::int as n from public.usage_days")).rows[0].n).toBe(2);
+      const list = (await client.query("select email, active_minutes::int, active_minutes_7d::int, days_used::int, launches::int, saved::int, last_used_at is not null as used from public.get_viewers()")).rows;
+      expect(list).toEqual([{ email: "viewer@test.invalid", active_minutes: 25, active_minutes_7d: 25, days_used: 1, launches: 2, saved: 1, used: true }]);
+      const d = (await client.query("select public.viewer_details($1) as d", [VIEWER])).rows[0].d;
+      expect(d.days).toEqual([{ date: today, openMinutes: 30, activeMinutes: 25, launches: 2 }]);
+      expect(d.pages[0]).toEqual({ page: "overview", seconds: 600 });
+      expect(d.saved).toHaveLength(1);
+      expect(d.saved[0].entityType).toBe("topic");
+      expect((await client.query("select public.viewer_details($1) as d", [INTRUDER])).rows[0].d).toBeNull();
+      // The owner's lifetime counts only the owner's own minutes.
+      expect((await client.query("select public.my_lifetime() as l")).rows[0].l.days).toEqual([{ date: today, openMinutes: 9, activeMinutes: 9, launches: 1 }]);
     });
   });
 
@@ -498,16 +553,20 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       await client.query("select public.svc_set_viewer($1)", [VIEWER]);
     });
 
-    it("lets the owner add tracked accounts, the viewer only read them, and nobody else see them", async () => {
+    it("tracked accounts are personal: everyone keeps their own list, nobody sees anyone else's", async () => {
       await asUser(OWNER);
       await client.query("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@test-channel')");
       await expectFail("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@test-channel')", [], /duplicate key/);
       await expectFail("insert into public.tracked_accounts (platform_id, input) values ('x', 'test')", [], /check constraint/);
       expect((await client.query("select input, status from public.v_tracked_accounts")).rows).toEqual([{ input: "@test-channel", status: "pending" }]);
       await asUser(VIEWER);
-      expect((await client.query("select input from public.tracked_accounts")).rowCount).toBe(1);
-      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'testlogin')", [], /row-level security/);
-      expect((await client.query("delete from public.tracked_accounts")).rowCount).toBe(0);
+      expect((await client.query("select input from public.tracked_accounts")).rowCount).toBe(0);
+      await client.query("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'testlogin')");
+      await client.query("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@test-channel')");
+      expect((await client.query("select input from public.v_tracked_accounts order by input")).rows).toEqual([{ input: "@test-channel" }, { input: "testlogin" }]);
+      expect((await client.query("delete from public.tracked_accounts where platform_id = 'twitch'")).rowCount).toBe(1);
+      await asUser(OWNER);
+      expect((await client.query("select input from public.tracked_accounts")).rows).toEqual([{ input: "@test-channel" }]);
       await asUser(INTRUDER);
       expect((await client.query("select * from public.v_tracked_accounts")).rowCount).toBe(0);
     });
@@ -549,6 +608,157 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       await expectFail("insert into public.highlights (item_id, source, rank, start_s, score, mentions, url) values ($1, 'twitch_clips', 2, 10, 1, 1, 'https://example.test')", [itemId], /permission denied/);
       await asUser(VIEWER);
       expect((await client.query("select count(*)::int as n from public.v_highlights")).rows[0].n).toBe(1);
+    });
+  });
+
+  describe("public release: co-owners, access requests, clean slate (TEST DATA)", () => {
+    const CO = "00000000-0000-4000-8000-000000000004";
+    const PENDING = "00000000-0000-4000-8000-000000000005";
+    beforeEach(async () => {
+      await client.query("insert into auth.users (id, email) values ($1, 'viewer@test.invalid'), ($2, 'co@test.invalid'), ($3, 'pending@test.invalid')", [VIEWER, CO, PENDING]);
+      await asService();
+      await client.query("select public.svc_set_viewer($1)", [VIEWER]);
+      await client.query("select public.svc_set_viewer($1, 'Co', 'co_owner')", [CO]);
+      await client.query("select public.svc_add_access_request($1, 'Pending@Test.invalid', 'Pat', 'saw it on Discord')", [PENDING]);
+    });
+
+    it("reports each role, to the app and to Edge Functions", async () => {
+      const roles = (await client.query("select public.svc_user_role(x) as r from unnest($1::uuid[]) with ordinality u(x, n) order by n", [[OWNER, CO, VIEWER, PENDING, INTRUDER]])).rows;
+      expect(roles.map((r) => r.r)).toEqual(["owner", "co_owner", "member", "pending", null]);
+      for (const [id, role] of [[OWNER, "owner"], [CO, "co_owner"], [VIEWER, "viewer"], [PENDING, "pending"], [INTRUDER, null]] as const) {
+        await asUser(id);
+        expect((await client.query("select public.my_role() as r")).rows[0].r).toBe(role);
+        await client.query("reset role");
+      }
+    });
+
+    it("a waiting (pending) login reads and writes nothing", async () => {
+      await asService();
+      await client.query("insert into public.content_items (platform_id, content_type, external_id, url, last_seen_at) values ('youtube', 'video', 'TEST-v1', 'https://example.test/v1', now())");
+      await asUser(PENDING);
+      for (const t of ["content_items", "saved_items", "tracked_accounts", "connected_accounts", "performance_links", "alerts", "app_state", "budget_limits", "feedback", "usage_days"]) {
+        expect((await client.query(`select * from public.${t}`)).rowCount, t).toBe(0);
+      }
+      expect((await client.query("select * from public.get_access_requests()")).rowCount).toBe(0);
+      expect((await client.query("select public.my_lifetime() as l")).rows[0].l).toBeNull();
+      await expectFail("insert into public.saved_items (entity_type, entity_id) values ('topic', 'x')", [], /row-level security/);
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'testlogin')", [], /row-level security/);
+      await expectFail("select public.set_youtube_link('@testchannel')", [], /not allowed/);
+    });
+
+    it("the owner and co-owners see waiting requests; approving makes a member and clears the request", async () => {
+      await asUser(CO);
+      expect((await client.query("select email, name, note from public.get_access_requests()")).rows)
+        .toEqual([{ email: "pending@test.invalid", name: "Pat", note: "saw it on Discord" }]);
+      await asUser(VIEWER);
+      expect((await client.query("select * from public.get_access_requests()")).rowCount).toBe(0);
+      await asService();
+      await client.query("select public.svc_set_viewer($1, 'Pat')", [PENDING]);
+      expect((await client.query("select public.svc_user_role($1) as r", [PENDING])).rows[0].r).toBe("member");
+      expect((await client.query("select public.svc_waiting_requests() as n")).rows[0].n).toBe(0);
+    });
+
+    it("co-owners get the owner's settings and panels; members don't", async () => {
+      await asUser(CO);
+      expect((await client.query("select scope from public.budget_limits")).rowCount).toBe(5);
+      expect((await client.query("select * from public.budget_status()")).rowCount).toBe(5);
+      expect((await client.query("select count(*)::int as n from public.get_collection_schedules()")).rows[0].n).toBe(3);
+      await client.query("select public.set_collection_schedule('collect-twitch', 120)");
+      await client.query("select public.set_budget_cap('x', 3)");
+      await client.query("select public.set_monitoring(false)");
+      expect((await client.query("select value from public.app_state where key = 'monitoring_enabled'")).rows).toEqual([{ value: false }]);
+      expect((await client.query("select email, role from public.get_viewers()")).rows)
+        .toEqual([{ email: "co@test.invalid", role: "co_owner" }, { email: "viewer@test.invalid", role: "member" }]);
+      expect((await client.query("select public.viewer_details($1) as d", [VIEWER])).rows[0].d).not.toBeNull();
+      // Co-owners can't write the owner's rows directly: only through the checked functions above.
+      expect((await client.query("update public.budget_limits set monthly_cap_usd = 0")).rowCount).toBe(0);
+      expect((await client.query("update public.app_state set value = 'true' where key = 'monitoring_enabled'")).rowCount).toBe(0);
+
+      await asService();
+      expect((await client.query("select owner_id, value from public.app_state where key = 'monitoring_enabled'")).rows).toEqual([{ owner_id: OWNER, value: false }]);
+      expect((await client.query("select monthly_cap_usd from public.budget_limits where scope = 'x'")).rows[0].monthly_cap_usd).toBe("3.00");
+      await asUser(VIEWER);
+      expect((await client.query("select * from public.get_viewers()")).rowCount).toBe(0);
+      await expectFail("select public.set_monitoring(true)", [], /only the owner/);
+    });
+
+    it("clean slate: nobody sees the owner's saves, tracked accounts, Performance accounts or alerts about saves", async () => {
+      await asService();
+      const item = (await client.query<{ id: string }>(
+        "insert into public.content_items (platform_id, content_type, external_id, url, last_seen_at) values ('youtube', 'video', 'TEST-v1', 'https://example.test/v1', now()) returning id")).rows[0]!.id;
+      const acct = (await client.query<{ id: string }>(
+        "insert into public.connected_accounts (owner_id, platform_id, external_id, handle) values ($1, 'youtube', 'TEST-UC1', '@ownerchannel') returning id", [OWNER])).rows[0]!.id;
+      await client.query("insert into public.own_account_observations (owner_id, account_id, followers, observed_at) values ($1, $2, 1234, now())", [OWNER, acct]);
+      await client.query("insert into public.own_content_observations (owner_id, account_id, item_id, views, observed_at) values ($1, $2, $3, 99, now())", [OWNER, acct, item]);
+      await client.query("insert into public.performance_links (owner_id, youtube_handle) values ($1, '@ownerchannel')", [OWNER]);
+      await client.query("insert into public.tracked_accounts (owner_id, platform_id, input) values ($1, 'twitch', 'ownerpick')", [OWNER]);
+      await client.query("insert into public.saved_items (owner_id, entity_type, entity_id) values ($1, 'item', $2)", [OWNER, item]);
+      await client.query("insert into public.watchlist_terms (owner_id, term) values ($1, 'owner secret term')", [OWNER]);
+      // A saved-item alert for the owner must not be copied; a trend alert is.
+      for (const kind of ["saved_topic", "new_emerging"]) {
+        await client.query("insert into public.alerts (owner_id, rule_kind, entity_type, entity_id, importance, title, body, dedupe_key) values ($1, $2, 'item', $3, 2, 't', 'b', $2 || ':x')", [OWNER, kind, item]);
+      }
+      for (const who of [VIEWER, CO]) {
+        await asUser(who);
+        for (const t of ["saved_items", "tracked_accounts", "v_tracked_accounts", "connected_accounts", "v_own_accounts", "v_own_account_history", "v_own_content", "own_account_observations", "performance_links", "watchlist_terms"]) {
+          expect((await client.query(`select * from public.${t}`)).rowCount, `${t} as ${who}`).toBe(0);
+        }
+        expect((await client.query("select rule_kind from public.alerts")).rows).toEqual([{ rule_kind: "new_emerging" }]);
+        expect((await client.query("select (public.my_lifetime()->>'trackedAccounts')::int as n")).rows[0].n).toBe(0);
+        expect((await client.query("select count(*)::int as n from public.content_items")).rows[0].n).toBe(1); // shared trend data
+        await client.query("reset role");
+      }
+      await asUser(OWNER);
+      expect((await client.query("select handle, followers::int from public.v_own_accounts")).rows).toEqual([{ handle: "@ownerchannel", followers: 1234 }]);
+    });
+
+    it("each person links their own YouTube channel; changing it drops the old channel's numbers", async () => {
+      await asUser(VIEWER);
+      expect((await client.query("select public.set_youtube_link('my.channel') as h")).rows[0].h).toBe("@my.channel");
+      await expectFail("select public.set_youtube_link('not a handle!')", [], /doesn't look like/);
+      await asService();
+      const acct = (await client.query<{ id: string }>(
+        "insert into public.connected_accounts (owner_id, platform_id, external_id, handle) values ($1, 'youtube', 'TEST-UC2', '@my.channel') returning id", [VIEWER])).rows[0]!.id;
+      await client.query("insert into public.own_account_observations (owner_id, account_id, followers, observed_at) values ($1, $2, 10, now())", [VIEWER, acct]);
+      await asUser(VIEWER);
+      expect((await client.query("select followers::int from public.v_own_accounts")).rows).toEqual([{ followers: 10 }]);
+      await expectFail("insert into public.own_account_observations (account_id, followers) values ($1, 1)", [acct], /permission denied/);
+      await client.query("select public.set_youtube_link('@my.channel')"); // same handle: kept
+      expect((await client.query("select count(*)::int as n from public.v_own_accounts")).rows[0].n).toBe(1);
+      await client.query("select public.set_youtube_link('@other_channel')");
+      expect((await client.query("select count(*)::int as n from public.v_own_accounts")).rows[0].n).toBe(0);
+      expect((await client.query("select youtube_handle from public.performance_links")).rows).toEqual([{ youtube_handle: "@other_channel" }]);
+      await asUser(OWNER);
+      expect((await client.query("select * from public.performance_links")).rowCount).toBe(0);
+    });
+
+    it("members track up to 10 accounts, co-owners 25; at most 150 different YouTube channels overall", async () => {
+      await asUser(VIEWER);
+      await client.query("insert into public.tracked_accounts (platform_id, input) select 'twitch', 'test_login_' || g from generate_series(1, 10) g");
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'test_login_11')", [], /up to 10 accounts/);
+      await asUser(CO);
+      await client.query("insert into public.tracked_accounts (platform_id, input) select 'twitch', 'test_login_' || g from generate_series(1, 25) g");
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'test_login_26')", [], /up to 25 accounts/);
+      await asService();
+      const many = Array.from({ length: 6 }, (_, i) => `00000000-0000-4000-8000-0000000002${String(i).padStart(2, "0")}`);
+      for (const [i, id] of many.entries()) {
+        await client.query("insert into auth.users (id, email) values ($1, $2)", [id, `m${i}@test.invalid`]);
+        await client.query("select public.svc_set_viewer($1, null, 'co_owner')", [id]);
+        await client.query("insert into public.tracked_accounts (owner_id, platform_id, input) select $1, 'youtube', '@test_yt_' || ($2 * 25 + g) from generate_series(1, 25) g", [id, i]);
+      }
+      await asUser(OWNER);
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@brand_new')", [], /shared limit of 150/);
+      await client.query("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@test_yt_1')"); // already tracked by someone: fine
+    });
+
+    it("alerts about saved things are made from each person's own saves", async () => {
+      await asService();
+      const item = (await client.query<{ id: string }>(
+        "insert into public.content_items (platform_id, content_type, external_id, url, title, last_seen_at) values ('youtube', 'video', 'TEST-v1', 'https://example.test/v1', 'TEST title', now()) returning id")).rows[0]!.id;
+      await client.query("insert into public.item_scores (owner_id, item_id, computed_at, score, stage, confidence, components) values ($1, $2, now() - interval '1 hour', 40, 'established', 'moderate', '{}'), ($1, $2, now(), 60, 'established', 'moderate', '{}')", [OWNER, item]);
+      await client.query("insert into public.saved_items (owner_id, entity_type, entity_id) values ($1, 'item', $2)", [VIEWER, item]);
+      await client.query("select app.generate_alerts()");
+      expect((await client.query("select owner_id from public.alerts where rule_kind = 'saved_topic'")).rows).toEqual([{ owner_id: VIEWER }]);
     });
   });
 });

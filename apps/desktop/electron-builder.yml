@@ -8,6 +8,7 @@ files:
   - package.json
 asar: true
 win:
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64]
@@ -16,8 +17,15 @@ nsis:
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
-  createDesktopShortcut: true
+  # "always": the desktop shortcut is put back on every install and update, even if it was deleted.
+  # build/installer.nsh rewrites it after each install so it always points at the current exe and icon.
+  createDesktopShortcut: always
   createStartMenuShortcut: true
+  # Keep this name stable: the shortcut file is "Social Intel.lnk", and renaming it would orphan the old one.
   shortcutName: Social Intel
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  installerHeaderIcon: build/icon.ico
+  include: build/installer.nsh
   uninstallDisplayName: Social Intel
   artifactName: SocialIntel-Setup-${version}.${ext}

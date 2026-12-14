@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import type { AuthStatus, BudgetCap, JobSchedule, LocalSettings, ScheduledJob, ViewerInfo } from "@sid/validation";
-import { Switch } from "./PersonalViews";
+import type { AuthStatus, BudgetCap, JobSchedule, LocalSettings, ScheduledJob } from "@sid/validation";
+import { Switch } from "../components/ui";
 import { Card } from "../components/ui";
 import { Icon } from "../components/Icons";
 import type { Theme } from "../lib/theme";
-import { useIsOwner } from "../lib/role";
+import { ROLE_LABEL, useIsAdmin, useRole } from "../lib/role";
+import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
+import { ViewersCard } from "./ViewersCard";
+import { LifetimeTeaser } from "./LifetimeView";
 
-export function SettingsView({ email, theme, onTheme, onSignedOut, version }: {
-  email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null;
+export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
+  email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
 }) {
-  const owner = useIsOwner();
+  const owner = useIsAdmin();
+  const role = useRole();
   return (
     <div className="bento">
+      <LifetimeTeaser go={go} />
       <Card span={7} i={0} title="Appearance" icon="sun">
         <div className="setting">
           <div><div>Theme</div><div className="faint small">Dark is the default. Your choice is remembered on this PC.</div></div>
@@ -23,18 +28,21 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version }: {
       </Card>
       <Card span={5} i={1} title="Account" icon="creators">
         <div className="setting">
-          <div><div>Signed in as</div><div className="faint small">{email ?? "Not available"}{owner ? " · Owner" : " · View only"}</div></div>
+          <div><div>Signed in as</div><div className="faint small">{email ?? "Not available"}{` · ${ROLE_LABEL[role]}`}</div></div>
           <button className="btn" onClick={() => void window.desktop.auth.signOut().then(onSignedOut)}><Icon name="logout" size={14} />Sign out</button>
         </div>
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
+      <DisplayCard />
+      <DigestCard />
+      <UsageCard />
       <BackgroundCard owner={owner} />
       {owner && <ScheduleCard />}
       {owner && <BudgetCard />}
-      {owner && <SharingCard />}
+      {owner && <ViewersCard />}
       {!owner && (
-        <Card span={5} i={3} title="Shared view" icon="eye" sub="This login can look at everything but change only its own things.">
-          <p className="faint small" style={{ margin: 0 }}>You can change your appearance, background and pop-up settings, your saved items and your alert switches. Collection schedules, budgets, the pause switch and connected accounts are managed by the owner.</p>
+        <Card span={5} i={3} title="Your own space" icon="eye" sub="Everything you save, track or link is yours alone.">
+          <p className="faint small" style={{ margin: 0 }}>Your saved items, tracked accounts, Performance accounts, alerts and settings belong to your login only: nobody else using the app can see them, and you start with a clean slate. The trend data (Trending, Emerging, Topics and so on) is shared by everyone. App-wide settings like collection schedules and budgets are managed by the owner.</p>
         </Card>
       )}
     </div>
@@ -142,57 +150,4 @@ function BudgetCard() {
       })}
     </Card>
   );
-}
-
-/** Owner only: one read-only login to share the app with someone. */
-function SharingCard() {
-  const [viewer, setViewer] = useState<ViewerInfo | null | undefined>(undefined);
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [confirmRemove, setConfirmRemove] = useState(false);
-  useEffect(() => { void window.desktop.viewer.get().then(setViewer).catch((e: Error) => { setViewer(null); setError(clean(e)); }); }, []);
-  const run = (p: Promise<ViewerInfo | null>) => {
-    setBusy(true); setError(null);
-    void p.then((v) => { setViewer(v); setPassword(""); setEmail(""); setConfirmRemove(false); })
-      .catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
-  };
-  const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) && password.length >= 10 && password.length <= 72;
-  return (
-    <Card span={7} i={5} title="Share with one person" icon="creators" sub="Give one person a view-only login. They see all trends and data, and can change only their own saved items, alerts and appearance.">
-      {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
-      {viewer === undefined && <div className="faint small">Loading…</div>}
-      {viewer && (
-        <div className="setting" style={{ borderBottom: 0 }}>
-          <div><div>{viewer.email}</div><div className="faint small">View only · added {new Date(viewer.addedAt).toLocaleDateString()}</div></div>
-          {confirmRemove
-            ? <span style={{ display: "flex", gap: 6 }}><button className="btn" disabled={busy} onClick={() => run(window.desktop.viewer.remove())}>Yes, remove</button><button className="btn" disabled={busy} onClick={() => setConfirmRemove(false)}>Cancel</button></span>
-            : <button className="btn" disabled={busy} onClick={() => setConfirmRemove(true)}>Remove access</button>}
-        </div>
-      )}
-      {viewer === null && (
-        <>
-          <div className="setting">
-            <div><div>Their email</div><div className="faint small">They sign in to the app with this.</div></div>
-            <input style={{ width: 220 }} type="email" aria-label="Viewer email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="off" />
-          </div>
-          <div className="setting">
-            <div><div>A password for them</div><div className="faint small">10 or more characters. Tell it to them in person or by text.</div></div>
-            <input style={{ width: 220 }} type="password" aria-label="Viewer password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
-          </div>
-          <div className="setting" style={{ borderBottom: 0 }}>
-            <div className="faint small">Only one person can have access at a time. You can remove it whenever you like.</div>
-            <button className="btn primary" disabled={!valid || busy} onClick={() => run(window.desktop.viewer.create(email.trim(), password))}>{busy ? "Creating…" : "Create login"}</button>
-          </div>
-        </>
-      )}
-    </Card>
-  );
-}
-
-/** Electron wraps IPC errors; show only the readable part. */
-function clean(e: Error): string {
-  const m = e.message.replace(/^Error invoking remote method '[^']+': /, "").replace(/^Error: /, "").replace(/^Request failed: [a-z:-]+/, "").trim();
-  return m || "Something went wrong. Try again.";
 }

@@ -51,3 +51,11 @@ export function Legend({ items }: { items: { label: string; color: string }[] })
 export function Empty({ children, height }: { children: ReactNode; height?: number }) {
   return <div className="empty" style={height ? { minHeight: height } : undefined}>{children}</div>;
 }
+
+export function Switch({ on, onChange, label, disabled = false }: { on: boolean; onChange(v: boolean): void; label: string; disabled?: boolean }) {
+  return (
+    <button className={`switch${on ? " on" : ""}`} role="switch" aria-checked={on} aria-label={label} disabled={disabled} onClick={() => onChange(!on)}>
+      <span />
+    </button>
+  );
+}

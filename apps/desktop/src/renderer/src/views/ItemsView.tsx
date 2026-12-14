@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { ExportButton, ITEM_COLUMNS } from "../components/Export";
+import { useState, type ReactNode } from "react";
 import type { Row } from "@sid/validation";
 import { useData } from "../lib/useData";
 import { NA, fmtNum, fmtPct, fmtRate, num, PLATFORM_LABEL, TYPE_LABEL, timeAgo } from "../lib/format";
@@ -29,7 +30,7 @@ function useFilters() {
   return { platform, setPlatform, type, setType, genre, setGenre, search, setSearch };
 }
 
-function Filters({ f, showType = true }: { f: ReturnType<typeof useFilters>; showType?: boolean }) {
+function Filters({ f, showType = true, right }: { f: ReturnType<typeof useFilters>; showType?: boolean; right?: ReactNode }) {
   const genres = useData<{ view: "genres"; rows: Row[] }>({ view: "genres" });
   return (
     <div className="filters">
@@ -40,6 +41,7 @@ function Filters({ f, showType = true }: { f: ReturnType<typeof useFilters>; sho
         {(genres.data?.rows ?? []).map((g) => <option key={String(g["slug"])} value={String(g["slug"])}>{String(g["name"])}</option>)}
       </select>
       <input className="search" placeholder="Search titles" value={f.search} onChange={(e) => f.setSearch(e.target.value)} />
+      {right}
     </div>
   );
 }
@@ -130,7 +132,7 @@ export function TrendingNowView() {
   const leaders = [...rows].filter((r) => (num(r["velocity"]) ?? 0) > 0).sort((a, b) => (num(b["velocity"]) ?? 0) - (num(a["velocity"]) ?? 0)).slice(0, 8);
   return (
     <div>
-      <Filters f={f} />
+      <Filters f={f} right={<ExportButton name="trending-now" rows={rows} columns={ITEM_COLUMNS} />} />
       <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
       {rows.length > 0 && (
         <div className="bento" style={{ marginBottom: 14 }}>
@@ -175,7 +177,7 @@ export function EmergingView() {
     });
   return (
     <div>
-      <Filters f={f} />
+      <Filters f={f} right={<ExportButton name="emerging-trends" rows={rising} columns={ITEM_COLUMNS} />} />
       <Status loading={all.loading} error={all.error} empty={!all.loading && rows.length === 0} onRetry={all.reload} />
       {rows.length > 0 && (
         <Card i={0} title="Breakout map" icon="emerging" sub="Every item by audience size (left to right) and trend score (bottom to top). Coloured, larger bubbles are emerging or early-stage; size shows growth speed. Click a bubble to open it."
@@ -196,7 +198,7 @@ export function VideosView() {
   const rows = q.data?.rows ?? [];
   return (
     <div>
-      <Filters f={f} />
+      <Filters f={f} right={<ExportButton name="trending-videos" rows={rows} columns={ITEM_COLUMNS} />} />
       <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
       <div className="vgrid">
         {rows.map((r, i) => {
@@ -235,7 +237,7 @@ export function SearchView() {
     <div>
       <Card i={0} style={{ marginBottom: 14 }}>
         <input autoFocus placeholder="Search every collected title…" value={search} onChange={(e) => setSearch(e.target.value)} style={{ width: "100%", height: 46, fontSize: 15, borderRadius: 12 }} />
-        <div className="faint tiny" style={{ marginTop: 8 }}>Searches titles across all platforms. Tip: press Ctrl+K from anywhere.</div>
+        <div className="faint tiny" style={{ marginTop: 8, display: "flex", justifyContent: "space-between", alignItems: "center" }}>Searches titles across all platforms. Tip: press Ctrl+K from anywhere.<ExportButton name={`search-${search.trim()}`} rows={rows} columns={ITEM_COLUMNS} /></div>
       </Card>
       {search.trim() && <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />}
       <ItemList rows={rows} />

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -66,8 +66,9 @@ export async function currentRole(): Promise<UserRole | null> {
   if (roleCache?.userId === userId) return roleCache.role;
   const { data: r, error } = await db().rpc("my_role");
   if (error) return /could not find the function|does not exist/i.test(error.message) ? "owner" : "none";
-  const role: UserRole = r === "owner" || r === "viewer" ? r : "none";
-  roleCache = { userId, role };
+  const role: UserRole = r === "owner" || r === "co_owner" || r === "viewer" || r === "pending" ? r : "none";
+  // A waiting login is checked again each time, so approval shows up without signing out.
+  if (role !== "pending") roleCache = { userId, role };
   return role;
 }
 
@@ -130,15 +131,21 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
     }
     case "own": {
       const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-      const [accounts, history, content] = await Promise.all([
+      const [accounts, history, content, link] = await Promise.all([
         d.from("v_own_accounts").select("*"),
         d.from("v_own_account_history").select("*").gte("observed_at", since).order("observed_at"),
         d.from("v_own_content").select("*").order("views", { ascending: false, nullsFirst: false }).limit(100),
+        d.from("performance_links").select("youtube_handle, youtube_error").maybeSingle(),
       ]);
       fail("own accounts", accounts.error);
       fail("own history", history.error);
       fail("own content", content.error);
-      return { view: "own", accounts: accounts.data ?? [], history: history.data ?? [], content: content.data ?? [] };
+      // performance_links arrives with migration 000026: before that, no link info.
+      const l = (link.error ? null : link.data) as Row | null;
+      return {
+        view: "own", accounts: accounts.data ?? [], history: history.data ?? [], content: content.data ?? [],
+        link: { youtubeHandle: strOrNull(l?.["youtube_handle"]), youtubeError: strOrNull(l?.["youtube_error"]) },
+      };
     }
     case "item_history": {
       const since = new Date(Date.now() - 14 * 86400_000).toISOString();
@@ -221,7 +228,7 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
   }
 }
 
-/** Asks the backend for a one-time TikTok sign-in link (owner token required) and opens it in the browser. */
+/** Asks the backend for a one-time TikTok sign-in link (signed-in, approved person) and opens it in the browser. */
 export async function connectTikTok(): Promise<{ opened: boolean }> {
   const { data } = await db().auth.getSession();
   if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
@@ -302,8 +309,12 @@ export async function monitoring(): Promise<{ enabled: boolean }> {
 }
 
 export async function setMonitoring(enabled: boolean): Promise<{ enabled: boolean }> {
-  const { error } = await db().from("app_state").upsert({ key: "monitoring_enabled", value: enabled, updated_at: new Date().toISOString() }, { onConflict: "owner_id,key" });
-  if (error) throw new Error(`monitoring: ${error.message}`);
+  // set_monitoring (000026) lets co-owners flip the owner's switch; older backends only have the direct write.
+  const { error } = await db().rpc("set_monitoring", { p_enabled: enabled });
+  if (error && /could not find the function|does not exist/i.test(error.message)) {
+    const { error: e2 } = await db().from("app_state").upsert({ key: "monitoring_enabled", value: enabled, updated_at: new Date().toISOString() }, { onConflict: "owner_id,key" });
+    if (e2) throw new Error(`monitoring: ${e2.message}`);
+  } else if (error) throw new Error(`monitoring: ${error.message}`);
   return monitoring();
 }
 
@@ -341,27 +352,164 @@ function friendlyRpcError(what: string, message: string): string {
   return `${what}: ${message}`;
 }
 
-/** Owner only: the single read-only viewer login, if any. */
-export async function viewer(): Promise<ViewerInfo | null> {
-  const { data, error } = await db().rpc("get_viewer");
-  if (error) throw new Error(friendlyRpcError("viewer", error.message));
-  const r = ((data ?? []) as Row[])[0];
-  return r ? { email: String(r["email"]), addedAt: String(r["added_at"]) } : null;
+const numOr0 = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+const numOrNull = (v: unknown) => (v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v));
+const strOrNull = (v: unknown) => (typeof v === "string" && v ? v : null);
+
+function usageDays(v: unknown): UsageDay[] {
+  if (!Array.isArray(v)) return [];
+  return v.map((d: Row) => ({ date: String(d["date"]), openMinutes: numOr0(d["openMinutes"]), activeMinutes: numOr0(d["activeMinutes"]), launches: numOr0(d["launches"]) }));
 }
 
-/** Creates or removes the viewer through the owner-only manage-viewer Edge Function (needs the service role). */
-export async function manageViewer(body: { action: "create"; email: string; password: string } | { action: "remove" }): Promise<ViewerInfo | null> {
-  const { data } = await db().auth.getSession();
-  if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
-  const res = await fetch(`${URL_}/functions/v1/manage-viewer`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY, "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+/** Owner only: every view-only login with its usage summary (migration 000025). */
+export async function viewers(): Promise<ViewerSummary[]> {
+  const { data, error } = await db().rpc("get_viewers");
+  if (error) throw new Error(friendlyRpcError("viewers", error.message));
+  return ((data ?? []) as Row[]).map((r) => ({
+    userId: String(r["user_id"]),
+    email: String(r["email"]),
+    name: strOrNull(r["name"]),
+    role: r["role"] === "co_owner" ? "co_owner" : "member",
+    addedAt: String(r["added_at"]),
+    lastSignInAt: strOrNull(r["last_sign_in_at"]),
+    lastUsedAt: strOrNull(r["last_used_at"]),
+    activeMinutes: numOr0(r["active_minutes"]),
+    activeMinutes7d: numOr0(r["active_minutes_7d"]),
+    daysUsed: numOr0(r["days_used"]),
+    launches: numOr0(r["launches"]),
+    saved: numOr0(r["saved"]),
+  }));
+}
+
+/** Owner only: one viewer's daily minutes, time per page and saved items. */
+export async function viewerDetails(userId: string): Promise<ViewerDetails | null> {
+  const { data, error } = await db().rpc("viewer_details", { p_user_id: userId });
+  if (error) throw new Error(friendlyRpcError("viewer details", error.message));
+  if (!data || typeof data !== "object") return null;
+  const d = data as Row;
+  return {
+    days: usageDays(d["days"]),
+    pages: Array.isArray(d["pages"]) ? (d["pages"] as Row[]).map((p) => ({ page: String(p["page"]), seconds: numOr0(p["seconds"]) })) : [],
+    saved: Array.isArray(d["saved"]) ? (d["saved"] as Row[]).map((x) => ({
+      entityType: String(x["entityType"]), createdAt: String(x["createdAt"]), label: strOrNull(x["label"]), platform: strOrNull(x["platform"]), url: strOrNull(x["url"]),
+    })) : [],
+    alertsTotal: numOr0(d["alertsTotal"]),
+    alertsUnread: numOr0(d["alertsUnread"]),
+    firstUsed: strOrNull(d["firstUsed"]),
+  };
+}
+
+/**
+ * People management through the manage-viewer Edge Function (needs the service role). The function decides who may
+ * do what: the owner everything, co-owners only members and requests.
+ */
+export async function manageViewer(body:
+  | { action: "create"; email: string; password: string; name?: string | undefined; role?: PersonRole | undefined }
+  | { action: "remove" | "deny"; userId: string }
+  | { action: "set-password"; userId: string; password: string }
+  | { action: "set-role"; userId: string; role: PersonRole }
+  | { action: "approve"; userId: string; role?: PersonRole | undefined }): Promise<void> {
+  const res = await invokeFunction("manage-viewer", body, 30_000);
   if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
   const out = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
-  return viewer();
+}
+
+/** Owner and co-owners: people waiting for approval (migration 000026). */
+export async function accessRequests(): Promise<AccessRequest[]> {
+  const { data, error } = await db().rpc("get_access_requests");
+  if (error) {
+    if (/could not find the function|does not exist/i.test(error.message)) return [];
+    throw new Error(`requests: ${error.message}`);
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    userId: String(r["user_id"]), email: String(r["email"]), name: strOrNull(r["name"]), note: strOrNull(r["note"]), createdAt: String(r["created_at"]),
+  }));
+}
+
+/**
+ * "Request access" from the sign-in screen: no session, only the app's public key. The password goes straight to the
+ * request-access Edge Function (and from there to Supabase Auth); it is never logged or stored by the app.
+ */
+export async function requestAccess(req: { email: string; password: string; name: string; note?: string | undefined }): Promise<{ requested: boolean }> {
+  if (!URL_ || !KEY) throw new Error("This copy of the app isn't set up. Download it again from the official download page.");
+  let res: Response;
+  try {
+    res = await fetch(`${URL_}/functions/v1/request-access`, {
+      method: "POST",
+      headers: { apikey: KEY, "content-type": "application/json" },
+      body: JSON.stringify({ email: req.email, password: req.password, name: req.name, note: req.note ?? null }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (err) {
+    throw new Error("Couldn't reach the server. Check your internet connection and try again.", { cause: err });
+  }
+  const out = (await res.json().catch(() => ({}))) as { error?: string; requested?: boolean };
+  if (res.status === 404) throw new Error("Requests aren't open yet. Ask the owner for a login instead.");
+  if (!res.ok) throw new Error(out.error ?? `Couldn't send the request (HTTP ${res.status}).`);
+  return { requested: true };
+}
+
+/** Links (or with null, unlinks) the signed-in person's YouTube channel, then looks it up straight away. */
+export async function linkYoutube(handle: string | null): Promise<{ handle: string | null }> {
+  const { data, error } = await db().rpc("set_youtube_link", { p_handle: handle });
+  if (error) {
+    if (/could not find the function|does not exist/i.test(error.message)) throw new Error("Needs the latest backend update (run the deploy step).");
+    if (/doesn't look like/i.test(error.message)) throw new Error("That doesn't look like a YouTube handle. Copy it from your channel page, like @yourname.");
+    throw new Error(`Couldn't link the channel: ${error.message}`);
+  }
+  if (handle) await refreshOwn().catch(() => undefined);
+  return { handle: typeof data === "string" ? data : null };
+}
+
+/** Re-checks the signed-in person's own Performance accounts now (at most every 5 minutes; the server enforces it). */
+export async function refreshOwn(): Promise<{ status: string }> {
+  const res = await invokeFunction("collect-own", {}, 120_000);
+  if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
+  const out = (await res.json().catch(() => ({}))) as { status?: string; reason?: string };
+  if (!res.ok) throw new Error(`Refresh failed (HTTP ${res.status})`);
+  return { status: out.reason ?? String(out.status ?? "done") };
+}
+
+/** Removes one of the signed-in person's own Performance accounts (and its numbers). */
+export async function disconnectOwn(accountId: string): Promise<{ removed: boolean }> {
+  const { error, count } = await db().from("connected_accounts").delete({ count: "exact" }).eq("id", accountId);
+  if (error) throw new Error(`Couldn't remove the account: ${error.message}`);
+  return { removed: (count ?? 0) > 0 };
+}
+
+/**
+ * Sends this login's local usage counters to the cloud (report_usage merges with greatest(), so repeats are harmless).
+ * Returns false when signed out, offline or before the backend update: usage keeps counting locally either way.
+ */
+export async function reportUsage(days: UsageDay[], pages: Record<string, number>): Promise<boolean> {
+  if (!URL_ || !KEY) return false;
+  const { data } = await db().auth.getSession();
+  if (!data.session) return false;
+  const { error } = await db().rpc("report_usage", { p_days: days, p_pages: pages });
+  return !error;
+}
+
+/** The signed-in login's lifetime numbers from the cloud, or null if they aren't available (yet). */
+export async function myLifetime(): Promise<CloudLifetime | null> {
+  const { data, error } = await db().rpc("my_lifetime");
+  if (error || !data || typeof data !== "object") return null;
+  const d = data as Row;
+  const pages = d["pages"] && typeof d["pages"] === "object" ? Object.fromEntries(Object.entries(d["pages"] as Row).map(([k, v]) => [k, numOr0(v)])) : {};
+  return {
+    days: usageDays(d["days"]),
+    pages,
+    saved: numOrNull(d["saved"]),
+    alerts: numOrNull(d["alerts"]),
+    feedback: numOrNull(d["feedback"]),
+    memberSince: strOrNull(d["memberSince"]),
+    itemsCollected: numOrNull(d["itemsCollected"]),
+    creatorsSeen: numOrNull(d["creatorsSeen"]),
+    trackedAccounts: numOrNull(d["trackedAccounts"]),
+    linkedAccounts: numOrNull(d["linkedAccounts"]),
+    watchlist: numOrNull(d["watchlist"]),
+    savedFilters: numOrNull(d["savedFilters"]),
+  };
 }
 
 /** Calls an owner-only Edge Function with the signed-in session. */
@@ -386,7 +534,9 @@ export async function addTracked(platform: TrackablePlatform, input: string): Pr
   const { data, error } = await db().from("tracked_accounts").insert({ platform_id: platform, input: accountKey(ref) }).select("id").single();
   if (error) {
     if (/duplicate key|unique/i.test(error.message)) throw new Error("You're already tracking that account.");
-    if (/up to 25 accounts/i.test(error.message)) throw new Error("You can track up to 25 accounts. Remove one first.");
+    const cap = /up to (\d+) accounts/i.exec(error.message);
+    if (cap) throw new Error(`You can track up to ${cap[1]} accounts. Remove one first.`);
+    if (/shared limit/i.test(error.message)) throw new Error("The app has reached its shared limit of tracked YouTube channels. Try a channel someone already tracks, or try again later.");
     if (/does not exist|could not find/i.test(error.message)) throw new Error("Needs the latest backend update (run the deploy step).");
     throw new Error(`Couldn't add the account: ${error.message}`);
   }
@@ -423,4 +573,36 @@ export async function isSignedIn(): Promise<boolean> {
   if (!URL_ || !KEY) return false;
   const { data } = await db().auth.getSession();
   return Boolean(data.session);
+}
+/** Tracked accounts that are live right now (v_tracked_accounts.live_now). Empty before migration 000022. */
+export async function trackedLiveNow(): Promise<{ id: string; name: string; platform: string; url: string | null }[]> {
+  const { data, error } = await db().from("v_tracked_accounts").select("id, platform_id, display_name, handle, profile_url, live_now").eq("live_now", true);
+  if (error) {
+    if (/does not exist|could not find/i.test(error.message)) return [];
+    throw new Error(`tracked live: ${error.message}`);
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: String(r["id"]),
+    name: String(r["display_name"] ?? r["handle"] ?? "A tracked account"),
+    platform: String(r["platform_id"]),
+    url: typeof r["profile_url"] === "string" ? r["profile_url"] : null,
+  }));
+}
+
+/**
+ * Sends in-app feedback through the send-feedback Edge Function, which saves it and emails the owner with the
+ * fixed subject tag "[SocialIntel Feedback]". Errors are written for people.
+ */
+export async function sendFeedback(kind: FeedbackKind, message: string, name: string | undefined, appVersion: string): Promise<FeedbackResult> {
+  let res: Response;
+  try {
+    res = await invokeFunction("send-feedback", { kind, message, name: name ?? null, appVersion }, 30_000);
+  } catch (err) {
+    if (err instanceof Error && err.message === "Not signed in") throw new Error("Sign in again to send feedback.", { cause: err });
+    throw new Error("Couldn't reach the server. Check your internet connection and try again.", { cause: err });
+  }
+  if (res.status === 404) throw new Error("Feedback needs the latest backend update (run the deploy step).");
+  const out = (await res.json().catch(() => ({}))) as Partial<FeedbackResult> & { error?: string };
+  if (!res.ok || typeof out.id !== "number") throw new Error(out.error ?? `Couldn't send feedback (HTTP ${res.status}).`);
+  return { id: out.id, status: out.status === "emailed" ? "emailed" : "saved", subject: String(out.subject ?? "") };
 }
