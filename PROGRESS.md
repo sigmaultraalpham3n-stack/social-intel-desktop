@@ -2,6 +2,13 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Public release 0.2.0 (2026-12-14, branch claude/project-thread-u9wtpd on top of 0.1.8)
+- Migration 000026: app.viewer.role (member | co_owner), max 100 people; app.is_co_owner / app.is_admin; app.access_requests (pending logins read nothing, 200 waiting cap); my_role() returns owner | co_owner | viewer | pending. Clean slate: tracked_accounts, connected_accounts, own_* and new performance_links are personal (each person sees only their own); saved-item / saved-topic alerts generated per person. Limits: 25 tracked accounts for owner and co-owners, 10 for members, 150 distinct YouTube channels overall. Co-owners get all owner settings (schedules, budget caps, pause, feedback, usage panels) through admin-checked RPCs.
+- Edge Functions: manage-viewer (create with role, approve, deny, set-role owner-only, remove, set-password; rules in backend/edge/src/people.ts), new public request-access (rate limited, never reveals whether an email exists), collect-own per person, tiktok-oauth per person, collect-tracked per person.
+- App 0.2.0: Login with Request access; waiting screen; People panel (requests, roles, filter); Performance "Your accounts" (link YouTube by handle, TikTok connect, Check now); 44 achievements in groups and tiers; in-app Guide (docs/GETTING_STARTED.md is the single source); online updater from the public repo sigmaultraalpham3n-stack/social-intel-download (GitHub Releases + latest.json with SHA-512). The build no longer embeds the PC's release folder path.
+- .github/workflows/release.yml: Actions > Release > Run workflow builds the installer on windows-latest and publishes it to the download repo (needs secrets RELEASES_TOKEN and SUPABASE_PUBLISHABLE_KEY).
+- Screenshots: /mnt/project-files/pc-app/screens/0.2.0/; mock-patch-0.2.0.js + shoot-0.2.0.cjs in showcase/scripts.
+
 ## Shared logins and Lifetime 0.1.8 (2026-12-14, branch claude/project-thread-40z2il on top of 0.1.7)
 - Migration 000025: app.viewer loses the singleton (max 10 in svc_set_viewer, optional name); svc_is_viewer; usage_days / usage_pages (RLS: own rows or owner; writes only via report_usage, greatest() merge, 400-day window); get_viewers, viewer_details(uuid), my_lifetime() (all security definer, owner checks inside).
 - manage-viewer: create {email,password,name}, remove {userId} (legacy no-id remove still works with one viewer), set-password {userId,password}.
