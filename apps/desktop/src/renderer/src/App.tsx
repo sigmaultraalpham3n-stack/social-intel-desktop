@@ -200,7 +200,7 @@ export function App() {
     recap: <RecapView />,
     feedback: <FeedbackView />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
-    lifetime: <LifetimeView email={auth.email} />,
+    lifetime: <LifetimeView email={auth.email} go={select} />,
     guide: <GuideView go={select} />,
   };
 

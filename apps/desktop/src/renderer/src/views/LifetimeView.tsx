@@ -36,7 +36,7 @@ export function LifetimeTeaser({ go }: { go(id: string): void }) {
 }
 
 /** "Lifetime": a stats profile of everything counted since the first launch, plus your linked channels' all-time numbers. */
-export function LifetimeView({ email }: { email: string | null }) {
+export function LifetimeView({ email, go }: { email: string | null; go(id: string): void }) {
   const role = useRole();
   const [local, setLocal] = useState<UsageInfo | null>(null);
   const [cloud, setCloud] = useState<CloudLifetime | null | undefined>(undefined);
@@ -124,7 +124,7 @@ export function LifetimeView({ email }: { email: string | null }) {
         </div>
       </Card>
 
-      <Channels />
+      <Channels go={go} />
 
       <Achievements list={ach} unlocked={unlocked} />
       <Card span={4} i={11} title="Where your time goes" icon="platforms" sub="Minutes per page, all time.">
@@ -179,7 +179,7 @@ function Achievements({ list, unlocked }: { list: Achievement[]; unlocked: numbe
 }
 
 /** Your own linked channels with their all-time numbers (YouTube's are lifetime totals from the channel itself). */
-function Channels() {
+function Channels({ go }: { go(id: string): void }) {
   const q = useData<OwnData>({ view: "own" });
   const accounts = q.data?.accounts ?? [];
   const content = q.data?.content ?? [];
@@ -195,7 +195,10 @@ function Channels() {
   return (
     <div className="span-12 life-channels">
       <ChannelCard i={9} platform="youtube" title="YouTube" account={yt} top={top("youtube")} growth={growth(yt)} followersLabel="subscribers"
-        empty={q.loading ? "Loading…" : "Not connected. Your handle is set in the backend (collect-own)."} />
+        empty={q.loading ? "Loading…" : <>
+          <span>Not linked yet. Link your channel in Performance to add its all-time stats here.</span>
+          <button className="btn primary" style={{ marginTop: 10 }} onClick={() => go("performance")}>Link YouTube</button>
+        </>} />
       <ChannelCard i={10} platform="tiktok" title="TikTok" account={tt} top={top("tiktok")} growth={growth(tt)} followersLabel="followers"
         empty={<>
           <span>Not linked yet. Link it read-only to add your all-time TikTok stats here.</span>
