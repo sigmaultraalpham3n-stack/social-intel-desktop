@@ -1,3 +1,4 @@
+import { getPrefs, SPEED_SCALE } from "../../lib/prefs";
 import { useEffect, useId as useReactId, useRef, useState, type ReactNode, type RefObject } from "react";
 
 /** Measures an element's width so SVG charts render crisp text at any window size. */
@@ -35,11 +36,12 @@ export function CountUp({ value, format, duration = 1100 }: { value: number; for
   const [shown, setShown] = useState(0);
   const from = useRef(0);
   useEffect(() => {
+    const ms = Math.max(1, duration * SPEED_SCALE[getPrefs().speed]); // Instant: done on the first frame
     const start = performance.now();
     const a = from.current;
     let raf = 0;
     const step = (t: number) => {
-      const p = Math.min(1, (t - start) / duration);
+      const p = Math.min(1, (t - start) / ms);
       const eased = 1 - Math.pow(1 - p, 3);
       const v = a + (value - a) * eased;
       setShown(v);

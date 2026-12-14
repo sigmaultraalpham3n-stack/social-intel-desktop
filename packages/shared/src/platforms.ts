@@ -8,6 +8,7 @@ export const PLATFORM_IDS = [
   "pinterest",
   "tiktok",
   "reddit",
+  "kick",
 ] as const;
 export type PlatformId = (typeof PLATFORM_IDS)[number];
 

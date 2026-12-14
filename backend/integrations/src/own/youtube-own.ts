@@ -72,12 +72,21 @@ export function toOwnVideo(v: Video): OwnVideo | null {
 }
 
 export async function fetchOwnYoutube(handle: string, ctx: AdapterContext, maxVideos = 50): Promise<OwnChannelSnapshot> {
+  return fetchYoutubeChannel({ by: "handle", value: normalizeHandle(handle) }, ctx, maxVideos);
+}
+
+/**
+ * Public channel stats plus the latest uploads, by handle ("@name") or channel id ("UC…"). ~3 quota units.
+ * Used for your own channel (Performance) and for accounts you track.
+ */
+export async function fetchYoutubeChannel(ref: { by: "handle" | "id"; value: string }, ctx: AdapterContext, maxVideos = 50): Promise<OwnChannelSnapshot> {
   const key = await ctx.secret("YOUTUBE_API_KEY");
   if (!key) throw new AdapterError("YouTube API key is not configured", "auth", false);
-  const h = normalizeHandle(handle);
+  const h = ref.by === "handle" ? normalizeHandle(ref.value) : ref.value;
   const opts = { fetch: ctx.fetch };
+  const lookup = ref.by === "handle" ? `forHandle=${encodeURIComponent(h)}` : `id=${encodeURIComponent(h)}`;
   const ch = (await requestJson<{ items?: Channel[] }>(
-    `${API}/channels?part=snippet,statistics,contentDetails&forHandle=${encodeURIComponent(h)}&key=${encodeURIComponent(key)}`, {}, opts)).data.items?.[0];
+    `${API}/channels?part=snippet,statistics,contentDetails&${lookup}&key=${encodeURIComponent(key)}`, {}, opts)).data.items?.[0];
   if (!ch) throw new AdapterError(`No YouTube channel found for ${h}`, "not_available", false);
   const uploads = ch.contentDetails?.relatedPlaylists?.uploads;
   let videos: OwnVideo[] = [];
@@ -93,7 +102,7 @@ export async function fetchOwnYoutube(handle: string, ctx: AdapterContext, maxVi
   }
   return {
     channelId: ch.id,
-    handle: ch.snippet?.customUrl ?? h,
+    handle: ch.snippet?.customUrl ?? (ref.by === "handle" ? h : null),
     title: ch.snippet?.title ?? null,
     thumbnailUrl: thumb(ch.snippet?.thumbnails),
     subscribers: ch.statistics?.hiddenSubscriberCount ? null : metric(ch.statistics?.subscriberCount),

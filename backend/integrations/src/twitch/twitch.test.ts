@@ -92,3 +92,29 @@ describe("TwitchAdapter", () => {
     expect(new TwitchAdapter().estimateCost({ platform: "twitch", kind: "top_clips", params: { games: 10 } })).toEqual({ provider: "twitch", endpoint: "helix:games/top+clips", units: 11, usd: 0 });
   });
 });
+
+describe("TwitchAdapter US / English focus (TEST DATA)", () => {
+  const adapter = new TwitchAdapter();
+  const s = (id: string, language: string, title: string): TwStream => ({ id, user_id: `u${id}`, user_login: `test${id}`, user_name: `Test${id}`, language, title, viewer_count: 5 });
+
+  it("asks Twitch for English streams and drops non-English titles", async () => {
+    const f = vi.fn(async (url: string | URL) =>
+      String(url).includes("oauth2/token") ? jsonRes(200, { access_token: "test-token", expires_in: 3600 }) : jsonRes(200, { data: [], pagination: {} }));
+    await adapter.collect({ platform: "twitch", kind: "top_streams", params: { pages: 1, focus: "us-en" } }, ctx(f as unknown as typeof fetch));
+    expect(String(f.mock.calls[1]![0])).toContain("language=en");
+
+    const job = { platform: "twitch" as const, kind: "top_streams", params: { focus: "us-en" } };
+    const batch = adapter.normalize({ kind: "top_streams", streams: [
+      s("1", "en", "Ranked grind with viewers"), s("2", "es", "Jugando con todos"), s("3", "en", "Jugando con todos los amigos de la casa"),
+    ] }, job, "2026-01-02T00:00:00Z");
+    expect(batch.items.map((i) => i.externalId)).toEqual(["1"]);
+    expect(batch.filteredOut).toBe(2);
+  });
+
+  it("keeps only English clips", () => {
+    const job = { platform: "twitch" as const, kind: "top_clips", params: { focus: "us-en" } };
+    const clip = (id: string, language: string) => ({ id, url: `https://clips.example.test/${id}`, broadcaster_id: "b1", broadcaster_name: "Test", game_id: "g", language, title: "Test clip", view_count: 1 });
+    const batch = adapter.normalize({ kind: "top_clips", games: [{ id: "g", name: "Test Game" }], clips: [clip("a", "en"), clip("b", "de"), clip("c", "en")] }, job, "2026-01-02T00:00:00Z");
+    expect(batch.items.map((i) => [i.externalId, i.rankPosition])).toEqual([["a", 1], ["c", 2]]);
+  });
+});

@@ -7,6 +7,7 @@ import { Card, Delta, Dot, Empty, Legend, PlatformTag } from "../components/ui";
 import { CountUp } from "../components/charts/base";
 import { BarList, Donut, Gauge, Histogram, RadialBars, ScoreRing, Sparkline, StreamGraph, type Series } from "../components/charts/Charts";
 import { Status, open } from "./common";
+import { SinceLastVisit } from "../components/SinceLastVisit";
 
 type Items = { view: "items"; rows: Row[] };
 type Genres = { view: "genres"; rows: Row[] };
@@ -16,7 +17,7 @@ const ringColor = (p: string, t: string) => (p === "youtube" && t === "short" ? 
 
 const JOB_LABEL: Record<string, string> = { succeeded: "Healthy", partial: "Partly OK", failed: "Failed", running: "Running", skipped_paused: "Paused", skipped_budget: "Budget limit" };
 
-export function Overview({ go }: { go(section: string): void }) {
+export function Overview({ go, unread = 0 }: { go(section: string): void; unread?: number }) {
   const items = useData<Items>({ view: "items", limit: 500 });
   const status = useData<StatusData>({ view: "status" });
   const genres = useData<Genres>({ view: "genres" });
@@ -79,6 +80,7 @@ export function Overview({ go }: { go(section: string): void }) {
 
   return (
     <div className="overview">
+      <SinceLastVisit rows={rows} unread={unread} go={go} />
       <div className="kpis">
         <Card i={0} title="Items tracked" icon="layers">
           <div className="kpi">

@@ -22,8 +22,9 @@ serve(async (req) => {
   const store = supabaseCollectionStore(db);
 
   const status = await runJob(SPEC, trigger, supabaseJobStore(db), log, async (runId) => {
-    const jobs: CollectJob[] = [{ platform: "twitch", kind: "top_streams", params: { pages: 2 } }];
-    if (includeClips(trigger, new Date())) jobs.push({ platform: "twitch", kind: "top_clips", params: { games: 10, clipsPerGame: 20, hours: 24 } });
+    // English streams and clips only (US focus). Twitch has no country field, so language is the closest filter.
+    const jobs: CollectJob[] = [{ platform: "twitch", kind: "top_streams", params: { pages: 2, focus: "us-en" } }];
+    if (includeClips(trigger, new Date())) jobs.push({ platform: "twitch", kind: "top_clips", params: { games: 10, clipsPerGame: 40, hours: 24, focus: "us-en" } });
     let itemsIn = 0, itemsNew = 0;
     const errors: string[] = [];
     for (const job of jobs) {

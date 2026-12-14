@@ -3,6 +3,7 @@ import type { AdapterContext, CollectJob, CostEstimate, NormalizedBatch, Normali
 import { AdapterError } from "../sdk/errors";
 import { requestJson } from "../sdk/http";
 import { TokenBucket } from "../sdk/rate-limiter";
+import { focusOn, usEnglishFocus } from "../focus/language";
 
 /**
  * Twitch Helix adapter (official, free; app access token via client credentials; 800 points/min).
@@ -10,6 +11,8 @@ import { TokenBucket } from "../sdk/rate-limiter";
  *   top_streams  GET /helix/streams (sorted by viewers)          params: pages? (1-5, 100 per page), language?
  *   top_clips    GET /helix/games/top, then GET /helix/clips per game, created in the last `hours`
  *                                                                 params: games? (1-20), clipsPerGame? (1-100), hours? (1-168)
+ * With params.focus = "us-en": streams are requested with language=en, clips are kept only when Twitch tags them English,
+ * and both need an English-looking title. Twitch doesn't say where a streamer is based, so there is no country check.
  * Metrics Twitch does not provide (likes, comments, shares, saves; follower counts here) stay null.
  */
 
@@ -44,8 +47,11 @@ export interface TwClip {
   created_at?: string;
   thumbnail_url?: string;
   duration?: number;
+  /** The VOD this clip was cut from ("" when the VOD isn't available) and the clip's start inside it, in seconds. */
+  video_id?: string;
+  vod_offset?: number | null;
 }
-interface Page<T> { data?: T[]; pagination?: { cursor?: string } }
+export interface Page<T> { data?: T[]; pagination?: { cursor?: string } }
 
 export type TwitchRaw =
   | { kind: "top_streams"; streams: TwStream[] }
@@ -111,19 +117,25 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
     return this.token.value;
   }
 
-  async collect(job: CollectJob, ctx: AdapterContext): Promise<TwitchRaw> {
+  /** One Helix GET with the app token (also used by account tracking and highlights). */
+  async helixGet<T>(ctx: AdapterContext, path: string, params: URLSearchParams): Promise<Page<T>> {
     const clientId = await ctx.secret("TWITCH_CLIENT_ID");
     const clientSecret = await ctx.secret("TWITCH_CLIENT_SECRET");
     if (!clientId || !clientSecret) throw new AdapterError("Twitch client id/secret are not configured", "auth", false);
     const token = await this.appToken(ctx, clientId, clientSecret);
-    const get = async <T>(path: string, params: URLSearchParams): Promise<Page<T>> => {
-      try {
-        return (await requestJson<Page<T>>(`${HELIX}${path}?${params}`, { headers: { "Client-Id": clientId, Authorization: `Bearer ${token}` } }, { fetch: ctx.fetch, limiter: this.limiter })).data;
-      } catch (err) {
-        if (err instanceof AdapterError && err.kind === "auth") this.token = null; // expired/revoked: fetch a new one next time
-        throw err;
-      }
-    };
+    try {
+      return (await requestJson<Page<T>>(`${HELIX}${path}?${params}`, { headers: { "Client-Id": clientId, Authorization: `Bearer ${token}` } }, { fetch: ctx.fetch, limiter: this.limiter })).data;
+    } catch (err) {
+      if (err instanceof AdapterError && err.kind === "auth") this.token = null; // expired/revoked: fetch a new one next time
+      throw err;
+    }
+  }
+
+  async collect(job: CollectJob, ctx: AdapterContext): Promise<TwitchRaw> {
+    if (!(await ctx.secret("TWITCH_CLIENT_ID")) || !(await ctx.secret("TWITCH_CLIENT_SECRET"))) {
+      throw new AdapterError("Twitch client id/secret are not configured", "auth", false);
+    }
+    const get = <T>(path: string, params: URLSearchParams) => this.helixGet<T>(ctx, path, params);
 
     if (job.kind === "top_streams") {
       const pages = clamp(job.params["pages"], 1, 5, 2);
@@ -131,7 +143,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
       let cursor: string | undefined;
       for (let i = 0; i < pages; i++) {
         const p = new URLSearchParams({ first: "100", type: "live" });
-        const lang = job.params["language"];
+        const lang = focusOn(job) ? "en" : job.params["language"];
         if (typeof lang === "string" && /^[a-z]{2}$/.test(lang)) p.set("language", lang);
         if (cursor) p.set("after", cursor);
         const page = await get<TwStream>("/streams", p);
@@ -158,15 +170,24 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
     throw new AdapterError(`Unknown Twitch job kind ${job.kind}`, "not_available", false);
   }
 
-  normalize(raw: TwitchRaw, _job: CollectJob, observedAt: string): NormalizedBatch {
+  normalize(raw: TwitchRaw, job: CollectJob, observedAt: string): NormalizedBatch {
     const creators = new Map<string, NormalizedCreator>();
     const items: NormalizedItem[] = [];
+    const focus = focusOn(job);
+    let filteredOut = 0;
+    // Twitch tags every stream and clip with its broadcast language; null/"other" falls back to the title check.
+    const drop = (language: string | undefined, title: string | undefined) => {
+      if (!focus || usEnglishFocus({ languages: [language === "other" ? null : language], title }).keep) return false;
+      filteredOut++;
+      return true;
+    };
     const emptyMetrics = { views: null, likes: null, comments: null, shares: null, saves: null, liveViewers: null };
 
     if (raw.kind === "top_streams") {
       if (!Array.isArray(raw.streams)) throw new Error("streams response has no data array");
       raw.streams.forEach((s, index) => {
         if (!s.id || !s.user_id || !s.user_login) return; // malformed: skip rather than guess
+        if (drop(s.language, s.title)) return;
         creators.set(s.user_id, {
           externalId: s.user_id, handle: s.user_login, displayName: s.user_name ?? null,
           profileUrl: `https://www.twitch.tv/${s.user_login}`, avatarUrl: null, followers: null, totalViews: null, videoCount: null,
@@ -189,7 +210,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
           categoryHint: s.game_name ?? null,
         });
       });
-      return { platform: "twitch", provider: "twitch", endpoint: "helix:streams", observedAt, items, creators: [...creators.values()] };
+      return { platform: "twitch", provider: "twitch", endpoint: "helix:streams", observedAt, items, creators: [...creators.values()], ...(focus ? { filteredOut } : {}) };
     }
 
     if (!Array.isArray(raw.clips)) throw new Error("clips response has no data array");
@@ -197,6 +218,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
     const rankInGame = new Map<string, number>(); // Twitch returns each game's clips most-viewed first
     raw.clips.forEach((c) => {
       if (!c.id || !c.url || !c.broadcaster_id) return;
+      if (drop(c.language, c.title)) return;
       const rank = (rankInGame.get(c.game_id ?? "") ?? 0) + 1;
       rankInGame.set(c.game_id ?? "", rank);
       if (!creators.has(c.broadcaster_id)) {
@@ -223,6 +245,6 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
         categoryHint: (c.game_id && gameNames.get(c.game_id)) ?? null,
       });
     });
-    return { platform: "twitch", provider: "twitch", endpoint: "helix:games/top+clips", observedAt, items, creators: [...creators.values()] };
+    return { platform: "twitch", provider: "twitch", endpoint: "helix:games/top+clips", observedAt, items, creators: [...creators.values()], ...(focus ? { filteredOut } : {}) };
   }
 }

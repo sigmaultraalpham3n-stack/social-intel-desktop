@@ -62,6 +62,8 @@ export interface NormalizedBatch {
   observedAt: string;
   items: NormalizedItem[];
   creators: NormalizedCreator[];
+  /** Items the source returned that the content focus (US / English) left out. */
+  filteredOut?: number;
 }
 
 export interface AdapterContext {

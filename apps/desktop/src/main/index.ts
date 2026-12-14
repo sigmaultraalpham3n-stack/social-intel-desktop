@@ -4,8 +4,10 @@ import { createLogger } from "@sid/shared";
 import { isSafeExternalUrl } from "@sid/validation";
 import { registerIpc } from "./ipc";
 import { loadWindowState, trackWindowState } from "./window-state";
-import { attachCloseToTray, HIDDEN_ARG, isQuitting, showWindow, startBackground } from "./background";
-import iconPath from "../../build/icon.png?asset";
+import { attachCloseToTray, getSettings, HIDDEN_ARG, isQuitting, loadSettings, showWindow, startBackground } from "./background";
+import { attachWindowMode } from "./window-mode";
+import { startUsageTracking } from "./usage";
+import iconPath from "../../build/icon.ico?asset";
 
 const log = createLogger("main");
 const isDev = !app.isPackaged && Boolean(process.env["ELECTRON_RENDERER_URL"]);
@@ -49,6 +51,8 @@ function createMainWindow(): BrowserWindow {
     },
   });
   if (state.maximized) win.maximize();
+  attachWindowMode(win);
+  if (getSettings().fullscreen) win.setFullScreen(true);
   trackWindowState(win);
   // Started by Windows at sign-in: stay in the tray until opened.
   const startHidden = process.argv.includes(HIDDEN_ARG);
@@ -89,9 +93,11 @@ void app.whenReady().then(() => {
   }
   session.defaultSession.setPermissionRequestHandler((_wc, permission, cb) => cb(permission === "notifications"));
   registerIpc(log);
+  loadSettings(); // before the window is made, so full screen applies from the first frame
   let main: BrowserWindow | null = createMainWindow();
   main.on("closed", () => { main = null; });
   startBackground(log, () => main);
+  startUsageTracking(() => main);
   log.info("app ready", { version: app.getVersion(), dev: isDev });
 });
 

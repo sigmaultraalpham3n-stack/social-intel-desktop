@@ -1,5 +1,17 @@
 # Known Limitations
 
+## Public release and free-tier limits (0.2.0)
+- Everything stays $0. Limits that matter with many people:
+  - YouTube Data API: 10,000 units a day shared by everyone. Tracked channels are capped at 150 distinct channels overall (each costs about 24 units a day), linked own channels about 12 units a day each, plus the trend collectors. Past roughly 150-200 active people, checks would need to slow down.
+  - Supabase Free: 500 MB database, 5 GB egress a month, 500,000 Edge Function calls a month, project pauses after 7 days with no activity. The app caches pages and syncs usage every 5 minutes; 100 daily users should fit, but egress is the first limit to watch (Supabase dashboard > Usage).
+  - Resend Free: 100 emails a day, 3,000 a month, and the test sender only delivers to the Resend account's own address (fine, since only Jackson receives feedback and access emails).
+  - GitHub Actions: 2,000 free minutes a month for private repos and Windows minutes count double, so one release costs about 20 of them. Downloads from the public repo are free.
+- Public videos of channels someone tracks join the shared trend pool (without saying who tracked them).
+- TikTok tokens stay in the vault after a person removes TikTok (they can no longer be used by the app). TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
+- Request access has no captcha: spam is limited to 5 requests per internet connection per hour and 200 waiting requests.
+- Manual "Check now" runs show up as job runs in data quality.
+- The installer is unsigned, so Windows SmartScreen shows "Windows protected your PC" (the guide explains More info > Run anyway).
+
 Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI instead of inventing values.
 
 ## Platform access
@@ -15,9 +27,24 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 | YouTube | Shares and dislikes not provided; stats of others' channels may be kept only 30 days without a compliance audit; search capped at 100 calls/day | Shares shown as unavailable; YouTube history charts limited to 30 days by default |
 | Twitch | No likes/shares; no historical viewer data from the API | History built from our own snapshots from the day collection starts |
 
+## US / English focus (2026-12-14)
+- English is detected from the language the platform reports (YouTube audio/metadata language, Twitch broadcast language) and a simple title check (script + common-word lists). It's a free local heuristic: a rare English title full of foreign words may be dropped, and a short foreign title may slip through.
+- "US-based" uses the country a YouTube channel sets on its About page. Many channels leave it blank; those are kept. Twitch has no country field, so Twitch is filtered by language only.
+- The YouTube charts already come from YouTube's US region (popular in the US), which is a different thing from "made in the US".
+- Items collected before the focus was switched on stay in the database but drop out of trend lists within about a day, as they stop being refreshed.
+- Tracked accounts are not filtered: you chose them by name.
+
+## Tracked accounts and highlights
+- Kick (added 2026-12-14): the official public API gives a channel's live status, title, category and viewer count, but no past streams (VODs), clips or follower counts, so Kick channels have no highlights and no history between checks. Kick is tracked-accounts only (no Kick-wide trends).
+- Only YouTube, Twitch and Kick accounts can be tracked. Facebook needs Meta business verification and app review. Other platforms don't give free official access to other people's accounts (see the platform table above).
+- Twitch follower counts need a broadcaster sign-in, so tracked Twitch channels show videos, clips and live status but no follower count.
+- Tracked accounts' videos also feed the trend scores (they appear in trending lists when they're growing fast).
+- Highlights come from Twitch clip offsets and from timestamps quoted in top YouTube comments. YouTube's "Most replayed" heatmap is not in the Data API (only by scraping, which this project doesn't do), and Twitch chat spikes need a live chat connection per channel or an unofficial API, so neither is used. Videos without clips or timestamped comments have no highlights.
+- Highlight checks use free quota: about 60 YouTube videos and 25 Twitch streams every 6 hours, plus tracked accounts every 3 hours (well inside YouTube's 10,000 units a day).
+
 ## Classification heuristics
 - YouTube Shorts are identified as videos of 3 minutes or less from the most-popular chart; the API has no explicit Shorts flag.
-- YouTube chart coverage: overall chart plus 14 categories per configured region (default US). Some categories have no chart in some regions.
+- YouTube chart coverage: overall chart plus 14 categories for the US region only (2026-12-14). Some categories have no chart.
 
 ## Metrics generally
 - History for any platform starts the day we begin collecting; no platform provides past growth curves for other people's content.
@@ -31,11 +58,13 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Supabase Free plan: 500 MB database (drives retention rules), project may pause after a week with no activity.
 - Unsigned installer: Windows SmartScreen will warn on first install.
 - Collection runs in the cloud; the desktop must be open (or in the tray) to show Windows toasts.
-- Updates are local: the app offers installers built on this PC (`pnpm.cmd release:win`). There is no download server because Supabase Free limits files to 50 MB and the repository is private. Versions before 0.1.1 must be updated once by hand.
+- From 0.2.0 updates come from the public download repo's GitHub Releases (checked with SHA-512). Versions before 0.2.0 looked in the PC's release folder, so 0.2.0 must be installed once by hand.
 - Refresh schedules can only be set from a fixed list of free, quota-safe intervals.
+- Desktop shortcut: the installer puts "Social Intel" back on the desktop on every install and update. If you rename the shortcut, the next update adds a fresh "Social Intel" one beside it. Taskbar pins point at the installed exe and keep working as long as the install folder stays the same. Windows can keep showing a cached old icon until you sign out or restart.
 
 ## Sharing (viewer)
-- Only one viewer at a time. The viewer only gets alerts of kinds the owner has switched on (their copies follow their own switches too); watchlist-based alerts are not generated for the viewer.
+- Up to 10 viewer logins (000025). Viewer usage (time, pages, last used) appears only once their app is 0.1.8+ and online; the synced history starts with the last 60 days their PC still had. Time per page is counted per PC and merged with greatest(), so someone using two PCs shows the larger PC's page totals, not the sum. "Last used" means the window was in use; time spent only in the tray doesn't count.
+- Lifetime: YouTube's subscribers, views and video count are the channel's own all-time totals; growth history is only 30 days (YouTube API data-retention rule). Achievements and levels come only from counted usage. The viewer only gets alerts of kinds the owner has switched on (their copies follow their own switches too); watchlist-based alerts are not generated for the viewer.
 - The viewer's app does not update itself (the update check looks in the owner's local release folder); send them each new installer.
 - Owner-scoped tables created by migrations before 000021 are shared read-only automatically; new ones need `select app.share_with_viewer('<table>')` (or app.personal / app.owner_only) in their migration, otherwise the viewer can't see them.
 
@@ -45,3 +74,9 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Instagram, Facebook, Threads and Pinterest discovery (need Meta/Pinterest app review). Reddit (API closed to new apps). TikTok trend discovery (no legitimate API).
 - Search and Discovery covers collected items only.
 See PROGRESS.md.
+
+## App polish (0.1.7)
+- Live pop-ups for tracked accounts use the latest tracked-account check, which the cloud runs every 3 hours (or when you press Refresh on Tracked Accounts), so a pop-up can arrive up to about 3 hours after someone goes live.
+- Feedback email uses Resend's shared test sender (onboarding@resend.dev), which can only deliver to the address the Resend account was made with. Sending to anyone else would need a verified domain.
+- The usage graph counts only while the app runs (window or tray); time before 0.1.7 was installed is not known.
+- "Since you were last here" looks at the top 500 trending items Overview already loads, not every collected item.

@@ -21,9 +21,58 @@ describe("ipc validation", () => {
   it("lists only the allow-listed channels", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
-      "budget:get", "budget:set", "data:query", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
-      "settings:get", "settings:set", "shell:open-external", "update:check", "update:install", "viewer:create", "viewer:get", "viewer:remove",
-    ]);
+      "budget:get", "budget:set", "data:query", "digest:now", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
+      "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
+      "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
+      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect",
+    ].sort());
+  });
+  it("people management and access requests take only known roles and sane values", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    expect(parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), role: "co_owner" })).toBeTruthy();
+    expect(() => parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), role: "owner" })).toThrow();
+    expect(() => parseIpcRequest("viewer:set-role", { userId: id, role: "owner" })).toThrow();
+    expect(parseIpcRequest("access:request", { email: "a@b.co", password: "x".repeat(10), name: "Sam" })).toBeTruthy();
+    expect(() => parseIpcRequest("access:request", { email: "a@b.co", password: "x".repeat(10), name: "" })).toThrow();
+    expect(() => parseIpcRequest("access:request", { email: "a@b.co", password: "x".repeat(10), name: "Sam", note: "x".repeat(301) })).toThrow();
+    expect(parseIpcRequest("access:decide", { userId: id, approve: true })).toEqual({ userId: id, approve: true });
+    expect(parseIpcRequest("own:link-youtube", { handle: null })).toEqual({ handle: null });
+    expect(() => parseIpcRequest("own:disconnect", { accountId: "x" })).toThrow();
+  });
+  it("viewer logins need an id, and usage sync takes only page ids with whole seconds", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    expect(parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), name: "Sam" })).toBeTruthy();
+    expect(() => parseIpcRequest("viewer:create", { email: "a@b.co", password: "short" })).toThrow();
+    expect(() => parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), name: "x".repeat(41) })).toThrow();
+    expect(parseIpcRequest("viewer:remove", { userId: id })).toEqual({ userId: id });
+    expect(() => parseIpcRequest("viewer:remove", undefined)).toThrow();
+    expect(() => parseIpcRequest("viewer:details", { userId: "not-an-id" })).toThrow();
+    expect(() => parseIpcRequest("viewer:set-password", { userId: id, password: "123" })).toThrow();
+    expect(parseIpcRequest("usage:sync", { pages: { overview: 60, "trending-now": 5 } })).toBeTruthy();
+    expect(() => parseIpcRequest("usage:sync", { pages: { "Bad Page": 5 } })).toThrow();
+    expect(() => parseIpcRequest("usage:sync", { pages: { overview: 1.5 } })).toThrow();
+    expect(() => parseIpcRequest("usage:sync", { pages: Object.fromEntries(Array.from({ length: 81 }, (_, i) => [`p${i}`, 1])) })).toThrow();
+  });
+  it("feedback needs a known type and 5-4,000 characters", () => {
+    expect(parseIpcRequest("feedback:send", { kind: "idea", message: "Add a dark mode" })).toBeTruthy();
+    expect(() => parseIpcRequest("feedback:send", { kind: "spam", message: "Add a dark mode" })).toThrow();
+    expect(() => parseIpcRequest("feedback:send", { kind: "bug", message: "hi" })).toThrow();
+    expect(() => parseIpcRequest("feedback:send", { kind: "bug", message: "x".repeat(4001) })).toThrow();
+    expect(() => parseIpcRequest("feedback:send", { kind: "bug", message: "valid text", extra: 1 })).toThrow();
+  });
+  it("settings accept the new display and pop-up options only in range", () => {
+    expect(parseIpcRequest("settings:set", { fullscreen: true, dailyDigest: false, digestHour: 7, liveAlerts: true })).toBeTruthy();
+    expect(() => parseIpcRequest("settings:set", { digestHour: 24 })).toThrow();
+  });
+  it("tracked accounts take only a YouTube/Twitch handle, link or id", () => {
+    expect(parseIpcRequest("tracked:add", { platform: "youtube", input: "@TestChannel" })).toBeTruthy();
+    expect(parseIpcRequest("tracked:add", { platform: "twitch", input: "https://www.twitch.tv/test_streamer" })).toBeTruthy();
+    expect(parseIpcRequest("tracked:add", { platform: "kick", input: "kick.com/teststreamer" })).toBeTruthy();
+    expect(() => parseIpcRequest("tracked:add", { platform: "tiktok", input: "test" })).toThrow();
+    expect(() => parseIpcRequest("tracked:add", { platform: "youtube", input: "https://evil.example/@x" })).toThrow();
+    expect(() => parseIpcRequest("tracked:remove", { id: "not-a-uuid" })).toThrow();
+    expect(parseIpcRequest("data:query", { view: "highlights", platform: "twitch", trackedOnly: true })).toBeTruthy();
+    expect(() => parseIpcRequest("data:query", { view: "highlights", platform: "x" })).toThrow();
   });
   it("viewer logins need a real email and a 10-72 character password", () => {
     expect(parseIpcRequest("viewer:create", { email: "friend@example.test", password: "long-enough-pw" })).toBeTruthy();
