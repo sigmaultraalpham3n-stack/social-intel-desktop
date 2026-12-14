@@ -21,10 +21,21 @@ describe("ipc validation", () => {
   it("lists only the allow-listed channels", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
-      "budget:get", "budget:set", "data:query", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
-      "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install",
-      "viewer:create", "viewer:get", "viewer:remove",
+      "budget:get", "budget:set", "data:query", "digest:now", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
+      "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get",
+      "viewer:create", "viewer:get", "viewer:remove", "window:fullscreen",
     ]);
+  });
+  it("feedback needs a known type and 5-4,000 characters", () => {
+    expect(parseIpcRequest("feedback:send", { kind: "idea", message: "Add a dark mode" })).toBeTruthy();
+    expect(() => parseIpcRequest("feedback:send", { kind: "spam", message: "Add a dark mode" })).toThrow();
+    expect(() => parseIpcRequest("feedback:send", { kind: "bug", message: "hi" })).toThrow();
+    expect(() => parseIpcRequest("feedback:send", { kind: "bug", message: "x".repeat(4001) })).toThrow();
+    expect(() => parseIpcRequest("feedback:send", { kind: "bug", message: "valid text", extra: 1 })).toThrow();
+  });
+  it("settings accept the new display and pop-up options only in range", () => {
+    expect(parseIpcRequest("settings:set", { fullscreen: true, dailyDigest: false, digestHour: 7, liveAlerts: true })).toBeTruthy();
+    expect(() => parseIpcRequest("settings:set", { digestHour: 24 })).toThrow();
   });
   it("tracked accounts take only a YouTube/Twitch handle, link or id", () => {
     expect(parseIpcRequest("tracked:add", { platform: "youtube", input: "@TestChannel" })).toBeTruthy();

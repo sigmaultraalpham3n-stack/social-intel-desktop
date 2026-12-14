@@ -61,3 +61,9 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Instagram, Facebook, Threads and Pinterest discovery (need Meta/Pinterest app review). Reddit (API closed to new apps). TikTok trend discovery (no legitimate API).
 - Search and Discovery covers collected items only.
 See PROGRESS.md.
+
+## App polish (0.1.7)
+- Live pop-ups for tracked accounts use the latest tracked-account check, which the cloud runs every 3 hours (or when you press Refresh on Tracked Accounts), so a pop-up can arrive up to about 3 hours after someone goes live.
+- Feedback email uses Resend's shared test sender (onboarding@resend.dev), which can only deliver to the address the Resend account was made with. Sending to anyone else would need a verified domain.
+- The usage graph counts only while the app runs (window or tray); time before 0.1.7 was installed is not known.
+- "Since you were last here" looks at the top 500 trending items Overview already loads, not every collected item.

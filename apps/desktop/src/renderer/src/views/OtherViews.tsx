@@ -1,3 +1,4 @@
+import { ExportButton, TOPIC_COLUMNS, rowColumns } from "../components/Export";
 import { Fragment, useState } from "react";
 import type { Row } from "@sid/validation";
 import { useData } from "../lib/useData";
@@ -30,6 +31,7 @@ export function TopicsView() {
     <div>
       <div className="filters">
         <Chips<Platform> value={platform} onChange={setPlatform} options={[["", "All platforms"], ["youtube", "YouTube"], ["twitch", "Twitch"]]} />
+        <ExportButton name="trending-topics" rows={rows} columns={TOPIC_COLUMNS} />
       </div>
       <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
       {rows.length > 0 && (
@@ -87,6 +89,7 @@ export function CreatorsView() {
     <div>
       <div className="filters">
         <Chips<Platform> value={platform} onChange={setPlatform} options={[["", "All platforms"], ["youtube", "YouTube"], ["twitch", "Twitch"]]} />
+        <ExportButton name="rising-creators" rows={rows} columns={rowColumns(rows)} />
       </div>
       <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
       {podium.length > 0 && (

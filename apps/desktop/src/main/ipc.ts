@@ -2,9 +2,11 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewer, manageViewer, addTracked, removeTracked, refreshTracked,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewer, manageViewer, addTracked, removeTracked, refreshTracked, sendFeedback,
 } from "./backend";
-import { checkAlertsNow, getSettings, updateSettings } from "./background";
+import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
+import { usageInfo } from "./usage";
+import { setFullscreen } from "./window-mode";
 import { checkForUpdate, installUpdate } from "./updater";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
@@ -53,6 +55,10 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "tracked:add": async ({ platform, input }) => addTracked(platform, input),
   "tracked:remove": async ({ id }) => removeTracked(id),
   "tracked:refresh": async ({ id }) => refreshTracked(id),
+  "window:fullscreen": async ({ on }) => setFullscreen(on),
+  "usage:get": async () => usageInfo(),
+  "digest:now": async () => ({ shown: await showDigestNow() }),
+  "feedback:send": async ({ kind, message, name }) => sendFeedback(kind, message, name, app.getVersion()),
   "budget:get": async () => budgetCaps(),
   "budget:set": async ({ scope, capUsd }) => setBudgetCap(scope, capUsd),
 };
@@ -72,7 +78,7 @@ export function registerIpc(logger: Logger): void {
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
         // Viewer management and tracked-account errors are written for people (no secrets), so pass them through.
-        if ((channel.startsWith("viewer:") || channel.startsWith("tracked:")) && err instanceof Error) throw new Error(err.message, { cause: err });
+        if ((channel.startsWith("viewer:") || channel.startsWith("tracked:") || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }
     });

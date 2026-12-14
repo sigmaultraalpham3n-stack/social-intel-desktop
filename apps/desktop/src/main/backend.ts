@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -423,4 +423,36 @@ export async function isSignedIn(): Promise<boolean> {
   if (!URL_ || !KEY) return false;
   const { data } = await db().auth.getSession();
   return Boolean(data.session);
+}
+/** Tracked accounts that are live right now (v_tracked_accounts.live_now). Empty before migration 000022. */
+export async function trackedLiveNow(): Promise<{ id: string; name: string; platform: string; url: string | null }[]> {
+  const { data, error } = await db().from("v_tracked_accounts").select("id, platform_id, display_name, handle, profile_url, live_now").eq("live_now", true);
+  if (error) {
+    if (/does not exist|could not find/i.test(error.message)) return [];
+    throw new Error(`tracked live: ${error.message}`);
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    id: String(r["id"]),
+    name: String(r["display_name"] ?? r["handle"] ?? "A tracked account"),
+    platform: String(r["platform_id"]),
+    url: typeof r["profile_url"] === "string" ? r["profile_url"] : null,
+  }));
+}
+
+/**
+ * Sends in-app feedback through the send-feedback Edge Function, which saves it and emails the owner with the
+ * fixed subject tag "[SocialIntel Feedback]". Errors are written for people.
+ */
+export async function sendFeedback(kind: FeedbackKind, message: string, name: string | undefined, appVersion: string): Promise<FeedbackResult> {
+  let res: Response;
+  try {
+    res = await invokeFunction("send-feedback", { kind, message, name: name ?? null, appVersion }, 30_000);
+  } catch (err) {
+    if (err instanceof Error && err.message === "Not signed in") throw new Error("Sign in again to send feedback.", { cause: err });
+    throw new Error("Couldn't reach the server. Check your internet connection and try again.", { cause: err });
+  }
+  if (res.status === 404) throw new Error("Feedback needs the latest backend update (run the deploy step).");
+  const out = (await res.json().catch(() => ({}))) as Partial<FeedbackResult> & { error?: string };
+  if (!res.ok || typeof out.id !== "number") throw new Error(out.error ?? `Couldn't send feedback (HTTP ${res.status}).`);
+  return { id: out.id, status: out.status === "emailed" ? "emailed" : "saved", subject: String(out.subject ?? "") };
 }

@@ -1,5 +1,13 @@
 # Tasks
 
+## App polish 0.1.7 (2026-12-14)
+- [x] Sounds + volume, F11 full screen, speed slider, compact mode, data cache + lazy pages + prefetch
+- [x] Settings usage graph (local), morning digest, live pop-ups for tracked accounts
+- [x] Feedback tab, migration 000024, Edge Function send-feedback (Resend free plan)
+- [x] What's new pop-up, Since you were last here, Export CSV, ? cheat sheet
+- [ ] Deploy 000024 + send-feedback and install 0.1.7 (Jackson, PC)
+- [ ] Resend account + RESEND_API_KEY / FEEDBACK_TO secrets (Jackson)
+
 ## US focus, tracked accounts, highlights (2026-12-14)
 - [x] US / English focus for YouTube and Twitch collection (unit tests)
 - [x] Tracked accounts: table, limit, views, collect-tracked, Tracked Accounts tab (unit + 3 DB tests)

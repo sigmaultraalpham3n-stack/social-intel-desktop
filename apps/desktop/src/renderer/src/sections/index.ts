@@ -24,5 +24,6 @@ export const SECTIONS: SectionDef[] = [
   { id: "search", label: "Search and Discovery", group: "Personal", icon: "⌕", shortcut: "Ctrl+K", blurb: "Find anything in your collected data" },
   { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items, topics and creators you starred" },
   { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Breakouts, fast growers and jumps in things you saved" },
-  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, background and account" },
+  { id: "feedback", label: "Feedback", group: "System", icon: "✉", blurb: "Send an idea or a problem straight to the owner's email" },
+  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background and account" },
 ];

@@ -2,6 +2,14 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## App polish and feedback (2026-12-14)
+
+### ☐ A25. Deploy the update and install v0.1.7 — free
+In PowerShell: `cd C:\Users\Katie\Claude\social-intel-desktop`, `git pull`, `pnpm.cmd install`, `node scripts/deploy-backend.mjs` (adds migration 000024 and the send-feedback function), `pnpm.cmd release:win`, then click **Install now** in the app.
+
+### ☐ A26. Free Resend account so feedback reaches Gmail — free (3,000 emails a month, no card)
+Sign up at resend.com with the Gmail address feedback should go to, create an API key (Sending access), then in Supabase > Edge Functions > Secrets add `RESEND_API_KEY` (the key) and `FEEDBACK_TO` (that Gmail address). Never paste the key into chat or files. Until then feedback is saved in the database and the app says "Saved (email not set up yet)".
+
 ## New icon and desktop shortcut (2026-12-14)
 
 ### ☐ A24. Install v0.1.6 (new icon, lasting desktop shortcut) — free

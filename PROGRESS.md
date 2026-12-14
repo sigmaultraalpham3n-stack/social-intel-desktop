@@ -2,6 +2,12 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## App polish 0.1.7 (2026-12-14, branch claude/project-thread-jvbd35 on top of 0.1.6)
+- Renderer: `lib/prefs.ts` (volume, speed 1-4, compact; `data-speed` / `data-compact` on <html>), `lib/sound.ts` (Web Audio, one capture-phase click listener), `lib/useData.ts` (memory + localStorage cache `cache.v1:*`, `refreshing` flag, `prefetch`, cleared on sign-out), pages lazy-loaded in App.tsx with `warmUp()` prefetch, `lib/csv.ts` + `components/Export.tsx`, `lib/visit.ts` + `components/SinceLastVisit.tsx`, `lib/whatsnew.ts` + `components/Overlays.tsx` (what's new, `?` cheat sheet), `lib/tabtime.ts`, `views/SettingsExtras.tsx`, `views/FeedbackView.tsx`.
+- Main: `window-mode.ts` (F11/Esc via before-input-event, `settings.fullscreen`), `usage.ts` (usage.json, 60 days, app.getAppMetrics), background.ts digest (`digest.json`, due from digestHour for 6 h) and live pop-ups (`v_tracked_accounts.live_now`, first check only records).
+- Backend: migration 000024 `public.feedback` (service-role writes, owner reads); Edge Function send-feedback (owner or viewer, 20/day, Resend if RESEND_API_KEY + FEEDBACK_TO set). Subject built by `feedbackSubject` in packages/shared.
+- Screenshots (sample data): /mnt/project-files/pc-app/screens/0.1.7/.
+
 ## App icon and desktop shortcut (2026-12-14, app 0.1.6, branch claude/project-thread-6ztapg on top of 0.1.5)
 - Icon sources: `apps/desktop/build/icon-src/` (icon.svg for 48 px+, icon-small.svg for 16-40 px, tray.svg). `node scripts/render-icons.mjs` (needs Playwright Chromium, present in cloud sessions) writes build/icon.png, icon.ico, tray.ico and icon-preview.png. Outputs are committed.
 - electron-builder: win.icon + installer/uninstaller/header icons = build/icon.ico; `createDesktopShortcut: always`; `include: build/installer.nsh` (customInstall rewrites "$DESKTOP\Social Intel.lnk" with AUMI and runs `ie4uinit -show`). Window icon = icon.ico, tray = tray.ico.
@@ -45,6 +51,7 @@
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
+- 2026-12-14 (container, 0.1.7): typecheck, lint, secretlint, desktop build; 97 unit tests pass (DB integration tests skipped here, no Docker; CI runs them).
 - 2026-12-14 later (container): Kick added; 110 tests incl. 29 DB integration pass; typecheck, lint, secretlint pass.
 - 2026-12-14 (container): typecheck, lint, secretlint, desktop build; 104 tests incl. 28 DB integration (3 new: tracked accounts RLS/limit, highlights writes/views) against supabase/postgres 17.6.1.054. Highlights and Tracked Accounts tabs screenshotted with sample data.
 - 2026-12-13 ~18:00 CT (container): typecheck, lint, secretlint, desktop build; 77 tests incl. 25 DB integration (5 new viewer-role tests) against supabase/postgres 17.6 with hosted default privileges.

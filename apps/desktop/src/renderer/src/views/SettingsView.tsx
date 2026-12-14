@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import type { AuthStatus, BudgetCap, JobSchedule, LocalSettings, ScheduledJob, ViewerInfo } from "@sid/validation";
-import { Switch } from "./PersonalViews";
+import { Switch } from "../components/ui";
 import { Card } from "../components/ui";
 import { Icon } from "../components/Icons";
 import type { Theme } from "../lib/theme";
 import { useIsOwner } from "../lib/role";
+import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null;
@@ -28,6 +29,9 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version }: {
         </div>
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
+      <DisplayCard />
+      <DigestCard />
+      <UsageCard />
       <BackgroundCard owner={owner} />
       {owner && <ScheduleCard />}
       {owner && <BudgetCard />}

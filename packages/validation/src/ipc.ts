@@ -74,6 +74,14 @@ export const localSettingsSchema = z.object({
   desktopAlerts: z.boolean(),
   /** 1 = every alert, 2 = medium and high, 3 = high only. */
   minImportance: z.number().int().min(1).max(3),
+  /** Open in true full screen (F11 style, no window frame or taskbar). */
+  fullscreen: z.boolean(),
+  /** Morning Windows pop-up with the top 5 breakouts. */
+  dailyDigest: z.boolean(),
+  /** Local hour (0-23) the morning digest is shown at, or the first time the app runs after it. */
+  digestHour: z.number().int().min(0).max(23),
+  /** Windows pop-up when a tracked account goes live. */
+  liveAlerts: z.boolean(),
 }).strict();
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
 export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
@@ -81,6 +89,21 @@ export type ScheduledJob = (typeof SCHEDULED_JOBS)[number];
 export interface JobSchedule { job: ScheduledJob; everyMinutes: number; options: number[]; cron: string | null }
 export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null }
 export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
+/** One day of app use on this PC, counted by the main process once a minute. */
+export interface UsageDay { date: string; openMinutes: number; activeMinutes: number; launches: number }
+export interface UsageInfo {
+  days: UsageDay[];
+  /** Live resource use of every Social Intel process together. Null when Electron can't report it. */
+  memoryMb: number | null;
+  cpuPercent: number | null;
+  processes: number;
+  uptimeMinutes: number;
+}
+export const FEEDBACK_KINDS = ["idea", "bug", "other"] as const;
+export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
+/** emailed: the email went out. saved: stored in the database, email not set up or failed (it will be in the list). */
+export interface FeedbackResult { id: number; status: "emailed" | "saved"; subject: string }
+
 export const ALERT_KINDS = ["new_emerging", "rapid_growth", "saved_topic"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
@@ -121,6 +144,14 @@ export const ipcSchemas = {
   }).strict().refine((v) => parseAccountInput(v.platform, v.input) !== null, { message: "Not a handle, channel link or channel id for that platform" }),
   "tracked:remove": z.object({ id: z.string().uuid() }).strict(),
   "tracked:refresh": z.object({ id: z.string().uuid().optional() }).strict(),
+  "window:fullscreen": z.object({ on: z.boolean().optional() }).strict(),
+  "usage:get": z.undefined(),
+  "digest:now": z.undefined(),
+  "feedback:send": z.object({
+    kind: z.enum(FEEDBACK_KINDS),
+    message: z.string().trim().min(5).max(4000),
+    name: z.string().trim().max(80).optional(),
+  }).strict(),
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
@@ -156,6 +187,10 @@ export interface IpcResponses {
   "schedule:set": JobSchedule[];
   "update:check": UpdateInfo;
   "update:install": { started: boolean };
+  "window:fullscreen": { on: boolean };
+  "usage:get": UsageInfo;
+  "digest:now": { shown: boolean };
+  "feedback:send": FeedbackResult;
   "budget:get": BudgetCap[];
   "budget:set": BudgetCap[];
   "tracked:add": TrackedAddResult;

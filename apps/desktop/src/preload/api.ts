@@ -1,7 +1,7 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
 
-export type AppEvent = "navigate" | "alerts-changed" | "settings-changed";
+export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
 export interface DesktopApi {
   getAppInfo(): Promise<{ version: string; platform: string; electron: string }>;
@@ -47,11 +47,18 @@ export interface DesktopApi {
     remove(id: string): Promise<{ removed: boolean }>;
     refresh(id?: string): Promise<{ started: boolean }>;
   };
+  window: {
+    /** Turns true full screen on or off (toggles when `on` is left out). */
+    fullscreen(on?: boolean): Promise<{ on: boolean }>;
+  };
+  usage(): Promise<UsageInfo>;
+  digestNow(): Promise<{ shown: boolean }>;
+  sendFeedback(kind: FeedbackKind, message: string, name?: string): Promise<FeedbackResult>;
   viewer: {
     get(): Promise<ViewerInfo | null>;
     create(email: string, password: string): Promise<ViewerInfo | null>;
     remove(): Promise<ViewerInfo | null>;
   };
-  /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id. */
+  /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id; "fullscreen-changed" passes "1" or "0". */
   on(event: AppEvent, cb: (arg?: string) => void): () => void;
 }

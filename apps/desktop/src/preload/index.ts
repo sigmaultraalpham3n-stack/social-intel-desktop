@@ -6,6 +6,7 @@ const EVENTS: Record<AppEvent, string> = {
   navigate: "app:navigate",
   "alerts-changed": "app:alerts-changed",
   "settings-changed": "app:settings-changed",
+  "fullscreen-changed": "app:fullscreen-changed",
 };
 
 // The only surface the renderer sees. No raw ipcRenderer, no Node APIs, no keys or tokens.
@@ -53,6 +54,12 @@ const api: DesktopApi = {
     remove: (id) => ipcRenderer.invoke("tracked:remove", { id }) as Promise<IpcResponses["tracked:remove"]>,
     refresh: (id) => ipcRenderer.invoke("tracked:refresh", id ? { id } : {}) as Promise<IpcResponses["tracked:refresh"]>,
   },
+  window: {
+    fullscreen: (on) => ipcRenderer.invoke("window:fullscreen", on === undefined ? {} : { on }) as Promise<IpcResponses["window:fullscreen"]>,
+  },
+  usage: () => ipcRenderer.invoke("usage:get") as Promise<IpcResponses["usage:get"]>,
+  digestNow: () => ipcRenderer.invoke("digest:now") as Promise<IpcResponses["digest:now"]>,
+  sendFeedback: (kind, message, name) => ipcRenderer.invoke("feedback:send", name ? { kind, message, name } : { kind, message }) as Promise<IpcResponses["feedback:send"]>,
   viewer: {
     get: () => ipcRenderer.invoke("viewer:get") as Promise<IpcResponses["viewer:get"]>,
     create: (email, password) => ipcRenderer.invoke("viewer:create", { email, password }) as Promise<IpcResponses["viewer:create"]>,
