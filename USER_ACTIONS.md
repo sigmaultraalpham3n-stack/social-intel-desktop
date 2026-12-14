@@ -2,6 +2,30 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Trendscope rename and website (2026-12-14)
+
+### ☐ A33. Rename the download repo to trendscope — free
+1. Open **https://github.com/sigmaultraalpham3n-stack/social-intel-download**
+2. Click **Settings** (top bar, gear icon).
+3. In **Repository name** at the top, replace `social-intel-download` with `trendscope` and click **Rename**.
+Old links keep working: GitHub forwards the old address to the new one.
+
+### ☐ A34. Merge the two pull requests — free
+1. sigmaultraalpham3n-stack/**trendscope** > **Pull requests** > "Trendscope website" > **Merge pull request** > **Confirm merge**.
+2. sigmaultraalpham3n-stack/**social-intel-desktop** > **Pull requests** > "Rename the app to Trendscope" > **Merge pull request** > **Confirm merge**. (It also contains the Discord script from PR #6, so #6 can be closed afterwards.)
+
+### ☐ A35. Make the download repo public and turn on the website — free
+1. sigmaultraalpham3n-stack/trendscope > **Settings** > scroll to **Danger Zone** > **Change visibility** > **Make public**, confirm (skip if already done in A30).
+2. Same Settings page, left menu > **Pages**. Under **Build and deployment** > **Source** pick **Deploy from a branch**. Under **Branch** pick **main**, then the folder box **/docs**, click **Save**.
+3. Wait about 2 minutes, refresh: the page shows "Your site is live at https://sigmaultraalpham3n-stack.github.io/trendscope/".
+
+### ☐ A36. Publish 0.2.1 (Trendscope) — free
+Needs A31's two secrets (the RELEASES_TOKEN keeps working after the rename). social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait about 10 minutes for the green tick. Then the website's **Download for Windows** button works. Copies already on 0.2.0 get the update by themselves and turn into Trendscope.
+
+### ☐ A37. Optional: update the backend and Discord — free
+- New PowerShell window, one line at a time: `cd C:\Users\Katie\Claude\social-intel-desktop`, `git checkout main`, `git pull`, `pnpm.cmd install`, `node scripts/deploy-backend.mjs` (feedback and access emails then come from "Trendscope"; their subject tags stay `[SocialIntel Feedback]` / `[SocialIntel Access]` so Gmail searches keep working).
+- If the Discord server is set up: run the Discord setup again (scripts/discord-setup/README.md, "Update later"); it renames the server and updates the posts.
+
 ## Public release (2026-12-14)
 
 ### ☐ A28. Merge the pull requests — free
@@ -56,6 +80,9 @@ Steps are in the "Add US focus, account tracking, highlights" thread: create the
 In the app: **Tracked Accounts** > pick YouTube or Twitch > type `@name` or paste the channel link > **Track**.
 
 ## Sharing
+
+### ☐ A30. Create the Social Intel Discord server — free
+Follow `scripts/discord-setup/README.md` (also in project files at `discord/DISCORD_SETUP.md`): create an empty server, make a temporary setup bot, run one PowerShell command. About 10 minutes.
 
 ### ☐ A20. Share the app with one person (view only) — free
 1. Deploy the backend update and install v0.1.3 (steps in the "Share app with one viewer" thread).

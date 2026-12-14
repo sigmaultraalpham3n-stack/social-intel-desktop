@@ -2,6 +2,14 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Trendscope rename + website 0.2.1 (2026-12-14, branch claude/project-thread-ed9ivz)
+- App renamed "Social Intel" -> "Trendscope" everywhere people see it (window, tray, sign-in, sidebar, Guide, installer Trendscope-Setup-<v>.exe, Trendscope.exe, desktop/Start shortcuts, uninstall entry). Kept on purpose: appId app.socialintel.desktop, data folder %APPDATA%\Social Intel (index.ts sets userData), Supabase names, feedback/access email subject tags, repo name social-intel-desktop.
+- Installer: build/installer.nsh deletes leftover "Social Intel.lnk" (desktop + Start) and rewrites the Start link; electron-builder renames a kept old desktop link. Test-built in the cloud (fake wine) OK.
+- Updates: releases carry Trendscope-Setup-<v>.exe, Trendscope-Setup.exe, SocialIntel-Setup-<v>.exe, SocialIntel-Setup.exe (identical) + latest.json (file = SocialIntel name, so 0.2.0 accepts it). Updater looks up sigmaultraalpham3n-stack/trendscope then social-intel-download and trusts both download prefixes.
+- Website: social-intel-download repo (to be renamed trendscope), docs/ folder, GitHub Pages; static HTML/CSS/JS, fresh sample-data screenshots. URL https://sigmaultraalpham3n-stack.github.io/trendscope/.
+- Discord setup (PR #6 merged into this branch): server name and posts say Trendscope, download post links the website.
+- Trailer not re-rendered (Jackson, 2026-12-14); existing trailer files still say Social Intel.
+
 ## Public release 0.2.0 (2026-12-14, branch claude/project-thread-u9wtpd on top of 0.1.8)
 - Migration 000026: app.viewer.role (member | co_owner), max 100 people; app.is_co_owner / app.is_admin; app.access_requests (pending logins read nothing, 200 waiting cap); my_role() returns owner | co_owner | viewer | pending. Clean slate: tracked_accounts, connected_accounts, own_* and new performance_links are personal (each person sees only their own); saved-item / saved-topic alerts generated per person. Limits: 25 tracked accounts for owner and co-owners, 10 for members, 150 distinct YouTube channels overall. Co-owners get all owner settings (schedules, budget caps, pause, feedback, usage panels) through admin-checked RPCs.
 - Edge Functions: manage-viewer (create with role, approve, deny, set-role owner-only, remove, set-password; rules in backend/edge/src/people.ts), new public request-access (rate limited, never reveals whether an email exists), collect-own per person, tiktok-oauth per person, collect-tracked per person.
@@ -36,6 +44,8 @@
 - Migration 000022: tracked_accounts (max 25, trigger), highlights, highlight_checks, v_tracked_accounts / v_tracked_items / v_highlights, cron jobs, highlight-retention (30 days), DQ check watches the new jobs.
 - Kick (000023, app 0.1.5): `backend/integrations/src/kick/kick.ts` (client-credentials token from id.kick.com, GET api.kick.com/public/v1/channels?slug=). Live broadcasts stored as livestream items (id = broadcaster id + start time). No VOD/clip endpoints in Kick's public API (KickDevDocs issue #464), so no Kick highlights. Needs secrets KICK_CLIENT_ID/SECRET. tracked_accounts.is_live set by collect-tracked for every platform.
 - Desktop: Highlights tab (Discover), Tracked Accounts tab (Personal), IPC tracked:add/remove/refresh, data queries tracked/highlights. Missing views (before deploy) show empty pages, not errors.
+
+**2026-12-14 Discord:** `scripts/discord-setup` builds the community server (roles Owner/Co-owner/Mod/Helper/Beta Tester/Giveaway Winner, read-only START HERE channels, community, beta and staff areas). Download link points at the public `social-intel-download` repo (releases/latest). Waiting on Jackson to run it (USER_ACTIONS A30).
 
 ## Completed
 - Read and confirmed the full spec.

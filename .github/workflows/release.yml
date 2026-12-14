@@ -1,9 +1,9 @@
 name: Release
 # Builds the Windows installer and publishes it on the public download page
-# (github.com/sigmaultraalpham3n-stack/social-intel-download/releases).
+# (github.com/sigmaultraalpham3n-stack/trendscope/releases).
 # Run it from GitHub: Actions > Release > Run workflow. The version is apps/desktop/package.json's.
 # Needs two repository secrets (Settings > Secrets and variables > Actions):
-#   RELEASES_TOKEN              fine-grained token with "Contents: Read and write" on social-intel-download only
+#   RELEASES_TOKEN              fine-grained token with "Contents: Read and write" on the download repo (trendscope, formerly social-intel-download) only
 #   SUPABASE_PUBLISHABLE_KEY    the project's publishable (public) key; it identifies the project, it is not a password
 # Windows minutes count double on private repos: one run is about 10 minutes (20 of the 2,000 free minutes a month).
 on:
@@ -20,7 +20,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 40
     env:
-      DOWNLOAD_REPO: sigmaultraalpham3n-stack/social-intel-download
+      DOWNLOAD_REPO: sigmaultraalpham3n-stack/trendscope
       SUPABASE_URL: https://ikcovmwyijzkafqzouqb.supabase.co
     steps:
       - uses: actions/checkout@v5
@@ -43,14 +43,22 @@ jobs:
           printf 'MAIN_VITE_SUPABASE_URL=%s\nMAIN_VITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_URL" "$KEY" > apps/desktop/.env.local
       - name: Build the installer
         run: pnpm dist:win
-      - name: Checksum and stable file name
+      # Files on each release (all .exe files are the same bytes):
+      #   Trendscope-Setup-<v>.exe     the installer (the in-app updater of 0.2.1 and later downloads this)
+      #   Trendscope-Setup.exe         stable link for the website: .../releases/latest/download/Trendscope-Setup.exe
+      #   SocialIntel-Setup-<v>.exe    for copies still on 0.2.0 (named "Social Intel"); their updater only knows this name
+      #   SocialIntel-Setup.exe        keeps the old download link working
+      #   latest.json                  version + SHA-512 checksum; names the SocialIntel copy so 0.2.0 accepts it
+      - name: Checksum and stable file names
         id: files
         shell: bash
         run: |
           VERSION=$(node -p "require('./apps/desktop/package.json').version")
           DIR="apps/desktop/release/$VERSION"
+          cp "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup-$VERSION.exe"
+          cp "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/Trendscope-Setup.exe"
+          cp "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe"
           node scripts/release-manifest.mjs "$DIR"
-          cp "$DIR/SocialIntel-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "dir=$DIR" >> "$GITHUB_OUTPUT"
       - name: Publish on the download page
@@ -64,6 +72,7 @@ jobs:
           if gh release view "v$VERSION" --repo "$DOWNLOAD_REPO" >/dev/null 2>&1; then
             echo "::error::v$VERSION is already published. Raise the version in apps/desktop/package.json first."; exit 1
           fi
-          NOTES="Social Intel $VERSION for Windows 10/11 (64-bit). Download SocialIntel-Setup.exe below. If Windows says \"Windows protected your PC\", click More info, then Run anyway. Already installed? The app offers this update by itself."
-          gh release create "v$VERSION" --repo "$DOWNLOAD_REPO" --title "Social Intel $VERSION" --notes "$NOTES" --latest \
+          NOTES="Trendscope $VERSION for Windows 10/11 (64-bit). Download Trendscope-Setup.exe below, or use the website https://sigmaultraalpham3n-stack.github.io/trendscope/ (SocialIntel-Setup.exe is the same file under the app's old name). If Windows says \"Windows protected your PC\", click More info, then Run anyway. Already installed? The app offers this update by itself."
+          gh release create "v$VERSION" --repo "$DOWNLOAD_REPO" --title "Trendscope $VERSION" --notes "$NOTES" --latest \
+            "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/Trendscope-Setup.exe" \
             "$DIR/SocialIntel-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe" "$DIR/latest.json"

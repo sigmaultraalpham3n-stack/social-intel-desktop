@@ -1,5 +1,11 @@
 # Known Limitations
 
+## Trendscope rename (0.2.1)
+- A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
+- The old name stays where nobody sees it: appId, the data folder %APPDATA%\Social Intel, repository social-intel-desktop, Supabase, and the email subject tags.
+- The promo trailer still shows the old name (not re-rendered).
+- The website's download button only works once 0.2.1 is published (A36) and the repo is public.
+
 ## Public release and free-tier limits (0.2.0)
 - Everything stays $0. Limits that matter with many people:
   - YouTube Data API: 10,000 units a day shared by everyone. Tracked channels are capped at 150 distinct channels overall (each costs about 24 units a day), linked own channels about 12 units a day each, plus the trend collectors. Past roughly 150-200 active people, checks would need to slow down.

@@ -1,6 +1,13 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.2.1",
+    items: [
+      { title: "New name: Trendscope", text: "Social Intel is now called Trendscope. Same app, same login, same data. Your desktop and Start menu shortcuts were renamed for you." },
+      { title: "Website", text: "Trendscope has its own website with the download link and install steps. Share it with anyone who wants the app." },
+    ],
+  },
+  {
     version: "0.2.0",
     items: [
       { title: "Your own space", text: "Your saved items, tracked accounts, Performance accounts and alerts are private to your login. Everyone starts with a clean slate." },

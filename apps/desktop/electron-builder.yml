@@ -1,5 +1,5 @@
 appId: app.socialintel.desktop
-productName: Social Intel
+productName: Trendscope
 directories:
   output: release/${version}
   buildResources: build
@@ -21,11 +21,12 @@ nsis:
   # build/installer.nsh rewrites it after each install so it always points at the current exe and icon.
   createDesktopShortcut: always
   createStartMenuShortcut: true
-  # Keep this name stable: the shortcut file is "Social Intel.lnk", and renaming it would orphan the old one.
-  shortcutName: Social Intel
+  # Keep this name stable from now on: the shortcut file is "Trendscope.lnk". (Before 0.2.1 the app was called
+  # "Social Intel"; build/installer.nsh removes those old shortcuts so people don't end up with two.)
+  shortcutName: Trendscope
   installerIcon: build/icon.ico
   uninstallerIcon: build/icon.ico
   installerHeaderIcon: build/icon.ico
   include: build/installer.nsh
-  uninstallDisplayName: Social Intel
-  artifactName: SocialIntel-Setup-${version}.${ext}
+  uninstallDisplayName: Trendscope
+  artifactName: Trendscope-Setup-${version}.${ext}

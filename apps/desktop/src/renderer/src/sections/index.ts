@@ -9,7 +9,7 @@ export interface SectionDef {
 
 /** The 14 sections from the spec plus Guide, Highlights, Tracked Accounts, Weekly Recap, Feedback and Lifetime, in sidebar order. */
 export const SECTIONS: SectionDef[] = [
-  { id: "guide", label: "Guide", group: "Start", icon: "?", blurb: "How to use Social Intel, step by step: start here" },
+  { id: "guide", label: "Guide", group: "Start", icon: "?", blurb: "How to use Trendscope, step by step: start here" },
   { id: "overview", label: "Overview", group: "Discover", icon: "◎", shortcut: "Ctrl+1", blurb: "Everything happening across your platforms at a glance" },
   { id: "trending-now", label: "Trending Now", group: "Discover", icon: "▲", shortcut: "Ctrl+2", blurb: "The highest-scoring items right now" },
   { id: "emerging", label: "Emerging Trends", group: "Discover", icon: "◢", shortcut: "Ctrl+3", blurb: "Items growing fast before they peak" },

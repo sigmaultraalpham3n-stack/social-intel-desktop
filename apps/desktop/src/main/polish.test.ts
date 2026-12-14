@@ -84,6 +84,6 @@ describe("tray mini-view", () => {
     expect(t.items[0]!.label).toBe("1. Rock && Roll live  ·  Twitch 97");
     expect(t.items[1]!.label).toBe("2. B  ·  YouTube");
     expect(t.tooltip.length).toBeLessThanOrEqual(127);
-    expect(trayTop([]).tooltip).toBe("Social Intel");
+    expect(trayTop([]).tooltip).toBe("Trendscope");
   });
 });

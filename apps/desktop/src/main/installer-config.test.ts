@@ -18,10 +18,14 @@ function icoSizes(file: string): number[] {
 describe("installer, icon and desktop shortcut", () => {
   it("always creates the desktop shortcut under a stable name and runs the custom install step", () => {
     expect(builderYml).toMatch(/^\s+createDesktopShortcut: always$/m);
-    expect(builderYml).toMatch(/^\s+shortcutName: Social Intel$/m);
+    expect(builderYml).toMatch(/^\s+shortcutName: Trendscope$/m);
+    expect(builderYml).toMatch(/^appId: app\.socialintel\.desktop$/m); // never change: installs and updates are matched by it
     expect(builderYml).toMatch(/^\s+include: build\/installer\.nsh$/m);
     const nsh = readFileSync(join(root, "build/installer.nsh"), "utf8");
     expect(nsh).toMatch(/!macro customInstall[\s\S]*CreateShortCut "\$newDesktopLink" "\$appExe"/);
+    // Old "Social Intel" shortcuts are removed so nobody ends up with two icons after the rename.
+    expect(nsh).toContain('Delete "$DESKTOP\\Social Intel.lnk"');
+    expect(nsh).toContain('Delete "$SMPROGRAMS\\Social Intel.lnk"');
   });
 
   it("uses the multi-size icon for the exe and installer", () => {

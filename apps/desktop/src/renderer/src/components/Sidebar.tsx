@@ -19,7 +19,7 @@ export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle,
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">
       <div className="sidebar-top">
-        {!collapsed && <span className="brand"><span className="brand-mark" />Social Intel</span>}
+        {!collapsed && <span className="brand"><span className="brand-mark" />Trendscope</span>}
         <button className="icon-btn" onClick={onToggle} title="Collapse sidebar (Ctrl+B)" aria-label="Toggle sidebar">
           <Icon name={collapsed ? "chevronRight" : "chevronLeft"} size={16} />
         </button>

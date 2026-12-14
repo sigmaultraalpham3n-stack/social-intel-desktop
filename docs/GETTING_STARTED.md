@@ -1,6 +1,6 @@
-# Social Intel: Getting Started
+# Trendscope: Getting Started
 
-Social Intel is a Windows app that shows what's trending on YouTube, Twitch and Kick right now: the fastest-growing videos, streams, clips, topics and creators, updated around the clock. It also tracks the channels you care about and shows how your own channels are doing.
+Trendscope is a Windows app that shows what's trending on YouTube, Twitch and Kick right now: the fastest-growing videos, streams, clips, topics and creators, updated around the clock. It also tracks the channels you care about and shows how your own channels are doing.
 
 This guide takes you from download to expert, one step at a time. You don't need any technical knowledge.
 
@@ -12,27 +12,26 @@ This guide takes you from download to expert, one step at a time. You don't need
 
 ## 2. Download the app
 
-1. Open this link in your web browser: **https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest**
-2. Scroll down to the section called **Assets**.
-3. Click **SocialIntel-Setup.exe**. Your browser downloads it (about 120 MB).
-4. If your browser asks whether to keep the file, click **Keep** (in Edge: click the three dots next to the download, then **Keep**, then **Keep anyway**).
+1. Open the Trendscope website in your web browser: **https://sigmaultraalpham3n-stack.github.io/trendscope/**
+2. Click the big **Download for Windows** button. Your browser downloads **Trendscope-Setup.exe** (about 120 MB).
+3. If your browser asks whether to keep the file, click **Keep** (in Edge: click the three dots next to the download, then **Keep**, then **Keep anyway**).
 
-Only download Social Intel from the link above or from the official Discord server. Never install a copy someone sends you directly.
+Only download Trendscope from the website above (or its download page, **https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest**) or from the official Discord server. Never install a copy someone sends you directly.
 
 ## 3. Install it
 
-1. Open your **Downloads** folder and double-click **SocialIntel-Setup.exe**.
+1. Open your **Downloads** folder and double-click **Trendscope-Setup.exe**.
 2. Windows may show a blue box that says **"Windows protected your PC"**. This happens because the app is new and not yet signed with a paid certificate. It is safe:
    1. Click **More info** (small text under the message).
    2. Click **Run anyway**.
 3. The installer opens. Click **Next**, keep the suggested folder, and click **Install**.
-4. When it finishes, leave **Run Social Intel** ticked and click **Finish**.
+4. When it finishes, leave **Run Trendscope** ticked and click **Finish**.
 
-A **Social Intel** shortcut is now on your desktop and in the Start menu.
+A **Trendscope** shortcut is now on your desktop and in the Start menu.
 
 ## 4. Get access (first time only)
 
-Social Intel is invite-only. You need a login that the owner approves.
+Trendscope is invite-only. You need a login that the owner approves.
 
 **If you don't have a login yet:**
 
@@ -55,7 +54,7 @@ You stay signed in, even after restarting your PC. Forgot your password? Ask the
 
 ## 6. Your own clean slate
 
-Everyone who uses Social Intel gets their own private space:
+Everyone who uses Trendscope gets their own private space:
 
 - **Shared by everyone:** the trend data (Trending Now, Emerging Trends, Trending Videos, Topics, Creators, Highlights, Genres, Platforms, Weekly Recap).
 - **Private to you:** your saved items, tracked accounts, your linked accounts in Performance, your alerts and alert settings, your Lifetime stats and your app settings. Nobody else using the app can see them, and you start with none.
@@ -105,7 +104,7 @@ Performance shows your own channel's numbers: subscribers or followers, total vi
 **YouTube (takes 30 seconds, no sign-in needed):**
 
 1. Find your channel handle: open YouTube, click your profile picture, then **View your channel**. The handle is the name starting with **@** under your channel name (for example **@yourname**).
-2. In Social Intel, click **Performance** in the menu (under Personal).
+2. In Trendscope, click **Performance** in the menu (under Personal).
 3. In the **YouTube** box, type your handle (for example **@yourname**).
 4. Click **Link**.
 5. Your numbers appear within a minute. If they don't, click **Check now**. After that they update by themselves every few hours.
@@ -120,7 +119,7 @@ If it says the channel wasn't found, check the handle on your channel page and t
 4. When the page says **"TikTok connected"**, close the browser tab and go back to the app.
 5. Click **Check now**. Your TikTok numbers appear.
 
-Social Intel never sees your TikTok password and can't post or change anything. You can remove it any time with **Remove**. TikTok linking only works once TikTok has approved the app; if it doesn't work yet, try again later.
+Trendscope never sees your TikTok password and can't post or change anything. You can remove it any time with **Remove**. TikTok linking only works once TikTok has approved the app; if it doesn't work yet, try again later.
 
 ## 9. Track accounts
 
@@ -138,7 +137,7 @@ You can track up to 10 accounts. Click **Remove** on an account to stop tracking
 - The app tells you when something breaks out, grows unusually fast, or when something you saved jumps. They appear under **Notifications** and as Windows pop-ups.
 - Turn kinds of alerts on or off under **Notifications**.
 - Under **Settings** you can choose the morning digest (the top 5 breakouts each morning), live pop-ups for your tracked accounts, the Monday weekly recap pop-up, sounds and more.
-- When you close the window, Social Intel keeps running next to the clock (bottom right of the screen) so alerts keep arriving. To quit completely, right-click its icon there and click **Quit**. You can change this in **Settings**.
+- When you close the window, Trendscope keeps running next to the clock (bottom right of the screen) so alerts keep arriving. To quit completely, right-click its icon there and click **Quit**. You can change this in **Settings**.
 
 ## 11. Lifetime and achievements
 
@@ -147,11 +146,13 @@ Open **Lifetime** (at the bottom of the menu) to see your profile: total time in
 ## 12. Send feedback or get help
 
 - Click **Feedback** in the menu, choose **Idea**, **Problem** or **Other**, write a message and click **Send**. It goes straight to the owner.
-- Or ask in the **help** channel of the Social Intel Discord server.
+- Or ask in the **help** channel of the Trendscope Discord server.
 
 ## 13. Updates
 
 When a new version is ready, a banner appears at the top of the app. Click **Install now**. The app closes, updates itself and your desktop shortcut keeps working. Your login, saved items and settings are kept.
+
+The app used to be called **Social Intel**. If you had it installed, updating renames it to Trendscope for you: same login, same data, and your shortcut is renamed (you won't get a second one).
 
 You can also download the latest version from the link in section 2 at any time and install it over the old one.
 
@@ -160,12 +161,12 @@ You can also download the latest version from the link in section 2 at any time 
 - **"Windows protected your PC" when installing:** click **More info**, then **Run anyway** (see section 3).
 - **"Sign-in failed":** check the email and password. Passwords are case-sensitive. Ask the owner to set a new password if needed.
 - **"Waiting for approval":** your request hasn't been approved yet. Check again later.
-- **"This login has no access":** your access was removed, or this isn't your Social Intel login.
+- **"This login has no access":** your access was removed, or this isn't your Trendscope login.
 - **A page says "Not available":** that number isn't provided by the platform. The app never makes numbers up.
 - **A page is empty:** the data may still be collecting (the first collection takes a few hours), or try **Refresh**.
 - **Performance shows nothing:** link your account first (section 8), then click **Check now**.
 - **The app disappeared when I closed it:** it's still running next to the clock. Double-click its icon there to open it.
-- **Uninstall:** Windows Settings > Apps > Installed apps > Social Intel > three dots > **Uninstall**.
+- **Uninstall:** Windows Settings > Apps > Installed apps > Trendscope > three dots > **Uninstall**.
 
 ## 15. Privacy
 
