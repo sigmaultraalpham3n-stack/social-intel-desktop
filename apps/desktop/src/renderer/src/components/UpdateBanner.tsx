@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { UpdateInfo } from "@sid/validation";
 import { Icon } from "./Icons";
 
-/** Shows "Version X is ready" when a newer installer has been built on this PC. Checks at start and hourly. */
+/** Shows "Version X is ready" when the download page has a newer version. Checks at start and hourly. */
 export function UpdateBanner() {
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [dismissed, setDismissed] = useState<string | null>(null);
@@ -20,13 +20,13 @@ export function UpdateBanner() {
       <Icon name="refresh" size={16} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <b>Version {info.version} is ready</b>
-        <span className="faint small"> · you have {info.current}. The app closes, the installer opens; click through it and your settings are kept.</span>
+        <span className="faint small"> · you have {info.current}. Install now downloads it (about 120 MB), checks it, then the installer opens; your login and settings are kept.</span>
         {error && <div className="small" style={{ color: "var(--warn)" }}>{error}</div>}
       </div>
       <button className="btn" onClick={() => setDismissed(info.version)}>Later</button>
       <button className="btn primary" disabled={busy}
-        onClick={() => { setBusy(true); setError(null); void window.desktop.update.install().then((r) => { if (!r.started) setError("The installer wasn't found any more."); }).catch((e: Error) => setError(e.message)).finally(() => setBusy(false)); }}>
-        Install now
+        onClick={() => { setBusy(true); setError(null); void window.desktop.update.install().then((r) => { if (!r.started) setError("No newer version was found. Try again later."); }).catch((e: Error) => setError(e.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, ""))).finally(() => setBusy(false)); }}>
+        {busy ? "Downloading…" : "Install now"}
       </button>
     </div>
   );

@@ -13,7 +13,7 @@ import { RoleContext } from "./lib/role";
 import { CheatSheet, WhatsNew } from "./components/Overlays";
 import { clearDataCache, prefetch } from "./lib/useData";
 import { installClickSounds, play } from "./lib/sound";
-import { enterTab } from "./lib/tabtime";
+import { enterTab, tabSeconds } from "./lib/tabtime";
 import { markWhatsNewSeen, pendingWhatsNew } from "./lib/whatsnew";
 import { useFullscreen } from "./lib/fullscreen";
 
@@ -38,6 +38,8 @@ const HighlightsView = lazy(() => import("./views/HighlightsView").then((m) => (
 const TrackedView = lazy(() => import("./views/TrackedView").then((m) => ({ default: m.TrackedView })));
 const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default: m.RecapView })));
 const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
+const GuideView = lazy(() => import("./views/GuideView").then((m) => ({ default: m.GuideView })));
+const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
 /** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
 function warmUp(): void {
@@ -59,7 +61,8 @@ const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
 
 export function App() {
-  const [active, setActive] = useState(() => localStorage.getItem(LAST_SECTION_KEY) ?? "overview");
+  // First launch on this PC opens the Guide; after that, the page you were on last.
+  const [active, setActive] = useState(() => localStorage.getItem(LAST_SECTION_KEY) ?? "guide");
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === "1");
   const [version, setVersion] = useState<string | null>(null);
   const [auth, setAuth] = useState<AuthStatus | null>(null);
@@ -73,7 +76,10 @@ export function App() {
 
   useEffect(() => installClickSounds(), []);
   useEffect(() => { enterTab(active); }, [active]);
-  const notes = version && notesClosed !== version ? pendingWhatsNew(version) : null;
+  // A brand-new install opens the Guide instead of "What's new" (there is nothing "new" to someone who just arrived).
+  const [firstLaunch] = useState(() => localStorage.getItem(LAST_SECTION_KEY) === null);
+  useEffect(() => { if (firstLaunch && version) { markWhatsNewSeen(version); localStorage.setItem(LAST_SECTION_KEY, "guide"); } }, [firstLaunch, version]);
+  const notes = version && !firstLaunch && notesClosed !== version ? pendingWhatsNew(version) : null;
 
   useEffect(() => {
     void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null, role: null }));
@@ -134,6 +140,16 @@ export function App() {
     return () => { off(); clearInterval(t); };
   }, [signedIn, active]);
 
+  // Usage sync: this login's minutes and time per page go to the cloud every 5 minutes (Lifetime page, and the owner's
+  // view of each shared login). Failures are silent; the counters keep going on this PC.
+  useEffect(() => {
+    if (!signedIn) return;
+    const sync = () => void window.desktop.usageSync(tabSeconds()).catch(() => undefined);
+    const first = setTimeout(sync, 20_000);
+    const t = setInterval(sync, 5 * 60_000);
+    return () => { clearTimeout(first); clearInterval(t); };
+  }, [signedIn]);
+
   useEffect(() => {
     if (!auth) return;
     if (!auth.signedIn) { clearDataCache(); return; }
@@ -146,13 +162,19 @@ export function App() {
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
   if (!auth.signedIn) return <Login status={auth} onDone={setAuth} />;
-  if (auth.role === "none") {
+  if (auth.role === "pending" || auth.role === "none") {
+    const pending = auth.role === "pending";
     return (
       <div className="login-wrap">
-        <section className="card" style={{ maxWidth: 460 }}>
-          <div className="card-title" style={{ marginBottom: 8 }}>This login has no access</div>
-          <p className="muted small">{auth.email ?? "This account"} isn't the owner or the shared viewer of this app. Ask the owner to share access with you.</p>
-          <button className="btn" onClick={() => void window.desktop.auth.signOut().then(setAuth)}><Icon name="logout" size={14} />Sign out</button>
+        <section className="card" style={{ maxWidth: 480 }}>
+          <div className="card-title" style={{ marginBottom: 8 }}>{pending ? "Waiting for approval" : "This login has no access"}</div>
+          <p className="muted small">{pending
+            ? `Your request for ${auth.email ?? "this login"} has been sent. The owner approves new people by hand. Check back later: press "Check again", or just open the app again later.`
+            : `${auth.email ?? "This account"} isn't one of the app's people (it may have been removed). Ask the owner for access.`}</p>
+          <span style={{ display: "flex", gap: 8 }}>
+            {pending && <button className="btn primary" onClick={() => void window.desktop.auth.status().then(setAuth)}><Icon name="refresh" size={14} />Check again</button>}
+            <button className="btn" onClick={() => void window.desktop.auth.signOut().then(setAuth)}><Icon name="logout" size={14} />Sign out</button>
+          </span>
         </section>
       </div>
     );
@@ -177,7 +199,9 @@ export function App() {
     notifications: <NotificationsView onUnread={setUnread} />,
     recap: <RecapView />,
     feedback: <FeedbackView />,
-    settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,
+    settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
+    lifetime: <LifetimeView email={auth.email} go={select} />,
+    guide: <GuideView go={select} />,
   };
 
   return (
@@ -193,7 +217,7 @@ export function App() {
             <div className="sub faint small">{section.blurb}</div>
           </div>
           <div className="header-actions">
-            {role === "viewer" && <span className="badge" title="Shared view: you can change your own saved items, alerts and appearance only">View only</span>}
+            {role === "co_owner" && <span className="badge" title="You have the owner's powers, except making or removing co-owners">Co-owner</span>}
             <span className="live-pill"><span className="pulse" />Live data</span>
             <button className="icon-btn" onClick={() => setKeysOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><Icon name="keyboard" size={16} /></button>
             <button className="icon-btn" onClick={() => setFullscreen(!fullscreen)} title={fullscreen ? "Leave full screen (F11 or Esc)" : "Full screen (F11)"} aria-label="Toggle full screen"><Icon name="fullscreen" size={16} /></button>

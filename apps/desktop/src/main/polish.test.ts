@@ -3,7 +3,7 @@ vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, BrowserWindow: clas
 vi.mock("../../build/icon.png?asset", () => ({ default: "icon.png" }));
 vi.mock("../../build/tray.ico?asset", () => ({ default: "tray.ico" }));
 vi.mock("./backend", () => ({}));
-const { bump, localDate } = await import("./usage");
+const { bump, localDate, seedLifetime } = await import("./usage");
 const { digestBody, digestDue, newlyLive, trayTop, weeklyDue } = await import("./background");
 
 describe("usage counter", () => {
@@ -21,6 +21,16 @@ describe("usage counter", () => {
     for (let i = 1; i <= 70; i++) days = bump(days, `2026-01-${String(i).padStart(3, "0")}`, { openMinutes: 1 });
     expect(days).toHaveLength(60);
     expect(days[0]!.date).toBe("2026-01-011");
+  });
+  it("starts lifetime totals from the kept days once, then keeps the saved totals", () => {
+    const days = [
+      { date: "2026-12-01", openMinutes: 10, activeMinutes: 4, launches: 1 },
+      { date: "2026-12-02", openMinutes: 20, activeMinutes: 6, launches: 2 },
+    ];
+    expect(seedLifetime(undefined, days, "2026-12-14")).toEqual({ since: "2026-12-01", openMinutes: 30, activeMinutes: 10, launches: 3 });
+    expect(seedLifetime({ since: "2026-01-01", openMinutes: 900, activeMinutes: 500, launches: 40 }, days, "2026-12-14"))
+      .toEqual({ since: "2026-01-01", openMinutes: 900, activeMinutes: 500, launches: 40 });
+    expect(seedLifetime({ since: "x", openMinutes: "bad" }, [], "2026-12-14")).toEqual({ since: "2026-12-14", openMinutes: 0, activeMinutes: 0, launches: 0 });
   });
   it("formats local dates", () => {
     expect(localDate(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");

@@ -1,10 +1,10 @@
 {
   "name": "@sid/desktop",
   "productName": "Social Intel",
-  "version": "0.1.7",
+  "version": "0.2.0",
   "private": true,
   "description": "Personal social intelligence platform for Windows",
-  "author": "Jackson",
+  "author": "Social Intel",
   "main": "out/main/index.js",
   "scripts": {
     "dev": "electron-vite dev",

@@ -17,6 +17,16 @@ const api: DesktopApi = {
     status: () => ipcRenderer.invoke("auth:status") as Promise<IpcResponses["auth:status"]>,
     signIn: (email, password) => ipcRenderer.invoke("auth:sign-in", { email, password }) as Promise<IpcResponses["auth:sign-in"]>,
     signOut: () => ipcRenderer.invoke("auth:sign-out") as Promise<IpcResponses["auth:sign-out"]>,
+    requestAccess: (req) => ipcRenderer.invoke("access:request", req.note ? req : { email: req.email, password: req.password, name: req.name }) as Promise<IpcResponses["access:request"]>,
+  },
+  own: {
+    linkYoutube: (handle) => ipcRenderer.invoke("own:link-youtube", { handle }) as Promise<IpcResponses["own:link-youtube"]>,
+    refresh: () => ipcRenderer.invoke("own:refresh") as Promise<IpcResponses["own:refresh"]>,
+    disconnect: (accountId) => ipcRenderer.invoke("own:disconnect", { accountId }) as Promise<IpcResponses["own:disconnect"]>,
+  },
+  access: {
+    list: () => ipcRenderer.invoke("access:list") as Promise<IpcResponses["access:list"]>,
+    decide: (userId, approve, role) => ipcRenderer.invoke("access:decide", role ? { userId, approve, role } : { userId, approve }) as Promise<IpcResponses["access:decide"]>,
   },
   query: (q) => ipcRenderer.invoke("data:query", q) as Promise<IpcResponses["data:query"]>,
   connectTikTok: () => ipcRenderer.invoke("own:connect-tiktok") as Promise<IpcResponses["own:connect-tiktok"]>,
@@ -61,10 +71,15 @@ const api: DesktopApi = {
   digestNow: () => ipcRenderer.invoke("digest:now") as Promise<IpcResponses["digest:now"]>,
   sendFeedback: (kind, message, name) => ipcRenderer.invoke("feedback:send", name ? { kind, message, name } : { kind, message }) as Promise<IpcResponses["feedback:send"]>,
   viewer: {
-    get: () => ipcRenderer.invoke("viewer:get") as Promise<IpcResponses["viewer:get"]>,
-    create: (email, password) => ipcRenderer.invoke("viewer:create", { email, password }) as Promise<IpcResponses["viewer:create"]>,
-    remove: () => ipcRenderer.invoke("viewer:remove") as Promise<IpcResponses["viewer:remove"]>,
+    list: () => ipcRenderer.invoke("viewer:list") as Promise<IpcResponses["viewer:list"]>,
+    create: (email, password, name, role) => ipcRenderer.invoke("viewer:create", { email, password, ...(name ? { name } : {}), ...(role ? { role } : {}) }) as Promise<IpcResponses["viewer:create"]>,
+    setRole: (userId, role) => ipcRenderer.invoke("viewer:set-role", { userId, role }) as Promise<IpcResponses["viewer:set-role"]>,
+    remove: (userId) => ipcRenderer.invoke("viewer:remove", { userId }) as Promise<IpcResponses["viewer:remove"]>,
+    setPassword: (userId, password) => ipcRenderer.invoke("viewer:set-password", { userId, password }) as Promise<IpcResponses["viewer:set-password"]>,
+    details: (userId) => ipcRenderer.invoke("viewer:details", { userId }) as Promise<IpcResponses["viewer:details"]>,
   },
+  usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,
+  lifetime: () => ipcRenderer.invoke("lifetime:get") as Promise<IpcResponses["lifetime:get"]>,
   on: (event, cb) => {
     const channel = EVENTS[event];
     const listener = (_e: IpcRendererEvent, arg?: unknown) => cb(typeof arg === "string" ? arg : undefined);

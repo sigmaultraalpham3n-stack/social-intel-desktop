@@ -1,0 +1,69 @@
+name: Release
+# Builds the Windows installer and publishes it on the public download page
+# (github.com/sigmaultraalpham3n-stack/social-intel-download/releases).
+# Run it from GitHub: Actions > Release > Run workflow. The version is apps/desktop/package.json's.
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   RELEASES_TOKEN              fine-grained token with "Contents: Read and write" on social-intel-download only
+#   SUPABASE_PUBLISHABLE_KEY    the project's publishable (public) key; it identifies the project, it is not a password
+# Windows minutes count double on private repos: one run is about 10 minutes (20 of the 2,000 free minutes a month).
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+concurrency:
+  group: release
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      DOWNLOAD_REPO: sigmaultraalpham3n-stack/social-intel-download
+      SUPABASE_URL: https://ikcovmwyijzkafqzouqb.supabase.co
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Configure the app (public values only)
+        shell: bash
+        env:
+          KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then echo "::error::Add the SUPABASE_PUBLISHABLE_KEY repository secret first"; exit 1; fi
+          printf 'MAIN_VITE_SUPABASE_URL=%s\nMAIN_VITE_SUPABASE_PUBLISHABLE_KEY=%s\n' "$SUPABASE_URL" "$KEY" > apps/desktop/.env.local
+      - name: Build the installer
+        run: pnpm dist:win
+      - name: Checksum and stable file name
+        id: files
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./apps/desktop/package.json').version")
+          DIR="apps/desktop/release/$VERSION"
+          node scripts/release-manifest.mjs "$DIR"
+          cp "$DIR/SocialIntel-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+      - name: Publish on the download page
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          VERSION: ${{ steps.files.outputs.version }}
+          DIR: ${{ steps.files.outputs.dir }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then echo "::error::Add the RELEASES_TOKEN repository secret first"; exit 1; fi
+          if gh release view "v$VERSION" --repo "$DOWNLOAD_REPO" >/dev/null 2>&1; then
+            echo "::error::v$VERSION is already published. Raise the version in apps/desktop/package.json first."; exit 1
+          fi
+          NOTES="Social Intel $VERSION for Windows 10/11 (64-bit). Download SocialIntel-Setup.exe below. If Windows says \"Windows protected your PC\", click More info, then Run anyway. Already installed? The app offers this update by itself."
+          gh release create "v$VERSION" --repo "$DOWNLOAD_REPO" --title "Social Intel $VERSION" --notes "$NOTES" --latest \
+            "$DIR/SocialIntel-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe" "$DIR/latest.json"

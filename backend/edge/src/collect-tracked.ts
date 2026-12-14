@@ -4,23 +4,32 @@ import {
 import { parseAccountInput, TRACKABLE_PLATFORMS, type TrackablePlatform } from "@sid/shared";
 import { runJob, type JobSpec } from "@sid/jobs";
 import { supabaseBudgetGuard, supabaseCollectionStore, supabaseJobStore } from "@sid/store-supabase";
-import { authorize, env, json, logger, serve, serviceClient } from "./runtime";
+import { authorize, caller, env, json, logger, serve, serviceClient } from "./runtime";
 import { check } from "./own-store";
 import { itemIds, saveHighlights } from "./highlight-store";
 
 /**
- * Accounts the owner chose to track (any public YouTube or Twitch channel). Every 3 h, or right away for one account
- * when the desktop app adds it (POST {"id": "<tracked account id>"} with the owner's token).
+ * Accounts people chose to track (public YouTube, Twitch or Kick channels). Each person has their own list
+ * (migration 000026); a channel tracked by several people is looked up once and every copy is updated.
+ * Every 3 h for everyone, or from the app with a signed-in person's token: POST {"id": "<their tracked account id>"}
+ * right after adding one, or POST {} to re-check all of their own (accounts checked in the last 10 minutes are skipped).
  */
 const SPEC: JobSpec = { name: "collect-tracked", platform: null, everyMinutes: 180, respectsPause: true };
 
-interface TrackedRow { id: string; platform_id: string; input: string }
+interface TrackedRow { id: string; owner_id: string; platform_id: string; input: string; last_checked_at: string | null }
 
 serve(async (req) => {
   const log = logger("edge:collect-tracked");
   const db = serviceClient();
-  const trigger = await authorize(req, db);
-  if (!trigger) return json(401, { error: "unauthorized" });
+  let trigger: "schedule" | "manual" = "manual";
+  let onlyUser: string | null = null;
+  if (req.headers.get("x-cron-secret") && (await authorize(req, db)) === "schedule") {
+    trigger = "schedule";
+  } else {
+    const me = await caller(req, db);
+    if (!me || me.role === "pending") return json(401, { error: "unauthorized" });
+    onlyUser = me.userId;
+  }
   let onlyId: string | null = null;
   if (req.method === "POST") {
     const body = (await req.json().catch(() => ({}))) as { id?: unknown };
@@ -34,9 +43,24 @@ serve(async (req) => {
   const store = supabaseCollectionStore(db);
 
   const status = await runJob(SPEC, trigger, supabaseJobStore(db), log, async (runId) => {
-    let q = db.from("tracked_accounts").select("id, platform_id, input").order("added_at");
+    let q = db.from("tracked_accounts").select("id, owner_id, platform_id, input, last_checked_at").order("added_at");
     if (onlyId) q = q.eq("id", onlyId);
-    const rows = check(await q, "read tracked accounts") as TrackedRow[];
+    if (onlyUser) q = q.eq("owner_id", onlyUser);
+    let mine = check(await q, "read tracked accounts") as TrackedRow[];
+    if (onlyUser && !onlyId) mine = mine.filter((r) => !r.last_checked_at || Date.now() - Date.parse(r.last_checked_at) > 10 * 60_000);
+    // One lookup per distinct channel; every person's copy of it is updated with the result.
+    const groups = new Map<string, string[]>();
+    const rows: TrackedRow[] = [];
+    for (const r of mine) {
+      const key = `${r.platform_id}:${r.input}`;
+      if (!groups.has(key)) { groups.set(key, []); rows.push(r); }
+    }
+    if (rows.length) {
+      const keys = [...new Set(rows.map((r) => r.input))];
+      const all = check(await db.from("tracked_accounts").select("id, platform_id, input").in("input", keys), "read copies") as TrackedRow[];
+      for (const r of all) groups.get(`${r.platform_id}:${r.input}`)?.push(r.id);
+    }
+    const idsOf = (row: TrackedRow) => groups.get(`${row.platform_id}:${row.input}`) ?? [row.id];
     let itemsIn = 0, itemsNew = 0;
     const errors: string[] = [];
     // A missing or wrong key fails every account of that platform: skip the rest of them, keep the others going.
@@ -47,12 +71,12 @@ serve(async (req) => {
       const ref = (TRACKABLE_PLATFORMS as readonly string[]).includes(row.platform_id)
         ? parseAccountInput(row.platform_id as TrackablePlatform, row.input) : null;
       if (!ref) {
-        await db.from("tracked_accounts").update({ status: "not_found", error: "Not a valid handle or link", last_checked_at: now }).eq("id", row.id);
+        await db.from("tracked_accounts").update({ status: "not_found", error: "Not a valid handle or link", last_checked_at: now }).in("id", idsOf(row));
         continue;
       }
       const blocked = authFailed.get(ref.platform);
       if (blocked) {
-        await db.from("tracked_accounts").update({ status: "error", error: blocked.slice(0, 300), last_checked_at: now }).eq("id", row.id);
+        await db.from("tracked_accounts").update({ status: "error", error: blocked.slice(0, 300), last_checked_at: now }).in("id", idsOf(row));
         continue;
       }
       // Free APIs, but log the calls so quota use shows up next to everything else.
@@ -88,14 +112,14 @@ serve(async (req) => {
         check(await db.from("tracked_accounts").update({
           status: "active", error: null, last_checked_at: now, creator_id: creator.id, external_id: p.externalId, is_live: snap.live,
           handle: p.handle, display_name: p.displayName, profile_url: p.profileUrl, avatar_url: p.avatarUrl,
-        }).eq("id", row.id), "update tracked account");
+        }).in("id", idsOf(row)), "update tracked account");
       } catch (err) {
         if (reservation !== null) await budget.settle(reservation, null, false).catch(() => undefined);
         const notFound = err instanceof AdapterError && err.kind === "not_available";
         const message = err instanceof Error ? err.message : String(err);
         await db.from("tracked_accounts").update({
           status: notFound ? "not_found" : "error", error: message.slice(0, 300), last_checked_at: now,
-        }).eq("id", row.id);
+        }).in("id", idsOf(row));
         if (!notFound) errors.push(`${row.platform_id} ${row.input}: ${message}`);
         if (err instanceof AdapterError && err.kind === "auth") authFailed.set(ref.platform, message);
       }

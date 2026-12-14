@@ -1,6 +1,26 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.2.0",
+    items: [
+      { title: "Your own space", text: "Your saved items, tracked accounts, Performance accounts and alerts are private to your login. Everyone starts with a clean slate." },
+      { title: "Link your channels", text: "Performance: type your YouTube handle and click Link, or connect TikTok, to see your own numbers." },
+      { title: "Guide", text: "A step-by-step guide at the top of the menu, from install to expert." },
+      { title: "44 achievements", text: "Lifetime now has 44 achievements in six groups, with rare, epic and legendary badges." },
+      { title: "Request access", text: "New people can ask for access from the sign-in screen; the owner approves them." },
+      { title: "Co-owners and 100 people", text: "The owner can share the app with up to 100 people and make co-owners who help run it." },
+      { title: "Automatic updates", text: "New versions download from the official download page and install with one click." },
+    ],
+  },
+  {
+    version: "0.1.8",
+    items: [
+      { title: "Lifetime", text: "A new page under Settings: your all-time profile with level, streaks, achievements, a year heatmap and your channels' lifetime stats." },
+      { title: "More shared logins", text: "The owner can now create up to 10 view-only logins, and click any of them to see their time in the app, last use, favourite pages and saved items." },
+      { title: "Usage in the cloud", text: "Your app time now also counts across PCs and is kept for good (it used to stay on this PC for 60 days)." },
+    ],
+  },
+  {
     version: "0.1.7",
     items: [
       { title: "Sounds", text: "Soft clicks and chimes. Set the volume (or turn them off) in Settings." },

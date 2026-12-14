@@ -2,6 +2,8 @@
 
 This guide is for using the app day to day. You don't need to know any code.
 
+For new people (install, request access, linking accounts, everything step by step) use [GETTING_STARTED.md](GETTING_STARTED.md), which is also the **Guide** page inside the app.
+
 ## Opening the app
 - Press the **Windows key**, type `Social Intel`, and click it. You can also double-click the desktop shortcut.
 - The first time, Windows may show **"Windows protected your PC"**. This happens because the app isn't signed with a paid certificate. Click **More info**, then **Run anyway**. This is expected and safe for this app.

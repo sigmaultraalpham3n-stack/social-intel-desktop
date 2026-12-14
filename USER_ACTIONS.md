@@ -2,6 +2,35 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Public release (2026-12-14)
+
+### ☐ A28. Merge the pull requests — free
+On GitHub, open sigmaultraalpham3n-stack/social-intel-desktop > **Pull requests**. Merge them newest first so no base branch needs changing: #7, then #5, #4, #3 and #2 last (that one goes into main). Open each, click **Merge pull request**, then **Confirm merge**, and skip "Delete branch". #6 (Discord script) merges into main on its own.
+
+### ☐ A29. Deploy the backend — free
+Open a new PowerShell window and run one line at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git checkout main`
+3. `git pull` (success: a list of changed files)
+4. `pnpm.cmd install` (success: "Done")
+5. `node scripts/deploy-backend.mjs` (adds migration 000026 and the request-access function; success: it ends with "Backend deployed.")
+
+### ☐ A30. Make the download page public — free
+github.com/sigmaultraalpham3n-stack/social-intel-download > **Settings** (top bar) > scroll to **Danger Zone** > **Change visibility** > **Make public**, confirm. It only holds the download page and installers, no code.
+
+### ☐ A31. Two secrets for the Release button — free
+1. Token: github.com > your picture (top right) > **Settings** > **Developer settings** (bottom left) > **Personal access tokens** > **Fine-grained tokens** > **Generate new token**. Name `social-intel-releases`, expiration 1 year, Repository access **Only select repositories** > `social-intel-download`, Permissions > Repository permissions > **Contents: Read and write**. Click **Generate token** and copy it.
+2. In social-intel-desktop > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**: name `RELEASES_TOKEN`, paste the token, **Add secret**.
+3. **New repository secret** again: name `SUPABASE_PUBLISHABLE_KEY`, value = the `MAIN_VITE_SUPABASE_PUBLISHABLE_KEY` line's value in `apps\desktop\.env.local` on your PC (open it with Notepad). This key is meant to be public; RLS protects the data.
+
+### ☐ A32. Publish 0.2.0 and install it — free
+social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait about 10 minutes for the green tick. Then download https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest/download/SocialIntel-Setup.exe and run it (your 0.1.x app can't see the new download page, so this first one is by hand; after that, updates show **Install now** for everyone). Share that same link and docs/GETTING_STARTED.md with people; they click **Request access** and you approve them in Settings > People.
+
+## Shared logins and Lifetime (2026-12-14)
+
+### ☐ A27. Deploy the update and install v0.1.8 — free
+In a new PowerShell window: `cd C:\Users\Katie\Claude\social-intel-desktop`, `git pull`, `pnpm.cmd install`, `node scripts/deploy-backend.mjs` (adds migration 000025 and the updated manage-viewer function), `pnpm.cmd release:win`, then click **Install now** in the app. Then Settings > Shared logins > **Add a login** for each person, and send them `apps\desktop\release\0.1.8\SocialIntel-Setup-0.1.8.exe`. Their usage only shows once they run 0.1.8 or newer.
+
 ## App polish and feedback (2026-12-14)
 
 ### ☐ A25. Deploy the update and install v0.1.7 — free

@@ -1,10 +1,10 @@
 import { FEEDBACK_SUBJECT_TAG, feedbackKindLabel, feedbackSubject } from "@sid/shared";
-import { env, json, logger, serve, serviceClient } from "./runtime";
+import { caller, env, json, logger, serve, serviceClient } from "./runtime";
 
 /**
  * Feedback tab -> database + email to the owner.
  * POST { kind: "idea" | "bug" | "other", message, name?, appVersion? } with the signed-in user's token.
- * Allowed: the owner or the shared viewer. At most 20 submissions per person per day.
+ * Allowed: the owner, co-owners and members (not logins still waiting for approval). At most 20 submissions per person per day.
  * Email: Resend's free plan (3,000 a month, no card). Needs Edge Function secrets RESEND_API_KEY and FEEDBACK_TO.
  * Without them, feedback is still saved and the app says so.
  *
@@ -17,14 +17,12 @@ serve(async (req) => {
   if (req.method !== "POST") return json(405, { error: "method not allowed" });
   const db = serviceClient();
 
-  const auth = req.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) return json(401, { error: "Sign in again to send feedback." });
-  const { data: u, error: ue } = await db.auth.getUser(auth.slice(7));
-  if (ue || !u.user) return json(401, { error: "Sign in again to send feedback." });
-  const { data: isOwner } = await db.rpc("svc_is_owner", { p_user_id: u.user.id });
-  const { data: viewerId } = await db.rpc("svc_viewer_id");
-  const role = isOwner === true ? "owner" : viewerId && String(viewerId) === u.user.id ? "viewer" : null;
-  if (!role) return json(403, { error: "This login can't send feedback." });
+  const me = await caller(req, db);
+  if (!me) return json(401, { error: "Sign in again to send feedback." });
+  if (me.role === "pending") return json(403, { error: "You can send feedback once your access is approved." });
+  // Stored as 'viewer' for members so the database's role list stays compatible with older rows.
+  const role = me.role === "member" ? "viewer" : me.role;
+  const u = { user: { id: me.userId, email: me.email } };
 
   let body: { kind?: unknown; message?: unknown; name?: unknown; appVersion?: unknown };
   try {
@@ -60,7 +58,7 @@ serve(async (req) => {
     `Feedback #${id} from the Social Intel desktop app`,
     "",
     `Type: ${feedbackKindLabel(kind)}`,
-    `From: ${name ?? "(no name given)"} (${role} login${u.user.email ? `, ${u.user.email}` : ""})`,
+    `From: ${name ?? "(no name given)"} (${role === "viewer" ? "member" : role} login${u.user.email ? `, ${u.user.email}` : ""})`,
     `App version: ${appVersion ?? "unknown"}`,
     `Sent: ${new Date().toISOString()}`,
     "",
