@@ -76,7 +76,10 @@ export function App() {
 
   useEffect(() => installClickSounds(), []);
   useEffect(() => { enterTab(active); }, [active]);
-  const notes = version && notesClosed !== version ? pendingWhatsNew(version) : null;
+  // A brand-new install opens the Guide instead of "What's new" (there is nothing "new" to someone who just arrived).
+  const [firstLaunch] = useState(() => localStorage.getItem(LAST_SECTION_KEY) === null);
+  useEffect(() => { if (firstLaunch && version) { markWhatsNewSeen(version); localStorage.setItem(LAST_SECTION_KEY, "guide"); } }, [firstLaunch, version]);
+  const notes = version && !firstLaunch && notesClosed !== version ? pendingWhatsNew(version) : null;
 
   useEffect(() => {
     void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null, role: null }));

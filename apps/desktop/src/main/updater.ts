@@ -1,16 +1,20 @@
 import { app, shell } from "electron";
 import { spawn } from "node:child_process";
-import { existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { UpdateInfo } from "@sid/validation";
 import { markQuitting } from "./background";
 
 /**
- * Local updates. The installer is built on this PC (`pnpm.cmd release:win`) into apps/desktop/release/<version>/.
- * The installed app looks in that folder for a newer SocialIntel-Setup-<version>.exe and offers to run it.
- * Nothing is downloaded and no path ever comes from the renderer or the network.
+ * Online updates from the public download page (GitHub Releases of social-intel-download).
+ * Each release carries SocialIntel-Setup-<version>.exe and latest.json ({ version, file, sha512, size }) written by
+ * the release workflow. The app downloads the installer only from that repository's release URLs, checks its SHA-512
+ * against latest.json, and only then runs it. Nothing comes from the renderer.
  */
-const RELEASE_DIR = import.meta.env.MAIN_VITE_RELEASE_DIR;
+export const RELEASE_REPO = "sigmaultraalpham3n-stack/social-intel-download";
+const LATEST_API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
+const DOWNLOAD_PREFIX = `https://github.com/${RELEASE_REPO}/releases/download/`;
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 
 export function compareVersions(a: string, b: string): number {
@@ -23,25 +27,55 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-/** Highest version folder in `dir` that holds its installer and is newer than `current`. */
-export function findNewerInstaller(dir: string, current: string, list: (d: string) => string[] = (d) => readdirSync(d), exists: (p: string) => boolean = existsSync): { version: string; path: string } | null {
-  let best: { version: string; path: string } | null = null;
-  let names: string[];
-  try { names = list(dir); } catch { return null; }
-  for (const v of names) {
-    if (!VERSION_RE.test(v) || compareVersions(v, current) <= 0) continue;
-    const path = join(dir, v, `SocialIntel-Setup-${v}.exe`);
-    if (exists(path) && (!best || compareVersions(v, best.version) > 0)) best = { version: v, path };
-  }
-  return best;
+export interface ReleaseAsset { name: string; browser_download_url: string; size?: number }
+export interface Manifest { version: string; file: string; sha512: string; size: number }
+interface Found { version: string; installerUrl: string; manifestUrl: string }
+
+/** Picks the installer and manifest out of a GitHub "latest release" answer, if it is newer and well-formed. */
+export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prerelease?: unknown; assets?: unknown }, current: string): Found | null {
+  if (release.draft || release.prerelease || typeof release.tag_name !== "string") return null;
+  const version = release.tag_name.replace(/^v/, "");
+  if (!VERSION_RE.test(version) || compareVersions(version, current) <= 0) return null;
+  const assets = Array.isArray(release.assets) ? (release.assets as ReleaseAsset[]) : [];
+  const url = (name: string) => assets.find((a) => a?.name === name)?.browser_download_url;
+  const installerUrl = url(`SocialIntel-Setup-${version}.exe`);
+  const manifestUrl = url("latest.json");
+  if (!installerUrl?.startsWith(DOWNLOAD_PREFIX) || !manifestUrl?.startsWith(DOWNLOAD_PREFIX)) return null;
+  return { version, installerUrl, manifestUrl };
 }
 
-export function checkForUpdate(): UpdateInfo {
+export function parseManifest(raw: unknown, version: string): Manifest | null {
+  if (!raw || typeof raw !== "object") return null;
+  const m = raw as Record<string, unknown>;
+  if (m["version"] !== version || m["file"] !== `SocialIntel-Setup-${version}.exe`) return null;
+  if (typeof m["sha512"] !== "string" || !/^[A-Za-z0-9+/]{86}==$/.test(m["sha512"])) return null;
+  if (typeof m["size"] !== "number" || m["size"] < 10_000_000 || m["size"] > 600_000_000) return null;
+  return { version, file: m["file"], sha512: m["sha512"], size: m["size"] };
+}
+
+let cache: { at: number; found: Found | null } | null = null;
+
+async function latest(): Promise<Found | null> {
+  if (cache && Date.now() - cache.at < 30 * 60_000) return cache.found;
+  const res = await fetch(LATEST_API, {
+    headers: { accept: "application/vnd.github+json", "user-agent": "SocialIntel-Desktop" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  // 404: no release yet (or the page isn't public yet). Not an error for the person.
+  const found = res.ok ? pickRelease((await res.json()) as Record<string, unknown>, app.getVersion()) : null;
+  cache = { at: Date.now(), found };
+  return found;
+}
+
+export async function checkForUpdate(): Promise<UpdateInfo> {
   const current = app.getVersion();
   if (!app.isPackaged) return { current, available: false, version: null, reason: "Development build" };
-  if (!RELEASE_DIR) return { current, available: false, version: null, reason: "Update folder not configured" };
-  const found = findNewerInstaller(RELEASE_DIR, current);
-  return { current, available: !!found, version: found?.version ?? null, reason: null };
+  try {
+    const found = await latest();
+    return { current, available: !!found, version: found?.version ?? null, reason: null };
+  } catch {
+    return { current, available: false, version: null, reason: "Couldn't check for updates (offline?)" };
+  }
 }
 
 /**
@@ -62,12 +96,27 @@ async function startInstaller(path: string): Promise<void> {
   if (err) throw new Error(`Could not start the installer: ${err}`);
 }
 
-/** Starts the newer installer and quits so it can replace the app. */
+/** Downloads the newer installer, checks it, starts it and quits so it can replace the app. */
 export async function installUpdate(): Promise<{ started: boolean }> {
-  if (!app.isPackaged || !RELEASE_DIR) return { started: false };
-  const found = findNewerInstaller(RELEASE_DIR, app.getVersion());
+  if (!app.isPackaged) return { started: false };
+  cache = null;
+  const found = await latest();
   if (!found) return { started: false };
-  await startInstaller(found.path);
+  const mres = await fetch(found.manifestUrl, { signal: AbortSignal.timeout(30_000) });
+  const manifest = mres.ok ? parseManifest(await mres.json().catch(() => null), found.version) : null;
+  if (!manifest) throw new Error("The update's checksum file is missing or damaged. Try again later.");
+  const res = await fetch(found.installerUrl, { signal: AbortSignal.timeout(15 * 60_000) });
+  if (!res.ok) throw new Error(`Download failed (HTTP ${res.status}). Try again later.`);
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (bytes.length !== manifest.size || createHash("sha512").update(bytes).digest("base64") !== manifest.sha512) {
+    throw new Error("The downloaded update didn't pass its safety check, so it wasn't installed. Try again later.");
+  }
+  const dir = join(app.getPath("temp"), "social-intel-update");
+  rmSync(dir, { recursive: true, force: true });
+  mkdirSync(dir, { recursive: true });
+  const path = join(dir, manifest.file);
+  writeFileSync(path, bytes);
+  await startInstaller(path);
   markQuitting();
   setTimeout(() => app.quit(), 500);
   return { started: true };
