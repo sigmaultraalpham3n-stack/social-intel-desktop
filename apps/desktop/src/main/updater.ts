@@ -15,8 +15,14 @@ import { markQuitting } from "./background";
  * against latest.json, and only then runs it. Nothing comes from the renderer.
  */
 export const RELEASE_REPO = "sigmaultraalpham3n-stack/social-intel-download";
-const LATEST_API = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
-const DOWNLOAD_PREFIX = `https://github.com/${RELEASE_REPO}/releases/download/`;
+/**
+ * The download repository may be renamed to match the app's new name. GitHub redirects the old name, but release
+ * download links then carry the new name, so both names are trusted. Releases are looked up under the new name first,
+ * then the old one, so updates keep working before and after the rename.
+ */
+export const RELEASE_REPO_NEW = "sigmaultraalpham3n-stack/trendscope";
+const DOWNLOAD_PREFIXES = [RELEASE_REPO_NEW, RELEASE_REPO].map((r) => `https://github.com/${r}/releases/download/`);
+const isOfficial = (url: string | undefined): url is string => !!url && DOWNLOAD_PREFIXES.some((p) => url.startsWith(p));
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
 /** The app's old name lives on in a few places nobody sees, so existing installs keep working after the rename. */
 export const LEGACY_DATA_FOLDER = "Social Intel";
@@ -46,7 +52,7 @@ export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prer
   const url = (name: string) => assets.find((a) => a?.name === name)?.browser_download_url;
   const installerUrl = url(installerName(version)) ?? url(legacyInstallerName(version));
   const manifestUrl = url("latest.json");
-  if (!installerUrl?.startsWith(DOWNLOAD_PREFIX) || !manifestUrl?.startsWith(DOWNLOAD_PREFIX)) return null;
+  if (!isOfficial(installerUrl) || !isOfficial(manifestUrl)) return null;
   return { version, installerUrl, manifestUrl };
 }
 
@@ -63,12 +69,17 @@ let cache: { at: number; found: Found | null } | null = null;
 
 async function latest(): Promise<Found | null> {
   if (cache && Date.now() - cache.at < 30 * 60_000) return cache.found;
-  const res = await fetch(LATEST_API, {
-    headers: { accept: "application/vnd.github+json", "user-agent": "Trendscope-Desktop" },
-    signal: AbortSignal.timeout(15_000),
-  });
-  // 404: no release yet (or the page isn't public yet). Not an error for the person.
-  const found = res.ok ? pickRelease((await res.json()) as Record<string, unknown>, app.getVersion()) : null;
+  let found: Found | null = null;
+  for (const repo of [RELEASE_REPO_NEW, RELEASE_REPO]) {
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+      headers: { accept: "application/vnd.github+json", "user-agent": "Trendscope-Desktop" },
+      signal: AbortSignal.timeout(15_000),
+    });
+    // 404: that name doesn't exist (yet), no release yet, or the page isn't public yet. Not an error for the person.
+    if (res.status === 404) continue;
+    if (res.ok) found = pickRelease((await res.json()) as Record<string, unknown>, app.getVersion());
+    break;
+  }
   cache = { at: Date.now(), found };
   return found;
 }

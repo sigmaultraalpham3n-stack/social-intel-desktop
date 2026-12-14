@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("electron", () => ({ app: {}, shell: {} }));
 vi.mock("./background", () => ({ markQuitting: () => undefined }));
-const { compareVersions, parseManifest, pickRelease, RELEASE_REPO } = await import("./updater");
+const { compareVersions, parseManifest, pickRelease, RELEASE_REPO, RELEASE_REPO_NEW } = await import("./updater");
 
 const dl = (name: string, repo = RELEASE_REPO) => ({ name, browser_download_url: `https://github.com/${repo}/releases/download/v0.2.0/${name}` });
 
@@ -22,6 +22,12 @@ describe("online updater", () => {
     expect(pickRelease({ ...rel, tag_name: "v0.2.0-beta" }, "0.1.8")).toBeNull();
     expect(pickRelease({ ...rel, assets: [dl("SocialIntel-Setup-0.2.0.exe")] }, "0.1.8")).toBeNull(); // no checksum file
     expect(pickRelease({ ...rel, assets: [dl("SocialIntel-Setup-0.2.0.exe", "someone/else"), dl("latest.json")] }, "0.1.8")).toBeNull();
+  });
+  it("trusts the download repository under its old and new name only", () => {
+    const rel = (repo: string) => ({ tag_name: "v0.2.0", assets: [dl("Trendscope-Setup-0.2.0.exe", repo), dl("latest.json", repo)] });
+    expect(pickRelease(rel(RELEASE_REPO_NEW), "0.1.8")).not.toBeNull();
+    expect(pickRelease(rel(RELEASE_REPO), "0.1.8")).not.toBeNull();
+    expect(pickRelease(rel("sigmaultraalpham3n-stack/trendscope-evil"), "0.1.8")).toBeNull();
   });
   it("prefers the Trendscope installer and still reads releases from before the rename", () => {
     const both = { tag_name: "v0.2.0", assets: [dl("SocialIntel-Setup-0.2.0.exe"), dl("Trendscope-Setup-0.2.0.exe"), dl("latest.json")] };
