@@ -2,6 +2,12 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## App icon and desktop shortcut (2026-12-14, app 0.1.6, branch claude/project-thread-6ztapg on top of 0.1.5)
+- Icon sources: `apps/desktop/build/icon-src/` (icon.svg for 48 px+, icon-small.svg for 16-40 px, tray.svg). `node scripts/render-icons.mjs` (needs Playwright Chromium, present in cloud sessions) writes build/icon.png, icon.ico, tray.ico and icon-preview.png. Outputs are committed.
+- electron-builder: win.icon + installer/uninstaller/header icons = build/icon.ico; `createDesktopShortcut: always`; `include: build/installer.nsh` (customInstall rewrites "$DESKTOP\Social Intel.lnk" with AUMI and runs `ie4uinit -show`). Window icon = icon.ico, tray = tray.ico.
+- updater.ts starts the installer with `--updated` (falls back to shell.openPath). With `--updated` electron-builder skips the directory page and passes `--keep-shortcuts` to the old uninstaller. The first update from 0.1.5 still goes the old way (0.1.5's updater has no flag); the shortcut is then deleted by the old uninstaller and recreated by customInstall.
+- Verified here: installer compiles with installer.nsh (Linux makensis); tests check the config and .ico sizes. Not verified on Windows yet.
+
 ## US focus, tracked accounts, highlights (2026-12-14)
 - Focus: `backend/integrations/src/focus/language.ts` (language code + title heuristic + channel country). YouTube charts jobs take `focus: "us-en"` (+1 free channels.list per chart for country); Twitch streams use `language=en`, clips filtered by language; titles checked for both. collect-youtube now always uses region US.
 - Tracked accounts: `packages/shared/src/accounts.ts` parses handles/links/ids; `backend/integrations/src/tracked/tracked.ts` (YouTube via fetchYoutubeChannel, Twitch users/streams/videos/clips); Edge Function collect-tracked (cron :31 every 3 h; POST {id} for an immediate lookup from the app). Not focus-filtered.

@@ -22,7 +22,8 @@
 - [x] Electron + Vite + React shell with secure defaults
 - [x] secretlint pre-commit + CI + .gitignore for secrets
 - [x] Launch shell on Jackson's PC and build NSIS installer
-- [ ] App icon (Step 8)
+- [x] App icon (Step 8): new icon + persistent desktop shortcut (app 0.1.6)
+- [ ] Install 0.1.6 on the PC and confirm icon + shortcut (Jackson)
 
 ## Step 2–3 — Research & architecture
 - [x] Platform integration matrix

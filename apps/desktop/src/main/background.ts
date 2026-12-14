@@ -5,6 +5,7 @@ import type { Logger } from "@sid/shared";
 import { localSettingsSchema, type LocalSettings } from "@sid/validation";
 import { currentRole, isSignedIn, monitoring, setMonitoring, takeUndeliveredAlerts } from "./backend";
 import iconPath from "../../build/icon.png?asset";
+import trayIconPath from "../../build/tray.ico?asset";
 
 /**
  * Background behaviour: tray icon, close-to-tray, start with Windows, and desktop pop-ups for new trend alerts.
@@ -149,7 +150,8 @@ export function startBackground(logger: Logger, windowGetter: () => BrowserWindo
   loadSettings();
   applyLoginItem();
 
-  tray = new Tray(nativeImage.createFromPath(iconPath).resize({ width: 16, height: 16 }));
+  // tray.ico holds 16-48 px versions drawn for the tray, so Windows picks a sharp one at any display scale.
+  tray = new Tray(nativeImage.createFromPath(trayIconPath));
   tray.setToolTip("Social Intel");
   tray.on("click", () => showWindow());
   void rebuildTrayMenu();

@@ -48,6 +48,7 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Collection runs in the cloud; the desktop must be open (or in the tray) to show Windows toasts.
 - Updates are local: the app offers installers built on this PC (`pnpm.cmd release:win`). There is no download server because Supabase Free limits files to 50 MB and the repository is private. Versions before 0.1.1 must be updated once by hand.
 - Refresh schedules can only be set from a fixed list of free, quota-safe intervals.
+- Desktop shortcut: the installer puts "Social Intel" back on the desktop on every install and update. If you rename the shortcut, the next update adds a fresh "Social Intel" one beside it. Taskbar pins point at the installed exe and keep working as long as the install folder stays the same. Windows can keep showing a cached old icon until you sign out or restart.
 
 ## Sharing (viewer)
 - Only one viewer at a time. The viewer only gets alerts of kinds the owner has switched on (their copies follow their own switches too); watchlist-based alerts are not generated for the viewer.

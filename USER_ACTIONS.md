@@ -2,6 +2,11 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## New icon and desktop shortcut (2026-12-14)
+
+### ☐ A24. Install v0.1.6 (new icon, lasting desktop shortcut) — free
+In PowerShell: `cd C:\Users\Katie\Claude\social-intel-desktop`, `git pull`, `pnpm.cmd install`, `pnpm.cmd release:win`, then click **Install now** in the app (or double-click `apps\desktop\release\0.1.6\SocialIntel-Setup-0.1.6.exe`). The "Social Intel" desktop shortcut is put back on every install and update. If Windows still shows the old icon, sign out and back in once.
+
 ## US focus, tracked accounts, highlights (2026-12-14)
 
 ### ☐ A21. Deploy the update and install v0.1.4 — free

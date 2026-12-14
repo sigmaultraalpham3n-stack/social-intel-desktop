@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <!-- Social Intel app icon, simplified for 16-40px (no line, thicker bars, full tile). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1c1c36"/>
+      <stop offset="1" stop-color="#06060a"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#7a6bff"/>
+      <stop offset="1" stop-color="#2ee0f5"/>
+    </linearGradient>
+  </defs>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="url(#bg)"/>
+  <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#ffffff" stroke-opacity="0.14"/>
+  <rect x="6" y="19" width="5" height="8" rx="1.5" fill="url(#bar)" opacity="0.6"/>
+  <rect x="13.5" y="14" width="5" height="13" rx="1.5" fill="url(#bar)" opacity="0.8"/>
+  <rect x="21" y="9" width="5" height="18" rx="1.5" fill="url(#bar)"/>
+  <circle cx="23.5" cy="5.2" r="2.4" fill="#ffffff"/>
+</svg>

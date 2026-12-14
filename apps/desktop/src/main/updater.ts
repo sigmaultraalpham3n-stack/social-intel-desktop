@@ -1,4 +1,5 @@
 import { app, shell } from "electron";
+import { spawn } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import type { UpdateInfo } from "@sid/validation";
@@ -43,13 +44,30 @@ export function checkForUpdate(): UpdateInfo {
   return { current, available: !!found, version: found?.version ?? null, reason: null };
 }
 
+/**
+ * `--updated` tells the installer this is an update: it skips the folder page, installs over the current copy and
+ * keeps the desktop and Start menu shortcuts instead of deleting and re-adding them.
+ */
+export const INSTALLER_ARGS = ["--updated"] as const;
+
+async function startInstaller(path: string): Promise<void> {
+  const spawned = await new Promise<boolean>((resolve) => {
+    const child = spawn(path, [...INSTALLER_ARGS], { detached: true, stdio: "ignore" });
+    child.once("error", () => resolve(false));
+    child.once("spawn", () => { child.unref(); resolve(true); });
+  });
+  if (spawned) return;
+  // Fallback: open it like a double-click (a normal install; build/installer.nsh still puts the shortcut back).
+  const err = await shell.openPath(path);
+  if (err) throw new Error(`Could not start the installer: ${err}`);
+}
+
 /** Starts the newer installer and quits so it can replace the app. */
 export async function installUpdate(): Promise<{ started: boolean }> {
   if (!app.isPackaged || !RELEASE_DIR) return { started: false };
   const found = findNewerInstaller(RELEASE_DIR, app.getVersion());
   if (!found) return { started: false };
-  const err = await shell.openPath(found.path);
-  if (err) throw new Error(`Could not start the installer: ${err}`);
+  await startInstaller(found.path);
   markQuitting();
   setTimeout(() => app.quit(), 500);
   return { started: true };

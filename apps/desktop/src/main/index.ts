@@ -5,7 +5,7 @@ import { isSafeExternalUrl } from "@sid/validation";
 import { registerIpc } from "./ipc";
 import { loadWindowState, trackWindowState } from "./window-state";
 import { attachCloseToTray, HIDDEN_ARG, isQuitting, showWindow, startBackground } from "./background";
-import iconPath from "../../build/icon.png?asset";
+import iconPath from "../../build/icon.ico?asset";
 
 const log = createLogger("main");
 const isDev = !app.isPackaged && Boolean(process.env["ELECTRON_RENDERER_URL"]);
