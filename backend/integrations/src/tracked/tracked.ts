@@ -29,6 +29,8 @@ export interface TrackedSnapshot {
   batch: NormalizedBatch;
   /** Highlights computed during collection, keyed by item external id (Twitch clips → VOD / live stream). */
   highlights: Map<string, Highlight[]>;
+  /** Whether the account is live right now. */
+  live: boolean;
 }
 
 const emptyMetrics = { views: null, likes: null, comments: null, shares: null, saves: null, liveViewers: null };
@@ -55,6 +57,7 @@ export function youtubeTrackedSnapshot(ch: OwnChannelSnapshot, observedAt: strin
     profile,
     batch: { platform: "youtube", provider: "youtube", endpoint: "tracked:channel", observedAt, items, creators: [creator] },
     highlights: new Map(),
+    live: ch.videos.some((v) => v.contentType === "livestream"),
   };
 }
 
@@ -131,7 +134,7 @@ export function twitchTrackedSnapshot(raw: TwitchTrackedRaw, observedAt: string)
       metrics: { ...emptyMetrics, views: n(c.view_count) },
     });
   }
-  return { profile, batch: { platform: "twitch", provider: "twitch", endpoint: "tracked:channel", observedAt, items, creators: [creator] }, highlights };
+  return { profile, batch: { platform: "twitch", provider: "twitch", endpoint: "tracked:channel", observedAt, items, creators: [creator] }, highlights, live: Boolean(raw.stream?.id) };
 }
 
 export async function fetchTrackedTwitch(ref: Extract<AccountRef, { platform: "twitch" }>, twitch: TwitchAdapter, ctx: AdapterContext): Promise<TrackedSnapshot> {

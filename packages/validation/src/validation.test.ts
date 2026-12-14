@@ -29,6 +29,7 @@ describe("ipc validation", () => {
   it("tracked accounts take only a YouTube/Twitch handle, link or id", () => {
     expect(parseIpcRequest("tracked:add", { platform: "youtube", input: "@TestChannel" })).toBeTruthy();
     expect(parseIpcRequest("tracked:add", { platform: "twitch", input: "https://www.twitch.tv/test_streamer" })).toBeTruthy();
+    expect(parseIpcRequest("tracked:add", { platform: "kick", input: "kick.com/teststreamer" })).toBeTruthy();
     expect(() => parseIpcRequest("tracked:add", { platform: "tiktok", input: "test" })).toThrow();
     expect(() => parseIpcRequest("tracked:add", { platform: "youtube", input: "https://evil.example/@x" })).toThrow();
     expect(() => parseIpcRequest("tracked:remove", { id: "not-a-uuid" })).toThrow();

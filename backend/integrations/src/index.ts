@@ -11,3 +11,4 @@ export * from "./own/tiktok";
 export * from "./focus/language";
 export * from "./highlights/highlights";
 export * from "./tracked/tracked";
+export * from "./kick/kick";

@@ -1,5 +1,5 @@
 import {
-  AdapterError, TwitchAdapter, fetchTrackedTwitch, fetchTrackedYoutube, type AdapterContext, type TrackedSnapshot,
+  AdapterError, KickApi, TwitchAdapter, fetchTrackedKick, fetchTrackedTwitch, fetchTrackedYoutube, type AdapterContext, type TrackedSnapshot,
 } from "@sid/integrations";
 import { parseAccountInput, TRACKABLE_PLATFORMS, type TrackablePlatform } from "@sid/shared";
 import { runJob, type JobSpec } from "@sid/jobs";
@@ -29,6 +29,7 @@ serve(async (req) => {
 
   const ctx: AdapterContext = { log, fetch, now: () => new Date(), secret: async (name) => env(name) ?? null };
   const twitch = new TwitchAdapter();
+  const kick = new KickApi();
   const budget = supabaseBudgetGuard(db);
   const store = supabaseCollectionStore(db);
 
@@ -38,6 +39,8 @@ serve(async (req) => {
     const rows = check(await q, "read tracked accounts") as TrackedRow[];
     let itemsIn = 0, itemsNew = 0;
     const errors: string[] = [];
+    // A missing or wrong key fails every account of that platform: skip the rest of them, keep the others going.
+    const authFailed = new Map<string, string>();
 
     for (const row of rows) {
       const now = new Date().toISOString();
@@ -47,11 +50,17 @@ serve(async (req) => {
         await db.from("tracked_accounts").update({ status: "not_found", error: "Not a valid handle or link", last_checked_at: now }).eq("id", row.id);
         continue;
       }
+      const blocked = authFailed.get(ref.platform);
+      if (blocked) {
+        await db.from("tracked_accounts").update({ status: "error", error: blocked.slice(0, 300), last_checked_at: now }).eq("id", row.id);
+        continue;
+      }
       // Free APIs, but log the calls so quota use shows up next to everything else.
-      const usage = ref.platform === "youtube" ? { provider: "youtube", units: 3 } : { provider: "twitch", units: 4 };
+      const usage = ref.platform === "youtube" ? { provider: "youtube", units: 3 } : ref.platform === "twitch" ? { provider: "twitch", units: 4 } : { provider: "kick", units: 1 };
       const reservation = await budget.reserve(usage.provider, "tracked:channel", 0, usage.units, runId);
       try {
-        const snap: TrackedSnapshot = ref.platform === "youtube" ? await fetchTrackedYoutube(ref, ctx) : await fetchTrackedTwitch(ref, twitch, ctx);
+        const snap: TrackedSnapshot = ref.platform === "youtube" ? await fetchTrackedYoutube(ref, ctx)
+          : ref.platform === "twitch" ? await fetchTrackedTwitch(ref, twitch, ctx) : await fetchTrackedKick(ref, kick, ctx);
         if (reservation !== null) await budget.settle(reservation, 0, true);
         const p = snap.profile;
         const creator = check(await db.from("creators").upsert({
@@ -77,7 +86,7 @@ serve(async (req) => {
           }
         }
         check(await db.from("tracked_accounts").update({
-          status: "active", error: null, last_checked_at: now, creator_id: creator.id, external_id: p.externalId,
+          status: "active", error: null, last_checked_at: now, creator_id: creator.id, external_id: p.externalId, is_live: snap.live,
           handle: p.handle, display_name: p.displayName, profile_url: p.profileUrl, avatar_url: p.avatarUrl,
         }).eq("id", row.id), "update tracked account");
       } catch (err) {
@@ -88,8 +97,7 @@ serve(async (req) => {
           status: notFound ? "not_found" : "error", error: message.slice(0, 300), last_checked_at: now,
         }).eq("id", row.id);
         if (!notFound) errors.push(`${row.platform_id} ${row.input}: ${message}`);
-        // A bad key fails every account, so stop early.
-        if (err instanceof AdapterError && err.kind === "auth") return { status: "failed", itemsIn, itemsNew, error: message };
+        if (err instanceof AdapterError && err.kind === "auth") authFailed.set(ref.platform, message);
       }
     }
     if (!errors.length) return { status: "succeeded", itemsIn, itemsNew };

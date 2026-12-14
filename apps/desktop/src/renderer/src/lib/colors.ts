@@ -9,6 +9,7 @@ export const PLATFORM_COLOR: Record<string, string> = {
   threads: "var(--p-threads)",
   pinterest: "var(--p-pinterest)",
   reddit: "var(--p-reddit)",
+  kick: "var(--p-kick)",
 };
 export const platformColor = (p: unknown) => PLATFORM_COLOR[String(p)] ?? "var(--accent)";
 

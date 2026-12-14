@@ -1,7 +1,7 @@
 {
   "name": "@sid/desktop",
   "productName": "Social Intel",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "private": true,
   "description": "Personal social intelligence platform for Windows",
   "author": "Jackson",

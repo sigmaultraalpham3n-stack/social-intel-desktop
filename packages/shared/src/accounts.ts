@@ -2,20 +2,22 @@
  * Parses what a person types to track an account ("@name", a channel/profile URL, a channel id or a login)
  * into a lookup the collectors understand. Pure and shared by the desktop app (validation) and the backend.
  */
-export const TRACKABLE_PLATFORMS = ["youtube", "twitch"] as const;
+export const TRACKABLE_PLATFORMS = ["youtube", "twitch", "kick"] as const;
 export type TrackablePlatform = (typeof TRACKABLE_PLATFORMS)[number];
 
 export type AccountRef =
   | { platform: "youtube"; by: "handle"; value: string } // "@name"
   | { platform: "youtube"; by: "id"; value: string } // "UC…" channel id
-  | { platform: "twitch"; by: "login"; value: string }; // lower-case login
+  | { platform: "twitch"; by: "login"; value: string } // lower-case login
+  | { platform: "kick"; by: "slug"; value: string }; // lower-case channel slug
 
 const YT_HANDLE = /^@?([A-Za-z0-9._-]{3,100})$/;
 const YT_CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
 const TWITCH_LOGIN = /^[A-Za-z0-9_]{3,25}$/;
+const KICK_SLUG = /^[A-Za-z0-9_-]{3,25}$/;
 
 function asUrl(input: string): URL | null {
-  const withScheme = /^https?:\/\//i.test(input) ? input : /^(www\.|m\.)?(youtube\.com|twitch\.tv)\//i.test(input) ? `https://${input}` : null;
+  const withScheme = /^https?:\/\//i.test(input) ? input : /^(www\.|m\.)?(youtube\.com|twitch\.tv|kick\.com)\//i.test(input) ? `https://${input}` : null;
   if (!withScheme) return null;
   try {
     return new URL(withScheme);
@@ -41,6 +43,16 @@ export function parseAccountInput(platform: TrackablePlatform, raw: string): Acc
     if (YT_CHANNEL_ID.test(input)) return { platform, by: "id", value: input };
     const m = YT_HANDLE.exec(input);
     return m ? { platform, by: "handle", value: `@${m[1]!}` } : null;
+  }
+
+  if (platform === "kick") {
+    if (url) {
+      if (!/(^|\.)kick\.com$/i.test(url.hostname)) return null;
+      const [first] = url.pathname.split("/").filter(Boolean);
+      return first && KICK_SLUG.test(first) ? { platform, by: "slug", value: first.toLowerCase() } : null;
+    }
+    const slug = input.replace(/^@/, "");
+    return KICK_SLUG.test(slug) ? { platform, by: "slug", value: slug.toLowerCase() } : null;
   }
 
   if (url) {

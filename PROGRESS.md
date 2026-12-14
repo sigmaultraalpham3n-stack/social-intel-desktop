@@ -7,6 +7,7 @@
 - Tracked accounts: `packages/shared/src/accounts.ts` parses handles/links/ids; `backend/integrations/src/tracked/tracked.ts` (YouTube via fetchYoutubeChannel, Twitch users/streams/videos/clips); Edge Function collect-tracked (cron :31 every 3 h; POST {id} for an immediate lookup from the app). Not focus-filtered.
 - Highlights: `backend/integrations/src/highlights/highlights.ts` (clip grouping by vod_offset, comment timestamp parsing/grouping); collect-highlights (cron :50 every 6 h): YouTube top trending + tracked long videos (≤60/run, 20 h re-check), Twitch top 25 trending live streams. Tracked Twitch VOD/live highlights come from collect-tracked.
 - Migration 000022: tracked_accounts (max 25, trigger), highlights, highlight_checks, v_tracked_accounts / v_tracked_items / v_highlights, cron jobs, highlight-retention (30 days), DQ check watches the new jobs.
+- Kick (000023, app 0.1.5): `backend/integrations/src/kick/kick.ts` (client-credentials token from id.kick.com, GET api.kick.com/public/v1/channels?slug=). Live broadcasts stored as livestream items (id = broadcaster id + start time). No VOD/clip endpoints in Kick's public API (KickDevDocs issue #464), so no Kick highlights. Needs secrets KICK_CLIENT_ID/SECRET. tracked_accounts.is_live set by collect-tracked for every platform.
 - Desktop: Highlights tab (Discover), Tracked Accounts tab (Personal), IPC tracked:add/remove/refresh, data queries tracked/highlights. Missing views (before deploy) show empty pages, not errors.
 
 ## Completed
@@ -30,6 +31,7 @@
 - Jackson reviews matrix, architecture and budget split.
 
 ## Blockers
+- Kick: Jackson creates a Kick developer app and adds KICK_CLIENT_ID / KICK_CLIENT_SECRET secrets; deploy 000023 + app 0.1.5.
 - Deploy migration 000022 + collect-tracked + collect-highlights + updated collect-youtube/collect-twitch, then install app 0.1.4 (branch claude/project-thread-5lsx6t).
 - Deploy migration 000021 (viewer role) + Edge Function manage-viewer, then install app 0.1.3 (branch claude/project-thread-b6ebqp).
 - Deploy migrations 000018–000019 (editable schedules/budget caps; schedule-aware data-quality check). 000015–000017 were deployed 2026-12-13 ~5:30 PM CT.
@@ -37,6 +39,7 @@
 - Migration 000007 (table grants) must be deployed before YouTube collection works.
 
 ## Latest successful tests
+- 2026-12-14 later (container): Kick added; 110 tests incl. 29 DB integration pass; typecheck, lint, secretlint pass.
 - 2026-12-14 (container): typecheck, lint, secretlint, desktop build; 104 tests incl. 28 DB integration (3 new: tracked accounts RLS/limit, highlights writes/views) against supabase/postgres 17.6.1.054. Highlights and Tracked Accounts tabs screenshotted with sample data.
 - 2026-12-13 ~18:00 CT (container): typecheck, lint, secretlint, desktop build; 77 tests incl. 25 DB integration (5 new viewer-role tests) against supabase/postgres 17.6 with hosted default privileges.
 - 2026-12-13 evening (container): typecheck, lint, secretlint; 48 unit + 18 DB integration tests pass (000015 creator scores, 000016 data quality).

@@ -7,6 +7,9 @@ Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each.
 ### ☐ A21. Deploy the update and install v0.1.4 — free
 In PowerShell, in the project folder: `git pull`, then `node scripts/deploy-backend.mjs` (pushes migration 000022, deploys the new collect-tracked and collect-highlights functions and the updated YouTube/Twitch collectors), then `pnpm.cmd release:win` and click **Install now** in the app. Full click-by-click steps are in the "Add US focus, account tracking, highlights" thread.
 
+### ☐ A23. Kick developer app (for tracking Kick channels) — free
+Steps are in the "Add US focus, account tracking, highlights" thread: create the app at kick.com/settings/developer (needs 2FA on your Kick account), then add `KICK_CLIENT_ID` and `KICK_CLIENT_SECRET` in Supabase > Edge Functions > Secrets. Never paste them into chat or files.
+
 ### ☐ A22. Add the accounts you want to track — free
 In the app: **Tracked Accounts** > pick YouTube or Twitch > type `@name` or paste the channel link > **Track**.
 

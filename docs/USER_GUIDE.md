@@ -20,7 +20,7 @@ Everything is collected online, even while your PC is off. Opening the app only 
 | YouTube creator subscriber counts | once a day per creator | Hidden subscriber counts show as "Not available" |
 | Twitch live streams | every hour | Free. English streams with English titles (Twitch doesn't say which country a streamer is in) |
 | Twitch top clips | every 3 hours | Free. English clips only |
-| Accounts you track (Tracked Accounts tab) | every 3 hours | Free. Any language or country: you picked them |
+| Accounts you track (Tracked Accounts tab) | every 3 hours | Free. YouTube, Twitch and Kick, any language or country: you picked them |
 | Highlights | every 6 hours (tracked Twitch channels every 3 hours) | Free. See "Highlights" below |
 | Your own YouTube channel (@4fourqx) | every 6 hours | Public stats only |
 | Trend scores, topics, genres | every hour at :40 | Computed from the data above |
@@ -47,7 +47,7 @@ TikTok, Instagram, Facebook, Threads, X, Reddit and Pinterest are not collected 
 - **Rising Creators** shows creators whose items, and now subscriber counts, are climbing.
 - **Genre Explorer** and **Platform Analytics** compare genres and platforms.
 - **Highlights** lists the most popular moments inside trending and tracked streams and videos as timestamps. Click a time to open the video or Twitch VOD right at that moment.
-- **Tracked Accounts** lets you follow any public YouTube or Twitch channel. Pick the platform, type `@name` or paste the channel link, and press **Track**. Each account shows its latest videos, VODs, clips, whether it's live, subscriber growth (YouTube) and highlights. **Check now** refreshes one right away; **Remove** stops tracking it. Up to 25 accounts.
+- **Tracked Accounts** lets you follow any public YouTube, Twitch or Kick channel (Kick shows live status and viewers only; it has no highlights). Pick the platform, type `@name` or paste the channel link, and press **Track**. Each account shows its latest videos, VODs, clips, whether it's live, subscriber growth (YouTube) and highlights. **Check now** refreshes one right away; **Remove** stops tracking it. Up to 25 accounts.
 - **Performance** shows your own YouTube channel's stats over time.
 - **Settings** has the dark/light theme, background and tray options, the **refresh schedule** (how often each collector runs; all options are free) and **monthly budget caps** (never above $20 in total).
 - **AI Insights** is off until you approve adding an AI key. It's capped at $4 a month.

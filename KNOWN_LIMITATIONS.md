@@ -23,7 +23,8 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Tracked accounts are not filtered: you chose them by name.
 
 ## Tracked accounts and highlights
-- Only YouTube and Twitch accounts can be tracked. Other platforms don't give free official access to other people's accounts (see the platform table above).
+- Kick (added 2026-12-14): the official public API gives a channel's live status, title, category and viewer count, but no past streams (VODs), clips or follower counts, so Kick channels have no highlights and no history between checks. Kick is tracked-accounts only (no Kick-wide trends).
+- Only YouTube, Twitch and Kick accounts can be tracked. Facebook needs Meta business verification and app review. Other platforms don't give free official access to other people's accounts (see the platform table above).
 - Twitch follower counts need a broadcaster sign-in, so tracked Twitch channels show videos, clips and live status but no follower count.
 - Tracked accounts' videos also feed the trend scores (they appear in trending lists when they're growing fast).
 - Highlights come from Twitch clip offsets and from timestamps quoted in top YouTube comments. YouTube's "Most replayed" heatmap is not in the Data API (only by scraping, which this project doesn't do), and Twitch chat spikes need a live chat connection per channel or an unofficial API, so neither is used. Videos without clips or timestamped comments have no highlights.

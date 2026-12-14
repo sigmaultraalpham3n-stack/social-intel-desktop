@@ -11,12 +11,15 @@ import { useIsOwner } from "../lib/role";
 import { HighlightChips } from "./HighlightsView";
 
 type TrackedData = { view: "tracked"; accounts: Row[]; items: Row[]; highlights: Row[]; history: Row[] };
-type Platform = "youtube" | "twitch";
+type Platform = "youtube" | "twitch" | "kick";
 
 const PLACEHOLDER: Record<Platform, string> = {
   youtube: "@channelname, a youtube.com link, or a UC… channel id",
   twitch: "twitch login or a twitch.tv link",
+  kick: "kick channel name or a kick.com link",
 };
+const PLATFORM_NAME: Record<Platform, string> = { youtube: "YouTube channel", twitch: "Twitch channel", kick: "Kick channel" };
+const NO_FOLLOWERS: Record<string, string> = { twitch: "Followers need a Twitch sign-in", kick: "Kick doesn't share follower counts" };
 
 function StatusBadge({ a }: { a: Row }) {
   if (a["live_now"] === true) return <span className="badge live">LIVE</span>;
@@ -44,7 +47,7 @@ export function TrackedView() {
     try {
       const r = await window.desktop.tracked.add(platform, input.trim());
       if (r.status === "active") setMessage({ text: `Now tracking ${r.displayName ?? input.trim()}.` });
-      else if (r.status === "not_found") setMessage({ text: `Couldn't find that ${platform === "youtube" ? "YouTube channel" : "Twitch channel"}. Check the spelling, then remove it and try again.`, bad: true });
+      else if (r.status === "not_found") setMessage({ text: `Couldn't find that ${PLATFORM_NAME[platform]}. Check the spelling, then remove it and try again.`, bad: true });
       else setMessage({ text: r.error ?? "Saved. It will be looked up shortly.", bad: r.status === "error" });
       setInput("");
       q.reload();
@@ -89,18 +92,19 @@ export function TrackedView() {
   return (
     <div className="bento">
       {owner && (
-        <Card span={12} i={0} title="Track an account" sub="Any public YouTube or Twitch channel, in any language or country. Checked every 3 hours; up to 25 accounts.">
+        <Card span={12} i={0} title="Track an account" sub="Any public YouTube, Twitch or Kick channel, in any language or country. Checked every 3 hours; up to 25 accounts.">
           <form className="track-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
             <select value={platform} onChange={(e) => setPlatform(e.target.value as Platform)} aria-label="Platform">
               <option value="youtube">YouTube</option>
               <option value="twitch">Twitch</option>
+              <option value="kick">Kick</option>
             </select>
             <input value={input} onChange={(e) => setInput(e.target.value)} placeholder={PLACEHOLDER[platform]} maxLength={200} aria-label="Account" />
             <button className="btn primary" type="submit" disabled={busy !== null || !input.trim()}>{busy === "add" ? "Adding…" : "Track"}</button>
             {accounts.length > 0 && <button className="btn" type="button" disabled={busy !== null} onClick={() => void refresh()}>{busy === "all" ? "Checking…" : "Check all now"}</button>}
           </form>
           {message && <p className={`small ${message.bad ? "error" : "muted"}`} style={{ margin: "10px 0 0" }}>{message.text}</p>}
-          <p className="faint small" style={{ margin: "8px 0 0" }}>Other platforms (TikTok, Instagram, X…) can't be tracked yet: they don't offer free official access to other people's accounts.</p>
+          <p className="faint small" style={{ margin: "8px 0 0" }}>Kick shows live status and viewers only: its official API has no past streams or clips yet, so Kick has no highlights. Other platforms (TikTok, Instagram, Facebook, X…) can't be tracked: they don't offer free official access to other people's accounts.</p>
         </Card>
       )}
 
@@ -133,9 +137,9 @@ export function TrackedView() {
                 {a["creator_id"] ? <div className="bento" style={{ gridTemplateColumns: "repeat(12, minmax(0, 1fr))" }}>
                   <div className="span-3">
                     <div className="kpi">
-                      <div className="kpi-value">{num(a["followers"]) === null ? <span className="faint" style={{ fontSize: 16 }}>{p === "twitch" ? "Followers need a Twitch sign-in" : NA}</span> : <><CountUp value={num(a["followers"])!} format={(n) => fmtNum(n)} /><span className="unit">subscribers</span></>}</div>
+                      <div className="kpi-value">{num(a["followers"]) === null ? <span className="faint" style={{ fontSize: 16 }}>{NO_FOLLOWERS[p] ?? NA}</span> : <><CountUp value={num(a["followers"])!} format={(n) => fmtNum(n)} /><span className="unit">subscribers</span></>}</div>
                       <div className="kpi-foot"><span className="faint small">
-                        {p === "youtube" ? `${fmtNum(a["total_views"])} views · ${fmtNum(a["video_count"])} videos` : `${fmtNum(a["items"])} items collected`}
+                        {p === "youtube" ? `${fmtNum(a["total_views"])} views · ${fmtNum(a["video_count"])} videos` : p === "kick" ? `${fmtNum(a["items"])} live streams seen` : `${fmtNum(a["items"])} items collected`}
                         {first !== undefined && last !== undefined && followers.length > 1 ? ` · ${last - first >= 0 ? "+" : ""}${fmtNum(last - first)} in 30 days` : ""}
                       </span></div>
                       {followers.length > 1 && <Sparkline values={followers} color={platformColor(p)} height={50} />}
@@ -144,7 +148,7 @@ export function TrackedView() {
                   <div className="span-9">
                     {items.length ? (
                       <table className="table">
-                        <thead><tr><th>Latest</th><th>Type</th><th className="num">{p === "twitch" ? "Views / viewers" : "Views"}</th><th>Posted</th><th>Highlights</th></tr></thead>
+                        <thead><tr><th>Latest</th><th>Type</th><th className="num">{p === "youtube" ? "Views" : "Views / viewers"}</th><th>Posted</th><th>Highlights</th></tr></thead>
                         <tbody>
                           {items.filter((it) => it["content_type"] !== "clip").slice(0, 6).concat(items.filter((it) => it["content_type"] === "clip").slice(0, 3)).map((it) => {
                             const hs = hlByItem.get(String(it["item_id"])) ?? [];
@@ -154,13 +158,13 @@ export function TrackedView() {
                                 <td className="faint small">{TYPE_LABEL[String(it["content_type"])] ?? ""}</td>
                                 <td className="num">{it["content_type"] === "livestream" ? `${fmtNum(it["live_viewers"])} watching` : fmtNum(it["views"])}</td>
                                 <td className="faint small">{timeAgo(it["published_at"])}</td>
-                                <td>{hs.length ? <div className="hl-inline"><HighlightChips rows={hs} max={3} /></div> : <span className="faint small">{it["content_type"] === "clip" || it["content_type"] === "short" ? "" : "None yet"}</span>}</td>
+                                <td>{hs.length ? <div className="hl-inline"><HighlightChips rows={hs} max={3} /></div> : <span className="faint small">{it["content_type"] === "clip" || it["content_type"] === "short" ? "" : p === "kick" ? "Not available on Kick" : "None yet"}</span>}</td>
                               </tr>
                             );
                           })}
                         </tbody>
                       </table>
-                    ) : <Empty height={120}>No recent videos, VODs or clips.</Empty>}
+                    ) : <Empty height={120}>{p === "kick" ? (a["live_now"] === true ? "Live now." : "Not live right now. Streams show up here while they're live (checked every 3 hours).") : "No recent videos, VODs or clips."}</Empty>}
                   </div>
                 </div> : (
                   <p className="faint small" style={{ margin: 0 }}>

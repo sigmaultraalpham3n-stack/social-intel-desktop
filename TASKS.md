@@ -5,6 +5,8 @@
 - [x] Tracked accounts: table, limit, views, collect-tracked, Tracked Accounts tab (unit + 3 DB tests)
 - [x] Highlights: Twitch clip offsets, YouTube comment timestamps, collect-highlights, Highlights tab
 - [ ] Deploy migration 000022 + collect-tracked + collect-highlights + updated collectors, install 0.1.4 (Jackson, PC)
+- [x] Kick in Tracked Accounts (migration 000023, app 0.1.5; live status only, no clips/VODs in Kick's API)
+- [ ] Kick developer app + KICK_CLIENT_ID / KICK_CLIENT_SECRET secrets (Jackson)
 - [ ] Add the accounts Jackson wants to track (Jackson, in the app)
 
 ## Sharing (viewer role)

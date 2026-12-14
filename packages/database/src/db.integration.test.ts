@@ -512,6 +512,15 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect((await client.query("select * from public.v_tracked_accounts")).rowCount).toBe(0);
     });
 
+    it("accepts Kick tracked accounts and reports live status from the collector", async () => {
+      await asUser(OWNER);
+      await client.query("insert into public.tracked_accounts (platform_id, input) values ('kick', 'test-streamer')");
+      await asService();
+      await client.query("update public.tracked_accounts set is_live = true, last_checked_at = now(), status = 'active' where input = 'test-streamer'");
+      await asUser(OWNER);
+      expect((await client.query("select platform_id, live_now from public.v_tracked_accounts")).rows).toEqual([{ platform_id: "kick", live_now: true }]);
+    });
+
     it("caps tracked accounts at 25", async () => {
       await asUser(OWNER);
       await client.query("insert into public.tracked_accounts (platform_id, input) select 'twitch', 'test_login_' || g from generate_series(1, 25) g");

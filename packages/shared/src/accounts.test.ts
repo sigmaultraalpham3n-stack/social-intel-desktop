@@ -15,6 +15,12 @@ describe("parseAccountInput (TEST DATA)", () => {
     expect(parseAccountInput("twitch", "https://www.twitch.tv/Test_Streamer/videos")).toEqual({ platform: "twitch", by: "login", value: "test_streamer" });
     expect(parseAccountInput("twitch", "@test_streamer")).toEqual({ platform: "twitch", by: "login", value: "test_streamer" });
   });
+  it("reads Kick channel names and links, lower-cased", () => {
+    expect(parseAccountInput("kick", "Test-Streamer")).toEqual({ platform: "kick", by: "slug", value: "test-streamer" });
+    expect(parseAccountInput("kick", "https://kick.com/Test_Streamer")).toEqual({ platform: "kick", by: "slug", value: "test_streamer" });
+    expect(parseAccountInput("kick", "kick.com/teststreamer")).toEqual({ platform: "kick", by: "slug", value: "teststreamer" });
+    expect(parseAccountInput("kick", "https://www.twitch.tv/teststreamer")).toBeNull();
+  });
   it("rejects other sites, junk and the wrong platform's link", () => {
     expect(parseAccountInput("youtube", "https://evil.example/@x")).toBeNull();
     expect(parseAccountInput("youtube", "https://www.twitch.tv/test")).toBeNull();

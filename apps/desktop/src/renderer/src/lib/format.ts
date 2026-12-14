@@ -42,7 +42,7 @@ export function timeAgo(v: unknown): string {
 
 export const PLATFORM_LABEL: Record<string, string> = {
   youtube: "YouTube", twitch: "Twitch", x: "X", threads: "Threads", instagram: "Instagram", facebook: "Facebook",
-  pinterest: "Pinterest", tiktok: "TikTok", reddit: "Reddit",
+  pinterest: "Pinterest", tiktok: "TikTok", reddit: "Reddit", kick: "Kick",
 };
 export const TYPE_LABEL: Record<string, string> = {
   video: "Video", short: "Short", livestream: "Live stream", clip: "Clip", post: "Post", reel: "Reel", image: "Image", vod: "VOD",
