@@ -1,5 +1,11 @@
 # Tasks
 
+## Trendscope rename + website (2026-12-14)
+- [x] Rename app, installer, shortcuts, Guide; keep appId, data folder and update feed (tests)
+- [x] Discord setup + posts renamed; website built (docs/ in the download repo)
+- [ ] Rename download repo, merge PRs, enable Pages, run Release 0.2.1 (Jackson, USER_ACTIONS A33-A37)
+- [ ] Trailer with the new name (on hold, Jackson said not to render)
+
 ## Discord server
 - [x] Setup tool, layout and all channel posts (`scripts/discord-setup`, tested against a mock API)
 - [ ] Jackson creates the server and runs the tool (USER_ACTIONS A30)
