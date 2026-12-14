@@ -24,6 +24,8 @@ const PATHS: Record<string, string> = {
   wallet: "M3 7a2 2 0 012-2h13v4M3 7v10a2 2 0 002 2h15V9H5a2 2 0 01-2-2zM16 14h.01",
   layers: "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z",
+  highlights: "M4 18h16M7 18V9M12 18V5M17 18v-6M7 9l-2-2M12 5l2-2M17 12l2-2",
+  tracked: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M19 8l2 2-2 2M5 8l-2 2 2 2",
   logout: "M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9",
 };
 

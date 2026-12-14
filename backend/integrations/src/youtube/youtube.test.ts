@@ -98,3 +98,41 @@ describe("fetchYoutubeChannelStats (TEST DATA)", () => {
     expect(out[1]).toMatchObject({ subscribers: 1200, videoCount: 3 });
   });
 });
+
+describe("YoutubeAdapter US / English focus (TEST DATA)", () => {
+  const adapter = new YoutubeAdapter();
+  const focusJob = { platform: "youtube" as const, kind: "charts", params: { regionCode: "US", focus: "us-en" } };
+  const v = (id: string, channelId: string, title: string, lang?: string) => ({
+    id, snippet: { channelId, channelTitle: `TEST ${channelId}`, title, ...(lang ? { defaultAudioLanguage: lang } : {}) },
+    statistics: { viewCount: "10" }, contentDetails: { duration: "PT10M" },
+  });
+
+  it("reads channel countries with one extra call and keeps only US/unknown-country English items", async () => {
+    const f = vi.fn(async (url: string | URL) => {
+      const u = String(url);
+      if (u.includes("/videos?")) {
+        return new Response(JSON.stringify({ items: [
+          v("TEST1", "UCus", "My English Test Video", "en"),
+          v("TEST2", "UCes", "Test", "es"),
+          v("TEST3", "UCgb", "Another Test Video", "en-GB"),
+          v("TEST4", "UCnone", "Lo mejor de la semana para todos", undefined),
+          v("TEST5", "UCnone", "Untagged English Test Video", undefined),
+        ] }), { status: 200 });
+      }
+      return new Response(JSON.stringify({ items: [{ id: "UCus", snippet: { country: "US" } }, { id: "UCgb", snippet: { country: "GB" } }, { id: "UCes", snippet: {} }, { id: "UCnone", snippet: {} }] }), { status: 200 });
+    });
+    const raw = await adapter.collect(focusJob, ctx(f as unknown as typeof fetch));
+    expect(f).toHaveBeenCalledTimes(2);
+    expect(String(f.mock.calls[1]![0])).toContain("/channels?part=snippet");
+    const batch = adapter.normalize(raw, focusJob, "2026-01-02T00:00:00Z");
+    expect(batch.items.map((i) => i.externalId)).toEqual(["TEST1", "TEST5"]);
+    expect(batch.filteredOut).toBe(3);
+    expect(adapter.estimateCost(focusJob).units).toBe(2);
+  });
+
+  it("doesn't filter when focus is off", () => {
+    const batch = adapter.normalize({ kind: "charts", data: { items: [v("TEST2", "UCes", "Test", "es")] } }, job, "2026-01-02T00:00:00Z");
+    expect(batch.items).toHaveLength(1);
+    expect(batch.filteredOut).toBeUndefined();
+  });
+});

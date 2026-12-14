@@ -7,7 +7,7 @@ export interface SectionDef {
   blurb: string;
 }
 
-/** The 14 sections from the spec, in sidebar order. */
+/** The 14 sections from the spec plus Highlights and Tracked Accounts (2026-12-14), in sidebar order. */
 export const SECTIONS: SectionDef[] = [
   { id: "overview", label: "Overview", group: "Discover", icon: "◎", shortcut: "Ctrl+1", blurb: "Everything happening across your platforms at a glance" },
   { id: "trending-now", label: "Trending Now", group: "Discover", icon: "▲", shortcut: "Ctrl+2", blurb: "The highest-scoring items right now" },
@@ -15,9 +15,11 @@ export const SECTIONS: SectionDef[] = [
   { id: "videos", label: "Trending Videos", group: "Discover", icon: "▶", shortcut: "Ctrl+4", blurb: "Top videos, Shorts and clips" },
   { id: "topics", label: "Trending Topics", group: "Discover", icon: "#", shortcut: "Ctrl+5", blurb: "Hashtags several creators are using" },
   { id: "creators", label: "Rising Creators", group: "Discover", icon: "★", shortcut: "Ctrl+6", blurb: "Creators with the strongest items right now" },
+  { id: "highlights", label: "Highlights", group: "Discover", icon: "✷", blurb: "The most popular moments inside trending streams and videos, as timestamps" },
   { id: "genres", label: "Genre Explorer", group: "Analyze", icon: "▦", shortcut: "Ctrl+7", blurb: "Which genres are hot on which platform" },
   { id: "platforms", label: "Platform Analytics", group: "Analyze", icon: "▤", shortcut: "Ctrl+8", blurb: "How each platform compares" },
   { id: "ai", label: "AI Insights", group: "Analyze", icon: "✦", shortcut: "Ctrl+9", blurb: "AI summaries of what is changing" },
+  { id: "tracked", label: "Tracked Accounts", group: "Personal", icon: "◈", blurb: "Channels you chose to follow closely, with their latest videos, streams and highlights" },
   { id: "performance", label: "Performance", group: "Personal", icon: "↗", blurb: "How your own accounts are doing" },
   { id: "search", label: "Search and Discovery", group: "Personal", icon: "⌕", shortcut: "Ctrl+K", blurb: "Find anything in your collected data" },
   { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items, topics and creators you starred" },

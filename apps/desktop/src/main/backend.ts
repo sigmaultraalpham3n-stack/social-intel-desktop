@@ -3,7 +3,8 @@ import { existsSync, readFileSync, writeFileSync, mkdirSync, rmSync } from "node
 import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
+import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
+import { ALERT_KINDS, type AlertKind, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerInfo } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -173,6 +174,37 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
       fail("unread alerts", unread.error);
       return { view: "alerts", rows: list.data ?? [], unread: unread.count ?? 0 };
     }
+    case "tracked": {
+      const [accounts, items, highlights] = await Promise.all([
+        d.from("v_tracked_accounts").select("*").order("added_at"),
+        d.from("v_tracked_items").select("*").order("published_at", { ascending: false, nullsFirst: false }).limit(500),
+        d.from("v_highlights").select("*").eq("tracked", true).order("rank").limit(500),
+      ]);
+      // Before migration 000022 is deployed the views don't exist: show the empty page instead of an error.
+      if (accounts.error && /does not exist|could not find/i.test(accounts.error.message)) return { view: "tracked", accounts: [], items: [], highlights: [], history: [] };
+      fail("tracked accounts", accounts.error);
+      fail("tracked items", items.error);
+      fail("tracked highlights", highlights.error);
+      const creatorIds = (accounts.data ?? []).map((a: Row) => a["creator_id"]).filter((x): x is string => typeof x === "string");
+      let history: Row[] = [];
+      if (creatorIds.length) {
+        const since = new Date(Date.now() - 30 * 86400_000).toISOString();
+        const h = await d.from("creator_observations").select("creator_id, observed_at, followers, total_views")
+          .in("creator_id", creatorIds).gte("observed_at", since).order("observed_at").limit(5000);
+        fail("tracked history", h.error);
+        history = h.data ?? [];
+      }
+      return { view: "tracked", accounts: accounts.data ?? [], items: items.data ?? [], highlights: highlights.data ?? [], history };
+    }
+    case "highlights": {
+      let r = d.from("v_highlights").select("*");
+      if (q.platform) r = r.eq("platform_id", q.platform);
+      if (q.trackedOnly) r = r.eq("tracked", true);
+      const { data, error } = await r.order("computed_at", { ascending: false }).order("rank").limit(q.limit ?? 400);
+      if (error && /does not exist|could not find/i.test(error.message)) return { view: "highlights", rows: [] };
+      fail("highlights", error);
+      return { view: "highlights", rows: data ?? [] };
+    }
     case "status": {
       const [jobs, counts, budget] = await Promise.all([
         d.from("v_job_status").select("*"),
@@ -330,6 +362,61 @@ export async function manageViewer(body: { action: "create"; email: string; pass
   const out = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
   return viewer();
+}
+
+/** Calls an owner-only Edge Function with the signed-in session. */
+async function invokeFunction(name: string, body: unknown, timeoutMs = 90_000): Promise<Response> {
+  const { data } = await db().auth.getSession();
+  if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
+  return fetch(`${URL_}/functions/v1/${name}`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY, "content-type": "application/json" },
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+}
+
+/**
+ * Adds an account to track and looks it up straight away (collect-tracked with this id), so the person sees right
+ * away whether the handle was found. Errors are written for people: they are shown as-is in the app.
+ */
+export async function addTracked(platform: TrackablePlatform, input: string): Promise<TrackedAddResult> {
+  const ref = parseAccountInput(platform, input);
+  if (!ref) throw new Error("That doesn't look like a channel name or link for this platform.");
+  const { data, error } = await db().from("tracked_accounts").insert({ platform_id: platform, input: accountKey(ref) }).select("id").single();
+  if (error) {
+    if (/duplicate key|unique/i.test(error.message)) throw new Error("You're already tracking that account.");
+    if (/up to 25 accounts/i.test(error.message)) throw new Error("You can track up to 25 accounts. Remove one first.");
+    if (/does not exist|could not find/i.test(error.message)) throw new Error("Needs the latest backend update (run the deploy step).");
+    throw new Error(`Couldn't add the account: ${error.message}`);
+  }
+  const id = String((data as Row)["id"]);
+  try {
+    const res = await invokeFunction("collect-tracked", { id });
+    if (res.status === 404) throw new Error("Saved. It will be looked up once the latest backend update is deployed.");
+  } catch (err) {
+    // The account is saved either way; the 3-hourly run will look it up.
+    if (err instanceof Error && err.message.startsWith("Saved.")) return { id, status: "pending", displayName: null, error: err.message };
+    return { id, status: "pending", displayName: null, error: "Saved. The first lookup didn't finish; it will run again within 3 hours." };
+  }
+  const row = await db().from("tracked_accounts").select("status, display_name, error").eq("id", id).maybeSingle();
+  const r = (row.data ?? {}) as Row;
+  const status = r["status"] === "active" || r["status"] === "not_found" || r["status"] === "error" ? r["status"] : "pending";
+  return { id, status, displayName: typeof r["display_name"] === "string" ? r["display_name"] : null, error: typeof r["error"] === "string" ? r["error"] : null };
+}
+
+export async function removeTracked(id: string): Promise<{ removed: boolean }> {
+  const { error, count } = await db().from("tracked_accounts").delete({ count: "exact" }).eq("id", id);
+  if (error) throw new Error(`Couldn't remove the account: ${error.message}`);
+  return { removed: (count ?? 0) > 0 };
+}
+
+/** Re-checks one tracked account (or all of them) now instead of waiting for the 3-hourly run. */
+export async function refreshTracked(id?: string): Promise<{ started: boolean }> {
+  const res = await invokeFunction("collect-tracked", id ? { id } : {}, 120_000);
+  if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
+  if (!res.ok) throw new Error(`Refresh failed (HTTP ${res.status})`);
+  return { started: true };
 }
 
 export async function isSignedIn(): Promise<boolean> {

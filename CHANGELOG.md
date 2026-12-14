@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-14
+- US / English focus: YouTube collects the US region only and keeps English-language videos with English titles from channels that are US-based or don't say (one extra free channels.list call per chart for channel country). Twitch asks for English streams (`language=en`), keeps English clips, and drops non-English titles. How many items were left out is logged per collection.
+- Tracked Accounts (migration 000022, Edge Function collect-tracked, every 3 h at :31): add any public YouTube channel (`@handle`, link or UC… id) or Twitch channel (login or link) in the new Tracked Accounts tab. Latest uploads / VODs / clips / live stream are stored as normal items; YouTube subscriber history; live badge; up to 25 accounts (enforced in the database). The first lookup runs straight away when you add one. Owner-only writes; the viewer can read.
+- Highlights (migration 000022, Edge Function collect-highlights, every 6 h at :50): timestamps of the most popular moments, from Twitch clip offsets (grouped, ranked by clip views) and timestamps quoted in the top 100 YouTube comments (grouped, weighted by likes). New Highlights tab with a timeline per video and click-to-open-at-that-time links; tracked accounts show their highlights inline. 30-day retention.
+- Data-quality checks also watch collect-tracked and collect-highlights.
+- Desktop app 0.1.4.
+
 ## 2026-12-13
 - Share with one person (migration 000021, app 0.1.3): one view-only "viewer" login. The viewer reads all collected data and Performance stats and keeps their own saved items, alert switches and alerts (copied from the owner's alerts); they cannot see or change budgets, schedules, the pause switch, connected accounts or any shared data. Enforced by RLS; the app hides owner-only controls and shows "View only". Owner creates/removes the login in Settings > Share with one person (Edge Function manage-viewer). Deploy now pushes with `--include-all` so migrations from two machines can land out of order.
 - Each page is wrapped in an error boundary: a broken page shows "Try again" instead of blanking the window.

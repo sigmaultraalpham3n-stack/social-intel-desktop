@@ -3,12 +3,15 @@ import type { AdapterContext, CollectJob, CostEstimate, NormalizedBatch, Normali
 import { AdapterError } from "../sdk/errors";
 import { requestJson } from "../sdk/http";
 import { TokenBucket } from "../sdk/rate-limiter";
+import { focusOn, usEnglishFocus } from "../focus/language";
 
 /**
  * YouTube Data API v3 adapter (official, free: 10,000 units/day).
  * Job kinds:
  *   charts     videos.list chart=mostPopular  params: regionCode, videoCategoryId?, maxResults? (1 unit)
  *   categories videoCategories.list           params: regionCode                               (1 unit)
+ * With params.focus = "us-en" a charts job also reads the creators' channel country (channels.list, +1 unit) and keeps
+ * only English-language items with English titles from channels that are US-based or don't say (see focus/language.ts).
  * Policy notes: statistics of channels we don't own are kept at most 30 days (retention_class youtube_30d);
  * shares and dislikes are not provided by the API and stay null.
  */
@@ -37,7 +40,9 @@ export interface YtVideo {
 export interface YtVideoListResponse { items?: YtVideo[] }
 export interface YtCategoryListResponse { items?: { id: string; snippet?: { title?: string; assignable?: boolean } }[] }
 
-export type YoutubeRaw = { kind: "charts"; data: YtVideoListResponse } | { kind: "categories"; data: YtCategoryListResponse };
+export type YoutubeRaw =
+  | { kind: "charts"; data: YtVideoListResponse; /** channel id → country (null = not set); only with focus */ channelCountries?: Record<string, string | null> }
+  | { kind: "categories"; data: YtCategoryListResponse };
 
 /** ISO-8601 duration (PT#H#M#S) to seconds; null if absent or unparsable. */
 export function parseIsoDuration(value: string | undefined): number | null {
@@ -91,7 +96,8 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
   }
 
   estimateCost(job: CollectJob): CostEstimate {
-    return { provider: "youtube", endpoint: job.kind === "categories" ? "videoCategories.list" : "videos.list:mostPopular", units: 1, usd: 0 };
+    if (job.kind === "categories") return { provider: "youtube", endpoint: "videoCategories.list", units: 1, usd: 0 };
+    return { provider: "youtube", endpoint: "videos.list:mostPopular", units: focusOn(job) ? 2 : 1, usd: 0 };
   }
 
   async collect(job: CollectJob, ctx: AdapterContext): Promise<YoutubeRaw> {
@@ -115,7 +121,16 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
     const cat = job.params["videoCategoryId"];
     if (cat !== undefined && cat !== "") params.set("videoCategoryId", String(cat));
     params.set("key", key);
-    return { kind: "charts", data: (await requestJson<YtVideoListResponse>(`${API}/videos?${params}`, {}, opts)).data };
+    const data = (await requestJson<YtVideoListResponse>(`${API}/videos?${params}`, {}, opts)).data;
+    if (!focusOn(job)) return { kind: "charts", data };
+    const ids = [...new Set((data.items ?? []).map((v) => v.snippet?.channelId).filter((x): x is string => Boolean(x)))].slice(0, 50);
+    const channelCountries: Record<string, string | null> = {};
+    if (ids.length) {
+      const url = `${API}/channels?part=snippet&maxResults=50&id=${ids.join(",")}&key=${encodeURIComponent(key)}`;
+      const ch = (await requestJson<{ items?: { id: string; snippet?: { country?: string } }[] }>(url, {}, opts)).data;
+      for (const c of ch.items ?? []) if (c.id) channelCountries[c.id] = c.snippet?.country ?? null;
+    }
+    return { kind: "charts", data, channelCountries };
   }
 
   normalize(raw: YoutubeRaw, job: CollectJob, observedAt: string): NormalizedBatch {
@@ -124,11 +139,21 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
     if (!raw.data || !Array.isArray(raw.data.items)) throw new Error("videos.list response has no items array");
 
     const region = String(job.params["regionCode"] ?? "US");
+    const focus = focusOn(job);
     const creators = new Map<string, NormalizedCreator>();
     const items: NormalizedItem[] = [];
+    let filteredOut = 0;
     raw.data.items.forEach((v, index) => {
       if (!v.id || !v.snippet) return; // malformed entry: skip rather than guess
       const sn = v.snippet;
+      if (focus) {
+        const verdict = usEnglishFocus({
+          languages: [sn.defaultAudioLanguage, sn.defaultLanguage],
+          title: sn.title,
+          country: sn.channelId ? raw.channelCountries?.[sn.channelId] : null,
+        });
+        if (!verdict.keep) { filteredOut++; return; }
+      }
       const duration = parseIsoDuration(v.contentDetails?.duration);
       const live = sn.liveBroadcastContent === "live";
       const contentType = live ? "livestream" : duration !== null && duration > 0 && duration <= YOUTUBE_SHORT_MAX_SECONDS ? "short" : "video";
@@ -169,7 +194,7 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
         categoryHint: sn.categoryId ?? null,
       });
     });
-    return { ...base, endpoint: "videos.list:mostPopular", items, creators: [...creators.values()] };
+    return { ...base, endpoint: "videos.list:mostPopular", items, creators: [...creators.values()], ...(focus ? { filteredOut } : {}) };
   }
 }
 

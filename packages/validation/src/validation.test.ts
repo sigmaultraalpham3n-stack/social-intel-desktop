@@ -22,8 +22,18 @@ describe("ipc validation", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
       "budget:get", "budget:set", "data:query", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
-      "settings:get", "settings:set", "shell:open-external", "update:check", "update:install", "viewer:create", "viewer:get", "viewer:remove",
+      "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install",
+      "viewer:create", "viewer:get", "viewer:remove",
     ]);
+  });
+  it("tracked accounts take only a YouTube/Twitch handle, link or id", () => {
+    expect(parseIpcRequest("tracked:add", { platform: "youtube", input: "@TestChannel" })).toBeTruthy();
+    expect(parseIpcRequest("tracked:add", { platform: "twitch", input: "https://www.twitch.tv/test_streamer" })).toBeTruthy();
+    expect(() => parseIpcRequest("tracked:add", { platform: "tiktok", input: "test" })).toThrow();
+    expect(() => parseIpcRequest("tracked:add", { platform: "youtube", input: "https://evil.example/@x" })).toThrow();
+    expect(() => parseIpcRequest("tracked:remove", { id: "not-a-uuid" })).toThrow();
+    expect(parseIpcRequest("data:query", { view: "highlights", platform: "twitch", trackedOnly: true })).toBeTruthy();
+    expect(() => parseIpcRequest("data:query", { view: "highlights", platform: "x" })).toThrow();
   });
   it("viewer logins need a real email and a 10-72 character password", () => {
     expect(parseIpcRequest("viewer:create", { email: "friend@example.test", password: "long-enough-pw" })).toBeTruthy();

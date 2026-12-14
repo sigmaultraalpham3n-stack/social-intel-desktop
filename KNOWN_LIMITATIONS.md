@@ -15,9 +15,23 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 | YouTube | Shares and dislikes not provided; stats of others' channels may be kept only 30 days without a compliance audit; search capped at 100 calls/day | Shares shown as unavailable; YouTube history charts limited to 30 days by default |
 | Twitch | No likes/shares; no historical viewer data from the API | History built from our own snapshots from the day collection starts |
 
+## US / English focus (2026-12-14)
+- English is detected from the language the platform reports (YouTube audio/metadata language, Twitch broadcast language) and a simple title check (script + common-word lists). It's a free local heuristic: a rare English title full of foreign words may be dropped, and a short foreign title may slip through.
+- "US-based" uses the country a YouTube channel sets on its About page. Many channels leave it blank; those are kept. Twitch has no country field, so Twitch is filtered by language only.
+- The YouTube charts already come from YouTube's US region (popular in the US), which is a different thing from "made in the US".
+- Items collected before the focus was switched on stay in the database but drop out of trend lists within about a day, as they stop being refreshed.
+- Tracked accounts are not filtered: you chose them by name.
+
+## Tracked accounts and highlights
+- Only YouTube and Twitch accounts can be tracked. Other platforms don't give free official access to other people's accounts (see the platform table above).
+- Twitch follower counts need a broadcaster sign-in, so tracked Twitch channels show videos, clips and live status but no follower count.
+- Tracked accounts' videos also feed the trend scores (they appear in trending lists when they're growing fast).
+- Highlights come from Twitch clip offsets and from timestamps quoted in top YouTube comments. YouTube's "Most replayed" heatmap is not in the Data API (only by scraping, which this project doesn't do), and Twitch chat spikes need a live chat connection per channel or an unofficial API, so neither is used. Videos without clips or timestamped comments have no highlights.
+- Highlight checks use free quota: about 60 YouTube videos and 25 Twitch streams every 6 hours, plus tracked accounts every 3 hours (well inside YouTube's 10,000 units a day).
+
 ## Classification heuristics
 - YouTube Shorts are identified as videos of 3 minutes or less from the most-popular chart; the API has no explicit Shorts flag.
-- YouTube chart coverage: overall chart plus 14 categories per configured region (default US). Some categories have no chart in some regions.
+- YouTube chart coverage: overall chart plus 14 categories for the US region only (2026-12-14). Some categories have no chart.
 
 ## Metrics generally
 - History for any platform starts the day we begin collecting; no platform provides past growth curves for other people's content.

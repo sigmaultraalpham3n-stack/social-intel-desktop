@@ -8,3 +8,6 @@ export * from "./youtube/adapter";
 export * from "./twitch/adapter";
 export * from "./own/youtube-own";
 export * from "./own/tiktok";
+export * from "./focus/language";
+export * from "./highlights/highlights";
+export * from "./tracked/tracked";

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { isSafeExternalUrl } from "./url";
-import { PLATFORM_IDS, CONTENT_TYPES } from "@sid/shared";
+import { PLATFORM_IDS, CONTENT_TYPES, TRACKABLE_PLATFORMS, parseAccountInput } from "@sid/shared";
 
 export const dataQuerySchema = z.discriminatedUnion("view", [
   z.object({
@@ -26,6 +26,13 @@ export const dataQuerySchema = z.discriminatedUnion("view", [
   z.object({ view: z.literal("topic_history"), topicId: z.string().uuid() }).strict(),
   z.object({ view: z.literal("saved") }).strict(),
   z.object({ view: z.literal("alerts"), limit: z.number().int().min(1).max(500).optional() }).strict(),
+  z.object({ view: z.literal("tracked") }).strict(),
+  z.object({
+    view: z.literal("highlights"),
+    platform: z.enum(TRACKABLE_PLATFORMS).optional(),
+    trackedOnly: z.boolean().optional(),
+    limit: z.number().int().min(1).max(500).optional(),
+  }).strict(),
 ]);
 export type DataQuery = z.infer<typeof dataQuerySchema>;
 
@@ -42,6 +49,9 @@ export interface AuthStatus {
 
 export interface ViewerInfo { email: string; addedAt: string }
 
+/** Result of adding a tracked account: the first lookup runs straight away. */
+export interface TrackedAddResult { id: string; status: "pending" | "active" | "not_found" | "error"; displayName: string | null; error: string | null }
+
 export type Row = Record<string, unknown>;
 export type DataResult =
   | { view: "items" | "creators" | "topics" | "genres"; rows: Row[] }
@@ -50,7 +60,9 @@ export type DataResult =
   | { view: "item_history"; scores: Row[]; observations: Row[] }
   | { view: "topic_history"; rows: Row[] }
   | { view: "saved"; rows: Row[] }
-  | { view: "alerts"; rows: Row[]; unread: number };
+  | { view: "alerts"; rows: Row[]; unread: number }
+  | { view: "tracked"; accounts: Row[]; items: Row[]; highlights: Row[]; history: Row[] }
+  | { view: "highlights"; rows: Row[] };
 
 export const SAVED_ENTITY_TYPES = ["item", "topic", "creator"] as const;
 export type SavedEntityType = (typeof SAVED_ENTITY_TYPES)[number];
@@ -103,6 +115,12 @@ export const ipcSchemas = {
   // The password goes straight to Supabase Auth through an owner-only Edge Function; it is never logged or stored by the app.
   "viewer:create": z.object({ email: z.string().email().max(254), password: z.string().min(10).max(72) }).strict(),
   "viewer:remove": z.undefined(),
+  "tracked:add": z.object({
+    platform: z.enum(TRACKABLE_PLATFORMS),
+    input: z.string().trim().min(2).max(200),
+  }).strict().refine((v) => parseAccountInput(v.platform, v.input) !== null, { message: "Not a handle, channel link or channel id for that platform" }),
+  "tracked:remove": z.object({ id: z.string().uuid() }).strict(),
+  "tracked:refresh": z.object({ id: z.string().uuid().optional() }).strict(),
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
@@ -140,6 +158,9 @@ export interface IpcResponses {
   "update:install": { started: boolean };
   "budget:get": BudgetCap[];
   "budget:set": BudgetCap[];
+  "tracked:add": TrackedAddResult;
+  "tracked:remove": { removed: boolean };
+  "tracked:refresh": { started: boolean };
   "viewer:get": ViewerInfo | null;
   "viewer:create": ViewerInfo | null;
   "viewer:remove": ViewerInfo | null;

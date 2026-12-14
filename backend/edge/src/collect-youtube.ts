@@ -10,6 +10,9 @@ export const YOUTUBE_CATEGORIES: Record<string, string> = {
   "2": "Autos & Vehicles", "15": "Pets & Animals", "19": "Travel & Events",
 };
 
+/** US-based, English-language videos with English titles (see backend/integrations/src/focus/language.ts). */
+export const CONTENT_FOCUS = "us-en";
+
 const SPEC: JobSpec = { name: "collect-youtube", platform: "youtube", everyMinutes: 180, respectsPause: true };
 
 serve(async (req) => {
@@ -18,8 +21,8 @@ serve(async (req) => {
   const trigger = await authorize(req, db);
   if (!trigger) return json(401, { error: "unauthorized" });
 
-  const { data: regionRow } = await db.from("app_state").select("value").eq("key", "youtube_regions").maybeSingle();
-  const regions = Array.isArray(regionRow?.value) ? (regionRow.value as string[]) : ["US"];
+  // The app focuses on the United States (Jackson, 2026-12-14); the old app_state.youtube_regions setting is no longer read.
+  const regions = ["US"];
 
   const adapter = new YoutubeAdapter();
   const ctx: AdapterContext = { log, fetch, now: () => new Date(), secret: async (name) => env(name) ?? null };
@@ -30,8 +33,8 @@ serve(async (req) => {
     let itemsIn = 0, itemsNew = 0, failures = 0, attempts = 0;
     for (const regionCode of regions) {
       const jobs: CollectJob[] = [
-        { platform: "youtube", kind: "charts", params: { regionCode } },
-        ...Object.keys(YOUTUBE_CATEGORIES).map((videoCategoryId) => ({ platform: "youtube" as const, kind: "charts", params: { regionCode, videoCategoryId } })),
+        { platform: "youtube", kind: "charts", params: { regionCode, focus: CONTENT_FOCUS } },
+        ...Object.keys(YOUTUBE_CATEGORIES).map((videoCategoryId) => ({ platform: "youtube" as const, kind: "charts", params: { regionCode, videoCategoryId, focus: CONTENT_FOCUS } })),
       ];
       for (const job of jobs) {
         const r = await runCollection(adapter, job, ctx, budget, store, runId);

@@ -318,3 +318,25 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
 .sidebar.collapsed .nav-badge { position: absolute; top: 3px; right: 4px; min-width: 8px; height: 8px; padding: 0; font-size: 0; }
 @media (max-width: 1250px) { .history { grid-template-columns: minmax(0, 1fr); } }
 .item-side .conf, .item-side .link { white-space: nowrap; }
+
+/* ---------------------------------------------------------------- highlights & tracked accounts */
+.hl-timeline { position: relative; height: 22px; margin: 6px 0 12px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); }
+.hl-mark { position: absolute; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid var(--surface); padding: 0; cursor: pointer; transition: transform 120ms; }
+.hl-mark:hover { transform: translate(-50%, -50%) scale(1.3); }
+.hl-end { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 11px; pointer-events: none; }
+.hl-chips { display: flex; flex-direction: column; gap: 6px; }
+.hl-chip { display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 6px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-2); transition: background 120ms, border-color 120ms; min-width: 0; }
+.hl-chip:hover { background: var(--surface-hover); border-color: var(--border-strong); }
+.hl-time { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--accent); flex-shrink: 0; min-width: 52px; }
+.hl-label { color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.hl-inline { display: flex; flex-wrap: wrap; gap: 4px; }
+.hl-inline .hl-chip { padding: 2px 8px; }
+.hl-inline .hl-time { min-width: 0; font-size: 12px; }
+.toggle-inline { display: inline-flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 13px; }
+.toggle-inline input { height: auto; }
+.track-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.track-form input { flex: 1; min-width: 240px; }
+.badge.live { color: #fff; background: #e5484d; }
+.badge.warn { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.hl-inline .hl-chips { flex-direction: row; flex-wrap: wrap; gap: 4px; }
+.hl-inline .hl-label { max-width: 140px; }

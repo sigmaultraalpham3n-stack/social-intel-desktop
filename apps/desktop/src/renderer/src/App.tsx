@@ -10,6 +10,8 @@ import { ComingSoon, CreatorsView, GenresView, PlatformsView, TopicsView } from 
 import { Overview } from "./views/Overview";
 import { SettingsView } from "./views/SettingsView";
 import { PerformanceView } from "./views/PerformanceView";
+import { HighlightsView } from "./views/HighlightsView";
+import { TrackedView } from "./views/TrackedView";
 import { NotificationsView, SavedView } from "./views/PersonalViews";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
@@ -107,6 +109,8 @@ export function App() {
     search: <SearchView />,
     ai: <ComingSoon title="AI Insights" icon="ai" lines={["Plain-English summaries of what's changing, cross-platform topic matching and trend explanations.", "Turns on once the Anthropic API key is added (capped at $4 a month)."]} />,
     performance: <PerformanceView />,
+    highlights: <HighlightsView />,
+    tracked: <TrackedView />,
     saved: <SavedView go={select} />,
     notifications: <NotificationsView onUnread={setUnread} />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,

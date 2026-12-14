@@ -48,6 +48,11 @@ const api: DesktopApi = {
     get: () => ipcRenderer.invoke("budget:get") as Promise<IpcResponses["budget:get"]>,
     set: (scope, capUsd) => ipcRenderer.invoke("budget:set", { scope, capUsd }) as Promise<IpcResponses["budget:set"]>,
   },
+  tracked: {
+    add: (platform, input) => ipcRenderer.invoke("tracked:add", { platform, input }) as Promise<IpcResponses["tracked:add"]>,
+    remove: (id) => ipcRenderer.invoke("tracked:remove", { id }) as Promise<IpcResponses["tracked:remove"]>,
+    refresh: (id) => ipcRenderer.invoke("tracked:refresh", id ? { id } : {}) as Promise<IpcResponses["tracked:refresh"]>,
+  },
   viewer: {
     get: () => ipcRenderer.invoke("viewer:get") as Promise<IpcResponses["viewer:get"]>,
     create: (email, password) => ipcRenderer.invoke("viewer:create", { email, password }) as Promise<IpcResponses["viewer:create"]>,

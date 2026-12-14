@@ -16,10 +16,12 @@ Everything is collected online, even while your PC is off. Opening the app only 
 
 | Source | How often | Notes |
 |---|---|---|
-| YouTube trending (US, overall and by category) | every 3 hours | Free. YouTube rules mean data on other people's videos is kept for 30 days at most |
+| YouTube trending (US, overall and by category) | every 3 hours | Free. English videos with English titles from US-based channels (or channels that don't say where they're based). YouTube rules mean data on other people's videos is kept for 30 days at most |
 | YouTube creator subscriber counts | once a day per creator | Hidden subscriber counts show as "Not available" |
-| Twitch live streams | every hour | Free |
-| Twitch top clips | every 3 hours | Free |
+| Twitch live streams | every hour | Free. English streams with English titles (Twitch doesn't say which country a streamer is in) |
+| Twitch top clips | every 3 hours | Free. English clips only |
+| Accounts you track (Tracked Accounts tab) | every 3 hours | Free. Any language or country: you picked them |
+| Highlights | every 6 hours (tracked Twitch channels every 3 hours) | Free. See "Highlights" below |
 | Your own YouTube channel (@4fourqx) | every 6 hours | Public stats only |
 | Trend scores, topics, genres | every hour at :40 | Computed from the data above |
 | Creator scores | every hour at :45 | |
@@ -44,9 +46,16 @@ TikTok, Instagram, Facebook, Threads, X, Reddit and Pinterest are not collected 
 - **Trending Topics** shows hashtags that several creators are using at once.
 - **Rising Creators** shows creators whose items, and now subscriber counts, are climbing.
 - **Genre Explorer** and **Platform Analytics** compare genres and platforms.
+- **Highlights** lists the most popular moments inside trending and tracked streams and videos as timestamps. Click a time to open the video or Twitch VOD right at that moment.
+- **Tracked Accounts** lets you follow any public YouTube or Twitch channel. Pick the platform, type `@name` or paste the channel link, and press **Track**. Each account shows its latest videos, VODs, clips, whether it's live, subscriber growth (YouTube) and highlights. **Check now** refreshes one right away; **Remove** stops tracking it. Up to 25 accounts.
 - **Performance** shows your own YouTube channel's stats over time.
 - **Settings** has the dark/light theme, background and tray options, the **refresh schedule** (how often each collector runs; all options are free) and **monthly budget caps** (never above $20 in total).
 - **AI Insights** is off until you approve adding an AI key. It's capped at $4 a month.
+
+## Highlights: how the timestamps are found
+- **Twitch:** viewers make clips of the moments they like, and Twitch records where each clip starts in the stream. Clips within 30 seconds of each other count as one moment, ranked by total clip views. A time marked "≈" is estimated (the stream had no saved VOD yet).
+- **YouTube:** the top 100 comments are checked for timestamps people quote ("4:20 had me dying"). Comments close together count as one moment, weighted by how many likes they have. Comments that list many timestamps (chapter lists) are skipped. Only videos 4 minutes or longer are checked.
+- YouTube's "Most replayed" graph and Twitch chat activity aren't available through the official free APIs, so they aren't used.
 
 ## Updating the app
 New versions are built on your PC into the project's `apps\desktop\release` folder, either by Claude or with `pnpm.cmd release:win` in PowerShell from the project folder.

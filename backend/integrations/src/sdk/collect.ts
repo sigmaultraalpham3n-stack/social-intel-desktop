@@ -52,6 +52,6 @@ export async function runCollection<Raw>(
     return { status: "failed", error };
   }
   const saved = await store.saveBatch(batch, jobRunId);
-  log.info("collection stored", { itemsIn: saved.itemsIn, itemsNew: saved.itemsNew });
+  log.info("collection stored", { itemsIn: saved.itemsIn, itemsNew: saved.itemsNew, ...(batch.filteredOut ? { filteredOut: batch.filteredOut } : {}) });
   return { status: "succeeded", ...saved };
 }

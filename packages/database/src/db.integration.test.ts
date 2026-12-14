@@ -490,4 +490,56 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect((await client.query("select public.svc_viewer_id() as id")).rows[0].id).toBe(VIEWER);
     });
   });
+
+  describe("tracked accounts and highlights (TEST DATA)", () => {
+    beforeEach(async () => {
+      await client.query("insert into auth.users (id, email) values ($1, 'viewer@test.invalid')", [VIEWER]);
+      await asService();
+      await client.query("select public.svc_set_viewer($1)", [VIEWER]);
+    });
+
+    it("lets the owner add tracked accounts, the viewer only read them, and nobody else see them", async () => {
+      await asUser(OWNER);
+      await client.query("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@test-channel')");
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('youtube', '@test-channel')", [], /duplicate key/);
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('x', 'test')", [], /check constraint/);
+      expect((await client.query("select input, status from public.v_tracked_accounts")).rows).toEqual([{ input: "@test-channel", status: "pending" }]);
+      await asUser(VIEWER);
+      expect((await client.query("select input from public.tracked_accounts")).rowCount).toBe(1);
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'testlogin')", [], /row-level security/);
+      expect((await client.query("delete from public.tracked_accounts")).rowCount).toBe(0);
+      await asUser(INTRUDER);
+      expect((await client.query("select * from public.v_tracked_accounts")).rowCount).toBe(0);
+    });
+
+    it("caps tracked accounts at 25", async () => {
+      await asUser(OWNER);
+      await client.query("insert into public.tracked_accounts (platform_id, input) select 'twitch', 'test_login_' || g from generate_series(1, 25) g");
+      await expectFail("insert into public.tracked_accounts (platform_id, input) values ('twitch', 'test_login_26')", [], /up to 25 accounts/);
+    });
+
+    it("highlights are written by the service role only and readable through v_highlights", async () => {
+      await asService();
+      const creator = (await client.query<{ id: string }>(
+        "insert into public.creators (platform_id, external_id, display_name) values ('twitch', 'TEST-u1', 'Test Streamer') returning id")).rows[0]!.id;
+      const itemId = (await client.query<{ id: string }>(
+        `insert into public.content_items (platform_id, content_type, external_id, url, creator_id, duration_s, last_seen_at)
+         values ('twitch', 'vod', 'TEST-vod1', 'https://example.test/vod1', $1, 3600, now()) returning id`, [creator])).rows[0]!.id;
+      await client.query("insert into public.tracked_accounts (platform_id, input, creator_id, status) values ('twitch', 'test_streamer', $1, 'active')", [creator]);
+      await client.query(
+        `insert into public.highlights (item_id, source, rank, start_s, end_s, label, score, mentions, views, url)
+         values ($1, 'twitch_clips', 1, 754, 784, 'TEST clutch', 1200, 3, 1200, 'https://example.test/vod1?t=0h12m34s')`, [itemId]);
+      await expectFail(
+        "insert into public.highlights (item_id, source, rank, start_s, score, mentions, url) values ($1, 'twitch_clips', 2, 10, 1, 1, 'javascript:alert(1)')",
+        [itemId], /check constraint/,
+      );
+      await asUser(OWNER);
+      expect((await client.query("select start_s, item_title, creator_name, tracked from public.v_highlights")).rows)
+        .toEqual([{ start_s: 754, item_title: null, creator_name: "Test Streamer", tracked: true }]);
+      expect((await client.query("select highlight_count::int as n from public.v_tracked_items")).rows).toEqual([{ n: 1 }]);
+      await expectFail("insert into public.highlights (item_id, source, rank, start_s, score, mentions, url) values ($1, 'twitch_clips', 2, 10, 1, 1, 'https://example.test')", [itemId], /permission denied/);
+      await asUser(VIEWER);
+      expect((await client.query("select count(*)::int as n from public.v_highlights")).rows[0].n).toBe(1);
+    });
+  });
 });

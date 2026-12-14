@@ -1,6 +1,14 @@
-﻿# User Actions
+# User Actions
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
+
+## US focus, tracked accounts, highlights (2026-12-14)
+
+### ☐ A21. Deploy the update and install v0.1.4 — free
+In PowerShell, in the project folder: `git pull`, then `node scripts/deploy-backend.mjs` (pushes migration 000022, deploys the new collect-tracked and collect-highlights functions and the updated YouTube/Twitch collectors), then `pnpm.cmd release:win` and click **Install now** in the app. Full click-by-click steps are in the "Add US focus, account tracking, highlights" thread.
+
+### ☐ A22. Add the accounts you want to track — free
+In the app: **Tracked Accounts** > pick YouTube or Twitch > type `@name` or paste the channel link > **Track**.
 
 ## Sharing
 

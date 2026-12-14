@@ -1,4 +1,5 @@
-﻿import type { AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
+﻿import type { TrackablePlatform } from "@sid/shared";
+import type { TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerInfo } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed";
 
@@ -40,6 +41,11 @@ export interface DesktopApi {
   budget: {
     get(): Promise<BudgetCap[]>;
     set(scope: string, capUsd: number): Promise<BudgetCap[]>;
+  };
+  tracked: {
+    add(platform: TrackablePlatform, input: string): Promise<TrackedAddResult>;
+    remove(id: string): Promise<{ removed: boolean }>;
+    refresh(id?: string): Promise<{ started: boolean }>;
   };
   viewer: {
     get(): Promise<ViewerInfo | null>;

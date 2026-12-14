@@ -1,5 +1,12 @@
 # Tasks
 
+## US focus, tracked accounts, highlights (2026-12-14)
+- [x] US / English focus for YouTube and Twitch collection (unit tests)
+- [x] Tracked accounts: table, limit, views, collect-tracked, Tracked Accounts tab (unit + 3 DB tests)
+- [x] Highlights: Twitch clip offsets, YouTube comment timestamps, collect-highlights, Highlights tab
+- [ ] Deploy migration 000022 + collect-tracked + collect-highlights + updated collectors, install 0.1.4 (Jackson, PC)
+- [ ] Add the accounts Jackson wants to track (Jackson, in the app)
+
 ## Sharing (viewer role)
 - [x] Migration 000021: owner/viewer roles in RLS, viewer alert copies, my_role/get_viewer (5 DB tests)
 - [x] Edge Function manage-viewer; Settings > Share with one person; View-only UI
