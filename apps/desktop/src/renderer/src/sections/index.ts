@@ -18,6 +18,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "highlights", label: "Highlights", group: "Discover", icon: "✷", blurb: "The most popular moments inside trending streams and videos, as timestamps" },
   { id: "genres", label: "Genre Explorer", group: "Analyze", icon: "▦", shortcut: "Ctrl+7", blurb: "Which genres are hot on which platform" },
   { id: "platforms", label: "Platform Analytics", group: "Analyze", icon: "▤", shortcut: "Ctrl+8", blurb: "How each platform compares" },
+  { id: "recap", label: "Weekly Recap", group: "Analyze", icon: "▥", blurb: "What grew most over the last 7 days, with charts" },
   { id: "ai", label: "AI Insights", group: "Analyze", icon: "✦", shortcut: "Ctrl+9", blurb: "AI summaries of what is changing" },
   { id: "tracked", label: "Tracked Accounts", group: "Personal", icon: "◈", blurb: "Channels you chose to follow closely, with their latest videos, streams and highlights" },
   { id: "performance", label: "Performance", group: "Personal", icon: "↗", blurb: "How your own accounts are doing" },

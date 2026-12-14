@@ -36,6 +36,7 @@ const SettingsView = lazy(() => import("./views/SettingsView").then((m) => ({ de
 const PerformanceView = lazy(() => import("./views/PerformanceView").then((m) => ({ default: m.PerformanceView })));
 const HighlightsView = lazy(() => import("./views/HighlightsView").then((m) => ({ default: m.HighlightsView })));
 const TrackedView = lazy(() => import("./views/TrackedView").then((m) => ({ default: m.TrackedView })));
+const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default: m.RecapView })));
 const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
 
 /** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
@@ -174,6 +175,7 @@ export function App() {
     tracked: <TrackedView />,
     saved: <SavedView go={select} />,
     notifications: <NotificationsView onUnread={setUnread} />,
+    recap: <RecapView />,
     feedback: <FeedbackView />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} />,
   };

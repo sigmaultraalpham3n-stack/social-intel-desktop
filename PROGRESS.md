@@ -6,6 +6,7 @@
 - Renderer: `lib/prefs.ts` (volume, speed 1-4, compact; `data-speed` / `data-compact` on <html>), `lib/sound.ts` (Web Audio, one capture-phase click listener), `lib/useData.ts` (memory + localStorage cache `cache.v1:*`, `refreshing` flag, `prefetch`, cleared on sign-out), pages lazy-loaded in App.tsx with `warmUp()` prefetch, `lib/csv.ts` + `components/Export.tsx`, `lib/visit.ts` + `components/SinceLastVisit.tsx`, `lib/whatsnew.ts` + `components/Overlays.tsx` (what's new, `?` cheat sheet), `lib/tabtime.ts`, `views/SettingsExtras.tsx`, `views/FeedbackView.tsx`.
 - Main: `window-mode.ts` (F11/Esc via before-input-event, `settings.fullscreen`), `usage.ts` (usage.json, 60 days, app.getAppMetrics), background.ts digest (`digest.json`, due from digestHour for 6 h) and live pop-ups (`v_tracked_accounts.live_now`, first check only records).
 - Backend: migration 000024 `public.feedback` (service-role writes, owner reads); Edge Function send-feedback (owner or viewer, 20/day, Resend if RESEND_API_KEY + FEEDBACK_TO set). Subject built by `feedbackSubject` in packages/shared.
+- Weekly Recap: `views/RecapView.tsx` (`weekly()` over the top-500 items by first_seen_at), Monday pop-up `maybeWeekly` (weekly.json, `settings.weeklyRecap`). Tray mini-view: `trayTop()` in background.ts, top 3 in the context menu + tooltip.
 - Screenshots (sample data): /mnt/project-files/pc-app/screens/0.1.7/.
 
 ## App icon and desktop shortcut (2026-12-14, app 0.1.6, branch claude/project-thread-6ztapg on top of 0.1.5)

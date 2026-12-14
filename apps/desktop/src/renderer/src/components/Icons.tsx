@@ -27,6 +27,7 @@ const PATHS: Record<string, string> = {
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6z",
   highlights: "M4 18h16M7 18V9M12 18V5M17 18v-6M7 9l-2-2M12 5l2-2M17 12l2-2",
   tracked: "M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0M19 8l2 2-2 2M5 8l-2 2 2 2",
+  recap: "M3 4h18v16H3zM3 9h18M8 2v4M16 2v4M7 16l3-3 2 2 4-4",
   download: "M12 3v12M7 10l5 5 5-5M4 21h16",
   feedback: "M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM8 9h8M8 13h5",
   volume: "M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14",

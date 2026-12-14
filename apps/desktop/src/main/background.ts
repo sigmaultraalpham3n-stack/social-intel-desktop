@@ -1,4 +1,5 @@
-import { app, BrowserWindow, Menu, Notification, Tray, nativeImage } from "electron";
+import { app, BrowserWindow, Menu, Notification, Tray, nativeImage, shell } from "electron";
+import { isSafeExternalUrl } from "@sid/validation";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Logger } from "@sid/shared";
@@ -12,7 +13,7 @@ import trayIconPath from "../../build/tray.ico?asset";
  * Background behaviour: tray icon, close-to-tray, start with Windows, and desktop pop-ups for new trend alerts.
  * Alerts are created in the cloud after every hourly trend run; this only checks for new ones and shows them.
  */
-const DEFAULTS: LocalSettings = { closeToTray: true, startWithWindows: false, desktopAlerts: true, minImportance: 2, fullscreen: false, dailyDigest: true, digestHour: 9, liveAlerts: true };
+const DEFAULTS: LocalSettings = { closeToTray: true, startWithWindows: false, desktopAlerts: true, minImportance: 2, fullscreen: false, dailyDigest: true, digestHour: 9, liveAlerts: true, weeklyRecap: true };
 const POLL_MS = 5 * 60_000;
 export const HIDDEN_ARG = "--hidden";
 
@@ -78,19 +79,44 @@ export function isQuitting(): boolean {
   return quitting;
 }
 
+/** Tray mini-view text for the top trends. Menu labels escape "&" (Windows uses it for shortcuts). Pure, for tests. */
+export function trayTop(rows: Record<string, unknown>[]): { tooltip: string; items: { label: string; url: string | null }[] } {
+  const items = rows.slice(0, 3).map((r, i) => {
+    const score = typeof r["score"] === "number" ? r["score"] : Number.NaN;
+    const plat = PLATFORM_NAME[String(r["platform_id"])] ?? String(r["platform_id"] ?? "");
+    const label = `${i + 1}. ${short(String(r["title"] ?? "Untitled"), 44)}  ·  ${plat}${Number.isFinite(score) ? ` ${Math.round(score)}` : ""}`;
+    return { label: label.replace(/&/g, "&&"), url: typeof r["url"] === "string" ? r["url"] : null };
+  });
+  // Windows cuts tray tooltips at 127 characters.
+  const tooltip = rows.length ? `Social Intel · #1 now: ${short(String(rows[0]!["title"] ?? "Untitled"), 90)}`.slice(0, 127) : "Social Intel";
+  return { tooltip, items };
+}
+
 async function rebuildTrayMenu(): Promise<void> {
   if (!tray) return;
   let paused: boolean | null = null;
   let isOwner = true;
+  let top: Record<string, unknown>[] = [];
   try {
     if (await isSignedIn()) {
       isOwner = (await currentRole()) === "owner";
       if (isOwner) paused = !(await monitoring()).enabled;
+      const res = await runQuery({ view: "items", limit: 3 }).catch(() => null);
+      if (res?.view === "items") top = res.rows;
     }
   } catch {
     paused = null;
   }
+  // Mini-view: the top 3 trends right in the tray menu (right-click) and the hover tooltip.
+  const mini = trayTop(top);
+  tray.setToolTip(mini.tooltip);
   tray.setContextMenu(Menu.buildFromTemplate([
+    ...(mini.items.length ? [
+      { label: "Top trends right now", enabled: false },
+      ...mini.items.map((m) => ({ label: m.label, click: () => { if (m.url && isSafeExternalUrl(m.url)) void shell.openExternal(m.url); else showWindow("trending-now"); } })),
+      { label: "See all trends…", click: () => showWindow("trending-now") },
+      { type: "separator" as const },
+    ] : []),
     { label: "Open Social Intel", click: () => showWindow() },
     { label: "Notifications", click: () => showWindow("notifications") },
     { type: "separator" },
@@ -207,6 +233,34 @@ async function checkLive(): Promise<void> {
   }
 }
 
+/** The weekly recap is due on Mondays, in the same window as the morning digest, once per Monday. Pure, for tests. */
+export function weeklyDue(now: Date, hour: number, lastShown: string | null): boolean {
+  return now.getDay() === 1 && digestDue(now, hour, lastShown);
+}
+
+async function maybeWeekly(): Promise<void> {
+  try {
+    if (!settings.weeklyRecap) return;
+    const f = join(app.getPath("userData"), "weekly.json");
+    let last: string | null = null;
+    try { last = (JSON.parse(readFileSync(f, "utf8")) as { last?: string }).last ?? null; } catch { last = null; }
+    if (!weeklyDue(new Date(), settings.digestHour, last)) return;
+    if (!(await isSignedIn()) || !Notification.isSupported()) return;
+    const res = await runQuery({ view: "items", limit: 500 });
+    const rows = res.view === "items" ? res.rows : [];
+    const weekAgo = Date.now() - 7 * 86400_000;
+    const fresh = rows.filter((r) => Date.parse(String(r["first_seen_at"] ?? "")) > weekAgo);
+    if (!fresh.length) return;
+    const top = [...fresh].sort((a, b) => Number(b["velocity"] ?? 0) - Number(a["velocity"] ?? 0))[0]!;
+    const n = new Notification({ title: "Your weekly recap is ready", body: `${fresh.length} new top trends this week. Fastest grower: ${short(String(top["title"] ?? "Untitled"), 60)}`, icon: iconPath });
+    n.on("click", () => showWindow("recap"));
+    n.show();
+    writeFileSync(f, JSON.stringify({ last: localDate() }));
+  } catch (err) {
+    log.warn("weekly recap pop-up failed", { error: String(err) });
+  }
+}
+
 /** "Show me now" button in Settings. */
 export function showDigestNow(): Promise<boolean> {
   return maybeDigest(true);
@@ -231,7 +285,7 @@ export function startBackground(logger: Logger, windowGetter: () => BrowserWindo
   void rebuildTrayMenu();
 
   app.on("before-quit", () => { quitting = true; });
-  setTimeout(() => { void pollAlerts(); void maybeDigest(); void checkLive(); }, 15_000);
-  timer = setInterval(() => { void pollAlerts(); void rebuildTrayMenu(); void maybeDigest(); void checkLive(); }, POLL_MS);
+  setTimeout(() => { void pollAlerts(); void maybeDigest(); void maybeWeekly(); void checkLive(); }, 15_000);
+  timer = setInterval(() => { void pollAlerts(); void rebuildTrayMenu(); void maybeDigest(); void maybeWeekly(); void checkLive(); }, POLL_MS);
   app.on("will-quit", () => { if (timer) clearInterval(timer); tray?.destroy(); });
 }

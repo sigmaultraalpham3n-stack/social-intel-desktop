@@ -5,6 +5,7 @@
 - [x] Settings usage graph (local), morning digest, live pop-ups for tracked accounts
 - [x] Feedback tab, migration 000024, Edge Function send-feedback (Resend free plan)
 - [x] What's new pop-up, Since you were last here, Export CSV, ? cheat sheet
+- [x] Weekly Recap page + Monday pop-up; tray mini-view (top 3 trends)
 - [ ] Deploy 000024 + send-feedback and install 0.1.7 (Jackson, PC)
 - [ ] Resend account + RESEND_API_KEY / FEEDBACK_TO secrets (Jackson)
 

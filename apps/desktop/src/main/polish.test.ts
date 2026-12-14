@@ -4,7 +4,7 @@ vi.mock("../../build/icon.png?asset", () => ({ default: "icon.png" }));
 vi.mock("../../build/tray.ico?asset", () => ({ default: "tray.ico" }));
 vi.mock("./backend", () => ({}));
 const { bump, localDate } = await import("./usage");
-const { digestBody, digestDue, newlyLive } = await import("./background");
+const { digestBody, digestDue, newlyLive, trayTop, weeklyDue } = await import("./background");
 
 describe("usage counter", () => {
   it("adds to today's row and keeps rows sorted", () => {
@@ -51,5 +51,29 @@ describe("live alerts", () => {
     expect(newlyLive(null, ["a", "b"])).toEqual([]);
     expect(newlyLive(new Set(["a"]), ["a", "b"])).toEqual(["b"]);
     expect(newlyLive(new Set(["a", "b"]), ["a"])).toEqual([]);
+  });
+});
+
+describe("weekly recap pop-up", () => {
+  it("is due on Mondays only, once", () => {
+    expect(weeklyDue(new Date(2026, 11, 14, 10), 9, null)).toBe(true); // Monday
+    expect(weeklyDue(new Date(2026, 11, 15, 10), 9, null)).toBe(false); // Tuesday
+    expect(weeklyDue(new Date(2026, 11, 14, 10), 9, "2026-12-14")).toBe(false);
+  });
+});
+
+describe("tray mini-view", () => {
+  it("lists the top 3 with platform and score, escaping & for Windows menus", () => {
+    const t = trayTop([
+      { title: "Rock & Roll live", platform_id: "twitch", score: 97.4, url: "https://twitch.tv/x" },
+      { title: "B", platform_id: "youtube", score: null, url: null },
+      { title: "C", platform_id: "youtube", score: 80 },
+      { title: "D", platform_id: "youtube", score: 70 },
+    ]);
+    expect(t.items).toHaveLength(3);
+    expect(t.items[0]!.label).toBe("1. Rock && Roll live  ·  Twitch 97");
+    expect(t.items[1]!.label).toBe("2. B  ·  YouTube");
+    expect(t.tooltip.length).toBeLessThanOrEqual(127);
+    expect(trayTop([]).tooltip).toBe("Social Intel");
   });
 });

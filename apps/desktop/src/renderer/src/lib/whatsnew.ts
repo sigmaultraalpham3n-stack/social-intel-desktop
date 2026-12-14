@@ -12,6 +12,8 @@ export const WHATS_NEW: { version: string; items: { title: string; text: string 
       { title: "Live alerts", text: "A pop-up when one of your tracked accounts goes live." },
       { title: "Since you were last here", text: "A strip on Overview with what's new since you last looked." },
       { title: "Export CSV", text: "Save any trend list as a spreadsheet file for Excel or Google Sheets." },
+      { title: "Weekly Recap", text: "A new page with charts of what grew most this week, plus a pop-up every Monday." },
+      { title: "Tray mini-view", text: "Right-click the tray icon to see the top 3 trends without opening the app." },
       { title: "Shortcuts", text: "Press ? to see every keyboard shortcut. Compact mode fits more on screen." },
     ],
   },

@@ -81,6 +81,10 @@ export function DigestCard() {
           <button className="btn" onClick={() => void window.desktop.digestNow().then((r) => setNote(r.shown ? "Sent a preview pop-up." : "No trend data to show yet.")).catch(() => setNote("Couldn't load trends. Try again."))}>Preview</button>
         </span>
       </div>
+      <div className="setting">
+        <div><div>Weekly recap</div><div className="faint small">Every Monday at the digest time: what grew most over the week. Opens the Weekly Recap page.</div></div>
+        <Switch label="Weekly recap" on={local?.weeklyRecap ?? true} disabled={!local} onChange={(v) => patch({ weeklyRecap: v })} />
+      </div>
       <div className="setting" style={{ borderBottom: 0 }}>
         <div><div>Tracked account goes live</div><div className="faint small">Checked every 5 minutes against the latest tracked-account data (refreshed by the cloud every 3 hours, or when you press Refresh on Tracked Accounts).</div></div>
         <Switch label="Live alerts" on={local?.liveAlerts ?? true} disabled={!local} onChange={(v) => patch({ liveAlerts: v })} />

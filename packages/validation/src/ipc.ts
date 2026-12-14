@@ -82,6 +82,8 @@ export const localSettingsSchema = z.object({
   digestHour: z.number().int().min(0).max(23),
   /** Windows pop-up when a tracked account goes live. */
   liveAlerts: z.boolean(),
+  /** Monday pop-up pointing to the Weekly Recap page. */
+  weeklyRecap: z.boolean(),
 }).strict();
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
 export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
