@@ -34,6 +34,11 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Updates are local: the app offers installers built on this PC (`pnpm.cmd release:win`). There is no download server because Supabase Free limits files to 50 MB and the repository is private. Versions before 0.1.1 must be updated once by hand.
 - Refresh schedules can only be set from a fixed list of free, quota-safe intervals.
 
+## Sharing (viewer)
+- Only one viewer at a time. The viewer only gets alerts of kinds the owner has switched on (their copies follow their own switches too); watchlist-based alerts are not generated for the viewer.
+- The viewer's app does not update itself (the update check looks in the owner's local release folder); send them each new installer.
+- Owner-scoped tables created by migrations before 000021 are shared read-only automatically; new ones need `select app.share_with_viewer('<table>')` (or app.personal / app.owner_only) in their migration, otherwise the viewer can't see them.
+
 ## Not yet implemented
 - AI Insights (needs an Anthropic API key; $4/month cap; awaiting approval).
 - X/Twitter (pay-per-use, $7/month cap; awaiting approval).

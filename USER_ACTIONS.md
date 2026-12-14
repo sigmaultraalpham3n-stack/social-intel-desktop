@@ -2,6 +2,14 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Sharing
+
+### ☐ A20. Share the app with one person (view only) — free
+1. Deploy the backend update and install v0.1.3 (steps in the "Share app with one viewer" thread).
+2. In the app: Settings > Share with one person > type their email and a password (10+ characters) > Create login.
+3. Send them `apps\desktop\release\0.1.3\SocialIntel-Setup-0.1.3.exe` (e.g. a OneDrive or Google Drive link). On their PC: run it, click More info > Run anyway (the installer is unsigned), then sign in with the email and password you gave them.
+4. To stop sharing: Settings > Share with one person > Remove access.
+
 ## Needed now (Step 1)
 
 ### ☑ A1. Approve the environment check on your PC — free (done 2026-12-13)

@@ -10,6 +10,7 @@ import pg from "pg";
 const url = process.env["TEST_DATABASE_URL"];
 const OWNER = "00000000-0000-4000-8000-000000000001";
 const INTRUDER = "00000000-0000-4000-8000-000000000002";
+const VIEWER = "00000000-0000-4000-8000-000000000003";
 
 describe.skipIf(!url)("database (integration, TEST DATA)", () => {
   let client: pg.Client;
@@ -390,5 +391,103 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
     await client.query("reset role");
     await asService();
     expect((await client.query("select monthly_cap_usd from public.budget_limits where scope = 'x'")).rows[0].monthly_cap_usd).toBe("5.00");
+  });
+  describe("viewer role (TEST DATA)", () => {
+    beforeEach(async () => {
+      await client.query("insert into auth.users (id, email) values ($1, 'viewer@test.invalid')", [VIEWER]);
+      await asService();
+      await client.query("select public.svc_set_viewer($1)", [VIEWER]);
+    });
+    const item = async () =>
+      (await client.query<{ id: string }>(
+        `insert into public.content_items (platform_id, content_type, external_id, url, last_seen_at)
+         values ('youtube', 'video', 'TEST-v1', 'https://example.test/v1', now()) returning id`,
+      )).rows[0]!.id;
+
+    it("reads the owner's collected data but cannot change it", async () => {
+      const id = await item();
+      await asUser(VIEWER);
+      expect((await client.query("select public.my_role() as r")).rows[0].r).toBe("viewer");
+      expect((await client.query("select id from public.content_items")).rows).toEqual([{ id }]);
+      await client.query("savepoint s");
+      const upd = await client.query("update public.content_items set title = 'changed' where id = $1", [id]);
+      expect(upd.rowCount).toBe(0);
+      await client.query("rollback to savepoint s");
+      await expectFail(
+        "insert into public.content_items (platform_id, content_type, external_id, url, last_seen_at) values ('youtube','video','TEST-x','https://example.test/x', now())",
+        [], /row-level security/,
+      );
+      expect((await client.query("delete from public.content_items")).rowCount).toBe(0);
+      await expectFail("insert into public.job_runs (job, status) values ('test-job', 'running')", [], /row-level security/);
+    });
+
+    it("cannot see or change budget, schedules, pause switch or connected accounts", async () => {
+      await asUser(VIEWER);
+      expect((await client.query("select * from public.budget_limits")).rowCount).toBe(0);
+      expect((await client.query("select * from public.app_state")).rowCount).toBe(0);
+      expect((await client.query("select * from public.budget_status()")).rowCount).toBe(0);
+      expect((await client.query("select * from public.get_collection_schedules()")).rowCount).toBe(0);
+      expect((await client.query("select * from public.get_viewer()")).rowCount).toBe(0);
+      await expectFail("select public.set_collection_schedule('collect-twitch', 60)", [], /only the owner/);
+      await expectFail("select public.set_budget_cap('x', 1)", [], /total cap/);
+      await expectFail("insert into public.app_state (key, value) values ('monitoring_enabled', 'false')", [], /row-level security/);
+      await expectFail("insert into public.budget_limits (scope, monthly_cap_usd) values ('x', 1)", [], /row-level security/);
+      await expectFail("insert into public.connected_accounts (platform_id, external_id) values ('youtube', 'TEST-acct')", [], /row-level security/);
+      await expectFail("select public.svc_set_viewer($1)", [VIEWER], /permission denied/);
+      await client.query("reset role");
+      await asService();
+      expect((await client.query("select monthly_cap_usd from public.budget_limits where scope = 'total'")).rows[0].monthly_cap_usd).toBe("20.00");
+    });
+
+    it("keeps their own saved items and alert switches, separate from the owner's", async () => {
+      await asUser(OWNER);
+      await client.query("insert into public.saved_items (entity_type, entity_id) values ('topic', 'owner-topic')");
+      await client.query("reset role");
+      await asUser(VIEWER);
+      expect((await client.query("select * from public.saved_items")).rowCount).toBe(0);
+      await client.query("insert into public.saved_items (entity_type, entity_id) values ('topic', 'viewer-topic')");
+      await client.query("insert into public.notification_rules (kind, enabled) values ('rapid_growth', false)");
+      expect((await client.query("select entity_id, owner_id from public.saved_items")).rows).toEqual([{ entity_id: "viewer-topic", owner_id: VIEWER }]);
+      await client.query("reset role");
+      await asUser(OWNER);
+      expect((await client.query("select entity_id from public.saved_items")).rows).toEqual([{ entity_id: "owner-topic" }]);
+      expect((await client.query("select * from public.notification_rules")).rowCount).toBe(0);
+      expect((await client.query("select public.my_role() as r")).rows[0].r).toBe("owner");
+      expect((await client.query("select email from public.get_viewer()")).rows).toEqual([{ email: "viewer@test.invalid" }]);
+      // An account that is neither owner nor viewer cannot store anything.
+      await client.query("reset role");
+      await asUser(INTRUDER);
+      expect((await client.query("select public.my_role() as r")).rows[0].r).toBeNull();
+      expect((await client.query("select * from public.content_items")).rowCount).toBe(0);
+      await expectFail("insert into public.saved_items (entity_type, entity_id) values ('topic', 'x')", [], /row-level security/);
+    });
+
+    it("gets a copy of each new owner alert unless they switched that kind off", async () => {
+      await asUser(VIEWER);
+      await client.query("insert into public.notification_rules (kind, enabled) values ('rapid_growth', false)");
+      await client.query("reset role");
+      await asService();
+      for (const kind of ["new_emerging", "rapid_growth"]) {
+        await client.query(
+          "insert into public.alerts (owner_id, rule_kind, entity_type, entity_id, importance, title, body, dedupe_key) values ($1, $2, 'item', 'TEST', 2, 't', 'b', $2 || ':TEST')",
+          [OWNER, kind],
+        );
+      }
+      const rows = (await client.query("select owner_id, rule_kind from public.alerts order by owner_id, rule_kind")).rows;
+      expect(rows).toEqual([
+        { owner_id: OWNER, rule_kind: "new_emerging" },
+        { owner_id: OWNER, rule_kind: "rapid_growth" },
+        { owner_id: VIEWER, rule_kind: "new_emerging" },
+      ]);
+      await asUser(VIEWER);
+      expect((await client.query("update public.alerts set read_at = now()")).rowCount).toBe(1);
+    });
+
+    it("allows only one viewer, never the owner", async () => {
+      await asService();
+      await expectFail("select public.svc_set_viewer($1)", [INTRUDER], /already a viewer/);
+      await expectFail("select public.svc_set_viewer($1)", [OWNER], /owner cannot/);
+      expect((await client.query("select public.svc_viewer_id() as id")).rows[0].id).toBe(VIEWER);
+    });
   });
 });

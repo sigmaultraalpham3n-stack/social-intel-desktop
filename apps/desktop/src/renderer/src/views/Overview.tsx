@@ -34,8 +34,10 @@ export function Overview({ go }: { go(section: string): void }) {
   const velocities = rows.map((r) => num(r["velocity"])).filter((v): v is number => v !== null && v > 0).sort((a, b) => b - a);
   const topVel = velocities[0] ?? null;
   const total = status.data.budget.find((b) => b["scope"] === "total");
+  // The viewer can't see the budget (owner only), so there is no total row: show "Not available", never a made-up $0.
   const spent = num(total?.["spent_usd"]) ?? 0;
   const cap = num(total?.["monthly_cap_usd"]) ?? 20;
+  const hasBudget = total !== undefined;
 
   // Content flow: items by publish / go-live time, 6-hour bins over the last 7 days.
   const tl = timeline(rows, ref, 28, 6);
@@ -108,9 +110,14 @@ export function Overview({ go }: { go(section: string): void }) {
         </Card>
         <Card i={4} title="Budget this month" icon="wallet">
           <div className="kpi">
+            {hasBudget ? <>
             <div className="kpi-value">$<CountUp value={spent} format={(n) => n.toFixed(2)} /><span className="unit">of ${cap.toFixed(0)}</span></div>
             <div className="kpi-foot"><span className="faint small">{cap > 0 ? `${((100 * spent) / cap).toFixed(1)}% used` : ""}</span><span className="faint small">hard cap</span></div>
             <div className="track" style={{ height: 10, marginTop: 14 }}><span style={{ width: `${Math.max(1.5, Math.min(100, (100 * spent) / Math.max(cap, 1e-9)))}%`, background: "linear-gradient(90deg, var(--good), var(--accent-2))" }} /></div>
+            </> : <>
+            <div className="kpi-value"><span className="muted">Not available</span></div>
+            <div className="kpi-foot"><span className="faint small">Only the owner sees the budget</span></div>
+            </>}
           </div>
         </Card>
       </div>
@@ -180,7 +187,7 @@ export function Overview({ go }: { go(section: string): void }) {
         </Card>
 
         <Card span={3} i={9} title="System" icon="bolt" right={<span className="live-pill" style={{ height: 24 }}><span className={`pulse ${healthy ? "" : "warn"}`} />{healthy ? "All good" : "Check"}</span>}>
-          <Gauge value={spent} max={cap} size={190} label={<>${spent.toFixed(2)}</>} sub={`of $${cap.toFixed(0)} budget`} />
+          {hasBudget && <Gauge value={spent} max={cap} size={190} label={<>${spent.toFixed(2)}</>} sub={`of $${cap.toFixed(0)} budget`} />}
           <div style={{ marginTop: 6 }}>
             {status.data.jobs.map((j) => (
               <div key={String(j["job"])} className="stat-row">

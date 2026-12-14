@@ -14,6 +14,7 @@ import { NotificationsView, SavedView } from "./views/PersonalViews";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { RoleContext } from "./lib/role";
 
 const LAST_SECTION_KEY = "ui.lastSection";
 const SIDEBAR_KEY = "ui.sidebarCollapsed";
@@ -28,7 +29,7 @@ export function App() {
   const [unread, setUnread] = useState(0);
 
   useEffect(() => {
-    void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null }));
+    void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null, role: null }));
   }, []);
 
   useEffect(() => {
@@ -81,6 +82,18 @@ export function App() {
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
   if (!auth.signedIn) return <Login status={auth} onDone={setAuth} />;
+  if (auth.role === "none") {
+    return (
+      <div className="login-wrap">
+        <section className="card" style={{ maxWidth: 460 }}>
+          <div className="card-title" style={{ marginBottom: 8 }}>This login has no access</div>
+          <p className="muted small">{auth.email ?? "This account"} isn't the owner or the shared viewer of this app. Ask the owner to share access with you.</p>
+          <button className="btn" onClick={() => void window.desktop.auth.signOut().then(setAuth)}><Icon name="logout" size={14} />Sign out</button>
+        </section>
+      </div>
+    );
+  }
+  const role = auth.role ?? "owner";
 
   const views: Record<string, ReactNode> = {
     overview: <Overview go={select} />,
@@ -100,6 +113,7 @@ export function App() {
   };
 
   return (
+    <RoleContext.Provider value={role}>
     <SavedProvider>
     <div className="shell">
       <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} badges={{ notifications: unread }} />
@@ -111,6 +125,7 @@ export function App() {
             <div className="sub faint small">{section.blurb}</div>
           </div>
           <div className="header-actions">
+            {role === "viewer" && <span className="badge" title="Shared view: you can change your own saved items, alerts and appearance only">View only</span>}
             <span className="live-pill"><span className="pulse" />Live data</span>
             <button className="btn" onClick={() => setRefreshKey((k) => k + 1)} title="Reload this page's data"><Icon name="refresh" size={15} />Refresh</button>
           </div>
@@ -128,5 +143,6 @@ export function App() {
       </main>
     </div>
     </SavedProvider>
+    </RoleContext.Provider>
   );
 }

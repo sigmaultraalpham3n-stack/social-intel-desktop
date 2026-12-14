@@ -7,6 +7,7 @@ import { useData } from "../lib/useData";
 import { platformColor } from "../lib/colors";
 import { NA, fmtNum, num, timeAgo, TYPE_LABEL } from "../lib/format";
 import { Status, open } from "./common";
+import { useIsOwner } from "../lib/role";
 
 type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[] };
 
@@ -14,6 +15,7 @@ type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[] };
 export function PerformanceView() {
   const q = useData<OwnData>({ view: "own" });
   const [connecting, setConnecting] = useState<string | null>(null);
+  const owner = useIsOwner();
   if (!q.data) return <Status loading={q.loading} error={q.error} empty={false} onRetry={q.reload} />;
   const { accounts, history, content } = q.data;
   const tiktok = accounts.find((a) => a["platform_id"] === "tiktok");
@@ -48,7 +50,7 @@ export function PerformanceView() {
         );
       })}
 
-      {!tiktok && (
+      {!tiktok && owner && (
         <Card span={6} i={accounts.length} title={<>Connect TikTok <PlatformTag id="tiktok" /></>} sub="Read-only: your profile stats and video views, likes, comments and shares.">
           <p className="muted small">You'll sign in on TikTok's own page in your browser. The app never sees your TikTok password and can't post or change anything.</p>
           <button className="btn primary" onClick={connect}>Connect TikTok</button>

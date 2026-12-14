@@ -29,11 +29,18 @@ export const dataQuerySchema = z.discriminatedUnion("view", [
 ]);
 export type DataQuery = z.infer<typeof dataQuerySchema>;
 
+/** owner: full control. viewer: read-only shared login (own saved items, alerts and local settings only). none: signed in without access. */
+export type UserRole = "owner" | "viewer" | "none";
+
 export interface AuthStatus {
   configured: boolean;
   signedIn: boolean;
   email: string | null;
+  /** Null when signed out. */
+  role: UserRole | null;
 }
+
+export interface ViewerInfo { email: string; addedAt: string }
 
 export type Row = Record<string, unknown>;
 export type DataResult =
@@ -92,6 +99,10 @@ export const ipcSchemas = {
   "schedule:set": z.object({ job: z.enum(SCHEDULED_JOBS), everyMinutes: z.number().int().min(30).max(1440) }).strict(),
   "update:check": z.undefined(),
   "update:install": z.undefined(),
+  "viewer:get": z.undefined(),
+  // The password goes straight to Supabase Auth through an owner-only Edge Function; it is never logged or stored by the app.
+  "viewer:create": z.object({ email: z.string().email().max(254), password: z.string().min(10).max(72) }).strict(),
+  "viewer:remove": z.undefined(),
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
@@ -129,6 +140,9 @@ export interface IpcResponses {
   "update:install": { started: boolean };
   "budget:get": BudgetCap[];
   "budget:set": BudgetCap[];
+  "viewer:get": ViewerInfo | null;
+  "viewer:create": ViewerInfo | null;
+  "viewer:remove": ViewerInfo | null;
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];
