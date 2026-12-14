@@ -4,7 +4,7 @@ import { Switch } from "../components/ui";
 import { Card } from "../components/ui";
 import { Icon } from "../components/Icons";
 import type { Theme } from "../lib/theme";
-import { useIsOwner } from "../lib/role";
+import { ROLE_LABEL, useIsAdmin, useRole } from "../lib/role";
 import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
 import { ViewersCard } from "./ViewersCard";
 import { LifetimeTeaser } from "./LifetimeView";
@@ -12,7 +12,8 @@ import { LifetimeTeaser } from "./LifetimeView";
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
 }) {
-  const owner = useIsOwner();
+  const owner = useIsAdmin();
+  const role = useRole();
   return (
     <div className="bento">
       <LifetimeTeaser go={go} />
@@ -27,7 +28,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
       </Card>
       <Card span={5} i={1} title="Account" icon="creators">
         <div className="setting">
-          <div><div>Signed in as</div><div className="faint small">{email ?? "Not available"}{owner ? " · Owner" : " · View only"}</div></div>
+          <div><div>Signed in as</div><div className="faint small">{email ?? "Not available"}{` · ${ROLE_LABEL[role]}`}</div></div>
           <button className="btn" onClick={() => void window.desktop.auth.signOut().then(onSignedOut)}><Icon name="logout" size={14} />Sign out</button>
         </div>
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
@@ -40,8 +41,8 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
       {owner && <BudgetCard />}
       {owner && <ViewersCard />}
       {!owner && (
-        <Card span={5} i={3} title="Shared view" icon="eye" sub="This login can look at everything but change only its own things.">
-          <p className="faint small" style={{ margin: 0 }}>You can change your appearance, background and pop-up settings, your saved items and your alert switches. Collection schedules, budgets, the pause switch and connected accounts are managed by the owner.</p>
+        <Card span={5} i={3} title="Your own space" icon="eye" sub="Everything you save, track or link is yours alone.">
+          <p className="faint small" style={{ margin: 0 }}>Your saved items, tracked accounts, Performance accounts, alerts and settings belong to your login only: nobody else using the app can see them, and you start with a clean slate. The trend data (Trending, Emerging, Topics and so on) is shared by everyone. App-wide settings like collection schedules and budgets are managed by the owner.</p>
         </Card>
       )}
     </div>

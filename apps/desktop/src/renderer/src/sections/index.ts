@@ -1,14 +1,15 @@
 export interface SectionDef {
   id: string;
   label: string;
-  group: "Discover" | "Analyze" | "Personal" | "System";
+  group: "Start" | "Discover" | "Analyze" | "Personal" | "System";
   icon: string; // single glyph until the icon set lands in Step 8
   shortcut?: string;
   blurb: string;
 }
 
-/** The 14 sections from the spec plus Highlights, Tracked Accounts, Weekly Recap, Feedback and Lifetime (2026-12-14), in sidebar order. */
+/** The 14 sections from the spec plus Guide, Highlights, Tracked Accounts, Weekly Recap, Feedback and Lifetime, in sidebar order. */
 export const SECTIONS: SectionDef[] = [
+  { id: "guide", label: "Guide", group: "Start", icon: "?", blurb: "How to use Social Intel, step by step: start here" },
   { id: "overview", label: "Overview", group: "Discover", icon: "◎", shortcut: "Ctrl+1", blurb: "Everything happening across your platforms at a glance" },
   { id: "trending-now", label: "Trending Now", group: "Discover", icon: "▲", shortcut: "Ctrl+2", blurb: "The highest-scoring items right now" },
   { id: "emerging", label: "Emerging Trends", group: "Discover", icon: "◢", shortcut: "Ctrl+3", blurb: "Items growing fast before they peak" },
@@ -25,7 +26,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "search", label: "Search and Discovery", group: "Personal", icon: "⌕", shortcut: "Ctrl+K", blurb: "Find anything in your collected data" },
   { id: "saved", label: "Saved", group: "Personal", icon: "❏", blurb: "Items, topics and creators you starred" },
   { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Breakouts, fast growers and jumps in things you saved" },
-  { id: "feedback", label: "Feedback", group: "System", icon: "✉", blurb: "Send an idea or a problem straight to the owner's email" },
-  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background, shared logins and account" },
+  { id: "feedback", label: "Feedback", group: "System", icon: "✉", blurb: "Send an idea or a problem straight to the app's owner" },
+  { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background, people and account" },
   { id: "lifetime", label: "Lifetime", group: "System", icon: "♛", blurb: "Your all-time profile: time in the app, streaks, achievements and your channels' lifetime stats" },
 ];

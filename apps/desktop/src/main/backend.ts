@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -66,8 +66,9 @@ export async function currentRole(): Promise<UserRole | null> {
   if (roleCache?.userId === userId) return roleCache.role;
   const { data: r, error } = await db().rpc("my_role");
   if (error) return /could not find the function|does not exist/i.test(error.message) ? "owner" : "none";
-  const role: UserRole = r === "owner" || r === "viewer" ? r : "none";
-  roleCache = { userId, role };
+  const role: UserRole = r === "owner" || r === "co_owner" || r === "viewer" || r === "pending" ? r : "none";
+  // A waiting login is checked again each time, so approval shows up without signing out.
+  if (role !== "pending") roleCache = { userId, role };
   return role;
 }
 
@@ -130,15 +131,21 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
     }
     case "own": {
       const since = new Date(Date.now() - 30 * 86400_000).toISOString();
-      const [accounts, history, content] = await Promise.all([
+      const [accounts, history, content, link] = await Promise.all([
         d.from("v_own_accounts").select("*"),
         d.from("v_own_account_history").select("*").gte("observed_at", since).order("observed_at"),
         d.from("v_own_content").select("*").order("views", { ascending: false, nullsFirst: false }).limit(100),
+        d.from("performance_links").select("youtube_handle, youtube_error").maybeSingle(),
       ]);
       fail("own accounts", accounts.error);
       fail("own history", history.error);
       fail("own content", content.error);
-      return { view: "own", accounts: accounts.data ?? [], history: history.data ?? [], content: content.data ?? [] };
+      // performance_links arrives with migration 000026: before that, no link info.
+      const l = (link.error ? null : link.data) as Row | null;
+      return {
+        view: "own", accounts: accounts.data ?? [], history: history.data ?? [], content: content.data ?? [],
+        link: { youtubeHandle: strOrNull(l?.["youtube_handle"]), youtubeError: strOrNull(l?.["youtube_error"]) },
+      };
     }
     case "item_history": {
       const since = new Date(Date.now() - 14 * 86400_000).toISOString();
@@ -221,7 +228,7 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
   }
 }
 
-/** Asks the backend for a one-time TikTok sign-in link (owner token required) and opens it in the browser. */
+/** Asks the backend for a one-time TikTok sign-in link (signed-in, approved person) and opens it in the browser. */
 export async function connectTikTok(): Promise<{ opened: boolean }> {
   const { data } = await db().auth.getSession();
   if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
@@ -302,8 +309,12 @@ export async function monitoring(): Promise<{ enabled: boolean }> {
 }
 
 export async function setMonitoring(enabled: boolean): Promise<{ enabled: boolean }> {
-  const { error } = await db().from("app_state").upsert({ key: "monitoring_enabled", value: enabled, updated_at: new Date().toISOString() }, { onConflict: "owner_id,key" });
-  if (error) throw new Error(`monitoring: ${error.message}`);
+  // set_monitoring (000026) lets co-owners flip the owner's switch; older backends only have the direct write.
+  const { error } = await db().rpc("set_monitoring", { p_enabled: enabled });
+  if (error && /could not find the function|does not exist/i.test(error.message)) {
+    const { error: e2 } = await db().from("app_state").upsert({ key: "monitoring_enabled", value: enabled, updated_at: new Date().toISOString() }, { onConflict: "owner_id,key" });
+    if (e2) throw new Error(`monitoring: ${e2.message}`);
+  } else if (error) throw new Error(`monitoring: ${error.message}`);
   return monitoring();
 }
 
@@ -358,6 +369,7 @@ export async function viewers(): Promise<ViewerSummary[]> {
     userId: String(r["user_id"]),
     email: String(r["email"]),
     name: strOrNull(r["name"]),
+    role: r["role"] === "co_owner" ? "co_owner" : "member",
     addedAt: String(r["added_at"]),
     lastSignInAt: strOrNull(r["last_sign_in_at"]),
     lastUsedAt: strOrNull(r["last_used_at"]),
@@ -387,15 +399,83 @@ export async function viewerDetails(userId: string): Promise<ViewerDetails | nul
   };
 }
 
-/** Creates, removes or re-passwords a viewer through the owner-only manage-viewer Edge Function (needs the service role). */
+/**
+ * People management through the manage-viewer Edge Function (needs the service role). The function decides who may
+ * do what: the owner everything, co-owners only members and requests.
+ */
 export async function manageViewer(body:
-  | { action: "create"; email: string; password: string; name?: string | undefined }
-  | { action: "remove"; userId: string }
-  | { action: "set-password"; userId: string; password: string }): Promise<void> {
+  | { action: "create"; email: string; password: string; name?: string | undefined; role?: PersonRole | undefined }
+  | { action: "remove" | "deny"; userId: string }
+  | { action: "set-password"; userId: string; password: string }
+  | { action: "set-role"; userId: string; role: PersonRole }
+  | { action: "approve"; userId: string; role?: PersonRole | undefined }): Promise<void> {
   const res = await invokeFunction("manage-viewer", body, 30_000);
   if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
   const out = (await res.json().catch(() => ({}))) as { error?: string };
   if (!res.ok) throw new Error(out.error ?? `HTTP ${res.status}`);
+}
+
+/** Owner and co-owners: people waiting for approval (migration 000026). */
+export async function accessRequests(): Promise<AccessRequest[]> {
+  const { data, error } = await db().rpc("get_access_requests");
+  if (error) {
+    if (/could not find the function|does not exist/i.test(error.message)) return [];
+    throw new Error(`requests: ${error.message}`);
+  }
+  return ((data ?? []) as Row[]).map((r) => ({
+    userId: String(r["user_id"]), email: String(r["email"]), name: strOrNull(r["name"]), note: strOrNull(r["note"]), createdAt: String(r["created_at"]),
+  }));
+}
+
+/**
+ * "Request access" from the sign-in screen: no session, only the app's public key. The password goes straight to the
+ * request-access Edge Function (and from there to Supabase Auth); it is never logged or stored by the app.
+ */
+export async function requestAccess(req: { email: string; password: string; name: string; note?: string | undefined }): Promise<{ requested: boolean }> {
+  if (!URL_ || !KEY) throw new Error("This copy of the app isn't set up. Download it again from the official download page.");
+  let res: Response;
+  try {
+    res = await fetch(`${URL_}/functions/v1/request-access`, {
+      method: "POST",
+      headers: { apikey: KEY, "content-type": "application/json" },
+      body: JSON.stringify({ email: req.email, password: req.password, name: req.name, note: req.note ?? null }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch (err) {
+    throw new Error("Couldn't reach the server. Check your internet connection and try again.", { cause: err });
+  }
+  const out = (await res.json().catch(() => ({}))) as { error?: string; requested?: boolean };
+  if (res.status === 404) throw new Error("Requests aren't open yet. Ask the owner for a login instead.");
+  if (!res.ok) throw new Error(out.error ?? `Couldn't send the request (HTTP ${res.status}).`);
+  return { requested: true };
+}
+
+/** Links (or with null, unlinks) the signed-in person's YouTube channel, then looks it up straight away. */
+export async function linkYoutube(handle: string | null): Promise<{ handle: string | null }> {
+  const { data, error } = await db().rpc("set_youtube_link", { p_handle: handle });
+  if (error) {
+    if (/could not find the function|does not exist/i.test(error.message)) throw new Error("Needs the latest backend update (run the deploy step).");
+    if (/doesn't look like/i.test(error.message)) throw new Error("That doesn't look like a YouTube handle. Copy it from your channel page, like @yourname.");
+    throw new Error(`Couldn't link the channel: ${error.message}`);
+  }
+  if (handle) await refreshOwn().catch(() => undefined);
+  return { handle: typeof data === "string" ? data : null };
+}
+
+/** Re-checks the signed-in person's own Performance accounts now (at most every 5 minutes; the server enforces it). */
+export async function refreshOwn(): Promise<{ status: string }> {
+  const res = await invokeFunction("collect-own", {}, 120_000);
+  if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
+  const out = (await res.json().catch(() => ({}))) as { status?: string; reason?: string };
+  if (!res.ok) throw new Error(`Refresh failed (HTTP ${res.status})`);
+  return { status: out.reason ?? String(out.status ?? "done") };
+}
+
+/** Removes one of the signed-in person's own Performance accounts (and its numbers). */
+export async function disconnectOwn(accountId: string): Promise<{ removed: boolean }> {
+  const { error, count } = await db().from("connected_accounts").delete({ count: "exact" }).eq("id", accountId);
+  if (error) throw new Error(`Couldn't remove the account: ${error.message}`);
+  return { removed: (count ?? 0) > 0 };
 }
 
 /**
@@ -426,6 +506,9 @@ export async function myLifetime(): Promise<CloudLifetime | null> {
     itemsCollected: numOrNull(d["itemsCollected"]),
     creatorsSeen: numOrNull(d["creatorsSeen"]),
     trackedAccounts: numOrNull(d["trackedAccounts"]),
+    linkedAccounts: numOrNull(d["linkedAccounts"]),
+    watchlist: numOrNull(d["watchlist"]),
+    savedFilters: numOrNull(d["savedFilters"]),
   };
 }
 
@@ -451,7 +534,9 @@ export async function addTracked(platform: TrackablePlatform, input: string): Pr
   const { data, error } = await db().from("tracked_accounts").insert({ platform_id: platform, input: accountKey(ref) }).select("id").single();
   if (error) {
     if (/duplicate key|unique/i.test(error.message)) throw new Error("You're already tracking that account.");
-    if (/up to 25 accounts/i.test(error.message)) throw new Error("You can track up to 25 accounts. Remove one first.");
+    const cap = /up to (\d+) accounts/i.exec(error.message);
+    if (cap) throw new Error(`You can track up to ${cap[1]} accounts. Remove one first.`);
+    if (/shared limit/i.test(error.message)) throw new Error("The app has reached its shared limit of tracked YouTube channels. Try a channel someone already tracks, or try again later.");
     if (/does not exist|could not find/i.test(error.message)) throw new Error("Needs the latest backend update (run the deploy step).");
     throw new Error(`Couldn't add the account: ${error.message}`);
   }

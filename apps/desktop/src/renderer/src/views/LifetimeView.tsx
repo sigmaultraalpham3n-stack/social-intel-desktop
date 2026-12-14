@@ -5,15 +5,15 @@ import { Icon } from "../components/Icons";
 import { Donut } from "../components/charts/Charts";
 import { CountUp } from "../components/charts/base";
 import { useData } from "../lib/useData";
-import { useIsOwner } from "../lib/role";
+import { ROLE_LABEL, useRole } from "../lib/role";
 import { platformColor, seriesColor } from "../lib/colors";
 import { NA, fmtNum, num, timeAgo } from "../lib/format";
 import { tabSeconds } from "../lib/tabtime";
 import { SECTIONS } from "../sections";
-import { achievements, favoriteWeekday, fmtDuration, heatmap, level, mergeDays, mergePages, streaks, ymd } from "../lib/lifetime";
+import { achievements, dayFacts, favoriteWeekday, fmtDuration, heatmap, level, mergeDays, mergePages, streaks, ymd, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
 import { open } from "./common";
 
-type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[] };
+type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[]; link: { youtubeHandle: string | null; youtubeError: string | null } };
 const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const int = (n: number) => Math.round(n).toLocaleString();
 
@@ -35,9 +35,9 @@ export function LifetimeTeaser({ go }: { go(id: string): void }) {
   );
 }
 
-/** "Lifetime": a stats profile of everything counted since the first launch, plus the owner's channels' all-time numbers. */
+/** "Lifetime": a stats profile of everything counted since the first launch, plus your linked channels' all-time numbers. */
 export function LifetimeView({ email }: { email: string | null }) {
-  const owner = useIsOwner();
+  const role = useRole();
   const [local, setLocal] = useState<UsageInfo | null>(null);
   const [cloud, setCloud] = useState<CloudLifetime | null | undefined>(undefined);
   const [pagesLocal] = useState(tabSeconds);
@@ -65,9 +65,12 @@ export function LifetimeView({ email }: { email: string | null }) {
   }, [cloud, local, pagesLocal]);
 
   const lv = level(s.activeMinutes);
+  const facts = dayFacts(s.days, ymd(new Date()));
   const ach = achievements({
     activeMinutes: s.activeMinutes, daysUsed: s.daysUsed, longestStreak: s.st.longest, launches: s.launches,
     saved: cloud?.saved ?? null, pagesVisited: Object.values(s.pages).filter((x) => x >= 10).length, feedback: cloud?.feedback ?? null,
+    alerts: cloud?.alerts ?? null, tracked: cloud?.trackedAccounts ?? null, linked: cloud?.linkedAccounts ?? null, watchlist: cloud?.watchlist ?? null,
+    pages: s.pages, level: lv.level, ...facts,
   });
   const unlocked = ach.filter((a) => a.done).length;
   const name = email ? email.replace(/@.*/, "") : "You";
@@ -87,7 +90,7 @@ export function LifetimeView({ email }: { email: string | null }) {
           <div className="life-who">
             <div className="life-kicker">Lifetime profile</div>
             <div className="life-name">{name}</div>
-            <div className="life-title"><span className="life-rank">{lv.title}</span>{owner ? "Owner" : "Viewer"} · {s.since ? `counting since ${new Date(`${s.since}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : "counting from today"}</div>
+            <div className="life-title"><span className="life-rank">{lv.title}</span>{ROLE_LABEL[role]} · {s.since ? `counting since ${new Date(`${s.since}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : "counting from today"}</div>
             <div className="life-xp"><i style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
             <div className="faint tiny">{fmtDuration(Math.max(0, lv.nextAtHours * 60 - s.activeMinutes))} more in the app to reach level {lv.level + 1}</div>
           </div>
@@ -121,19 +124,9 @@ export function LifetimeView({ email }: { email: string | null }) {
         </div>
       </Card>
 
-      {owner && <Channels />}
+      <Channels />
 
-      <Card span={8} i={10} title="Achievements" icon="creators" sub={`${unlocked} of ${ach.length} unlocked. Every one comes from real counts.`}>
-        <div className="life-badges">
-          {ach.map((a, i) => (
-            <div key={a.id} className={`life-badge${a.done ? " done" : ""}`} style={{ ["--i" as string]: i }} title={a.detail}>
-              <BadgeRing progress={a.progress} done={a.done} />
-              <div className="life-badge-label">{a.label}</div>
-              <div className="faint tiny">{a.done ? "Unlocked" : a.detail}</div>
-            </div>
-          ))}
-        </div>
-      </Card>
+      <Achievements list={ach} unlocked={unlocked} />
       <Card span={4} i={11} title="Where your time goes" icon="platforms" sub="Minutes per page, all time.">
         {slices.length ? (
           <div className="life-donut">
@@ -149,7 +142,43 @@ export function LifetimeView({ email }: { email: string | null }) {
   );
 }
 
-/** The owner's own channels with their all-time numbers (YouTube's are lifetime totals from the channel itself). */
+const GROUPS: AchievementGroup[] = ["Time", "Streaks", "Explorer", "Collector", "Your channels", "Community"];
+
+/** All achievements, filterable by group and by unlocked / still to do, with the closest ones to unlock first. */
+function Achievements({ list, unlocked }: { list: Achievement[]; unlocked: number }) {
+  const [group, setGroup] = useState<AchievementGroup | "all">("all");
+  const [show, setShow] = useState<"all" | "done" | "todo">("all");
+  const rows = list
+    .filter((a) => (group === "all" || a.group === group) && (show === "all" || (show === "done") === a.done))
+    .sort((a, b) => Number(b.done) - Number(a.done) || b.progress - a.progress);
+  const next = list.filter((a) => !a.done).sort((a, b) => b.progress - a.progress)[0];
+  return (
+    <Card span={8} i={10} title="Achievements" icon="creators"
+      sub={`${unlocked} of ${list.length} unlocked${next ? ` · closest next: ${next.label} (${Math.round(next.progress * 100)}%)` : " · all done!"}. Every one comes from your own real counts.`}>
+      <div className="life-ach-filters">
+        <div className="seg" role="radiogroup" aria-label="Group">
+          <button className={group === "all" ? "on" : ""} onClick={() => setGroup("all")}>All</button>
+          {GROUPS.map((g) => <button key={g} className={group === g ? "on" : ""} onClick={() => setGroup(g)}>{g}</button>)}
+        </div>
+        <div className="seg" role="radiogroup" aria-label="Show">
+          {(["all", "done", "todo"] as const).map((k) => <button key={k} className={show === k ? "on" : ""} onClick={() => setShow(k)}>{k === "all" ? "Everything" : k === "done" ? "Unlocked" : "To do"}</button>)}
+        </div>
+      </div>
+      <div className="life-badges">
+        {rows.map((a, i) => (
+          <div key={a.id} className={`life-badge tier-${a.tier}${a.done ? " done" : ""}`} style={{ ["--i" as string]: i }} title={`${a.detail} · ${TIER_LABEL[a.tier]}`}>
+            <BadgeRing progress={a.progress} done={a.done} />
+            <div className="life-badge-label">{a.label}</div>
+            <div className="faint tiny">{a.done ? `Unlocked · ${TIER_LABEL[a.tier]}` : `${a.detail} · ${Math.round(a.progress * 100)}%`}</div>
+          </div>
+        ))}
+        {!rows.length && <div className="faint small">Nothing here yet.</div>}
+      </div>
+    </Card>
+  );
+}
+
+/** Your own linked channels with their all-time numbers (YouTube's are lifetime totals from the channel itself). */
 function Channels() {
   const q = useData<OwnData>({ view: "own" });
   const accounts = q.data?.accounts ?? [];
