@@ -57,6 +57,9 @@ In the app: **Tracked Accounts** > pick YouTube or Twitch > type `@name` or past
 
 ## Sharing
 
+### ☐ A30. Create the Social Intel Discord server — free
+Follow `scripts/discord-setup/README.md` (also in project files at `discord/DISCORD_SETUP.md`): create an empty server, make a temporary setup bot, run one PowerShell command. About 10 minutes.
+
 ### ☐ A20. Share the app with one person (view only) — free
 1. Deploy the backend update and install v0.1.3 (steps in the "Share app with one viewer" thread).
 2. In the app: Settings > Share with one person > type their email and a password (10+ characters) > Create login.

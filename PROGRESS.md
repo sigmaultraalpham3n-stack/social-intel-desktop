@@ -37,6 +37,8 @@
 - Kick (000023, app 0.1.5): `backend/integrations/src/kick/kick.ts` (client-credentials token from id.kick.com, GET api.kick.com/public/v1/channels?slug=). Live broadcasts stored as livestream items (id = broadcaster id + start time). No VOD/clip endpoints in Kick's public API (KickDevDocs issue #464), so no Kick highlights. Needs secrets KICK_CLIENT_ID/SECRET. tracked_accounts.is_live set by collect-tracked for every platform.
 - Desktop: Highlights tab (Discover), Tracked Accounts tab (Personal), IPC tracked:add/remove/refresh, data queries tracked/highlights. Missing views (before deploy) show empty pages, not errors.
 
+**2026-12-14 Discord:** `scripts/discord-setup` builds the community server (roles Owner/Co-owner/Mod/Helper/Beta Tester/Giveaway Winner, read-only START HERE channels, community, beta and staff areas). Download link points at the public `social-intel-download` repo (releases/latest). Waiting on Jackson to run it (USER_ACTIONS A30).
+
 ## Completed
 - Read and confirmed the full spec.
 - Environment check (read-only): Windows 11 Home 64-bit build 26300, i5-13400F, 32 GB RAM, 302 GB free on C:. Node, npm, pnpm, Git, Docker, VS C++ Build Tools NOT installed. Python 3.11.9 present. No existing project folder.

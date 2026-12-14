@@ -1,5 +1,8 @@
 # Tasks
 
+## Discord server
+- [x] Setup tool, layout and all channel posts (`scripts/discord-setup`, tested against a mock API)
+- [ ] Jackson creates the server and runs the tool (USER_ACTIONS A30)
 ## Public release 0.2.0 (2026-12-14)
 - [x] Migration 000026: roles (member / co-owner), 100 people, access requests, clean slate per person, per-person limits (8 new DB tests)
 - [x] manage-viewer roles + approve/deny, request-access function, per-person collect-own / tiktok-oauth / collect-tracked
