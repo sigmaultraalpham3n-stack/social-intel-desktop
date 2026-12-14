@@ -99,7 +99,8 @@ async function rebuildTrayMenu(): Promise<void> {
   let top: Record<string, unknown>[] = [];
   try {
     if (await isSignedIn()) {
-      isOwner = (await currentRole()) === "owner";
+      const role = await currentRole();
+      isOwner = role === "owner" || role === "co_owner"; // co-owners can pause collection too (000026)
       if (isOwner) paused = !(await monitoring()).enabled;
       const res = await runQuery({ view: "items", limit: 3 }).catch(() => null);
       if (res?.view === "items") top = res.rows;

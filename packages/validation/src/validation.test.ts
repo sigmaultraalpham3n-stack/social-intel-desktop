@@ -23,8 +23,21 @@ describe("ipc validation", () => {
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
       "budget:get", "budget:set", "data:query", "digest:now", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
       "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
-      "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "window:fullscreen",
+      "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
+      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect",
     ].sort());
+  });
+  it("people management and access requests take only known roles and sane values", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    expect(parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), role: "co_owner" })).toBeTruthy();
+    expect(() => parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), role: "owner" })).toThrow();
+    expect(() => parseIpcRequest("viewer:set-role", { userId: id, role: "owner" })).toThrow();
+    expect(parseIpcRequest("access:request", { email: "a@b.co", password: "x".repeat(10), name: "Sam" })).toBeTruthy();
+    expect(() => parseIpcRequest("access:request", { email: "a@b.co", password: "x".repeat(10), name: "" })).toThrow();
+    expect(() => parseIpcRequest("access:request", { email: "a@b.co", password: "x".repeat(10), name: "Sam", note: "x".repeat(301) })).toThrow();
+    expect(parseIpcRequest("access:decide", { userId: id, approve: true })).toEqual({ userId: id, approve: true });
+    expect(parseIpcRequest("own:link-youtube", { handle: null })).toEqual({ handle: null });
+    expect(() => parseIpcRequest("own:disconnect", { accountId: "x" })).toThrow();
   });
   it("viewer logins need an id, and usage sync takes only page ids with whole seconds", () => {
     const id = "00000000-0000-4000-8000-000000000003";

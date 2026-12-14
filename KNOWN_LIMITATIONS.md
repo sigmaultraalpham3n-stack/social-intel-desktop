@@ -1,5 +1,17 @@
 # Known Limitations
 
+## Public release and free-tier limits (0.2.0)
+- Everything stays $0. Limits that matter with many people:
+  - YouTube Data API: 10,000 units a day shared by everyone. Tracked channels are capped at 150 distinct channels overall (each costs about 24 units a day), linked own channels about 12 units a day each, plus the trend collectors. Past roughly 150-200 active people, checks would need to slow down.
+  - Supabase Free: 500 MB database, 5 GB egress a month, 500,000 Edge Function calls a month, project pauses after 7 days with no activity. The app caches pages and syncs usage every 5 minutes; 100 daily users should fit, but egress is the first limit to watch (Supabase dashboard > Usage).
+  - Resend Free: 100 emails a day, 3,000 a month, and the test sender only delivers to the Resend account's own address (fine, since only Jackson receives feedback and access emails).
+  - GitHub Actions: 2,000 free minutes a month for private repos and Windows minutes count double, so one release costs about 20 of them. Downloads from the public repo are free.
+- Public videos of channels someone tracks join the shared trend pool (without saying who tracked them).
+- TikTok tokens stay in the vault after a person removes TikTok (they can no longer be used by the app). TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
+- Request access has no captcha: spam is limited to 5 requests per internet connection per hour and 200 waiting requests.
+- Manual "Check now" runs show up as job runs in data quality.
+- The installer is unsigned, so Windows SmartScreen shows "Windows protected your PC" (the guide explains More info > Run anyway).
+
 Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI instead of inventing values.
 
 ## Platform access
@@ -46,7 +58,7 @@ Updated 2026-12-13 (Phase 1 research). The app shows each of these in its UI ins
 - Supabase Free plan: 500 MB database (drives retention rules), project may pause after a week with no activity.
 - Unsigned installer: Windows SmartScreen will warn on first install.
 - Collection runs in the cloud; the desktop must be open (or in the tray) to show Windows toasts.
-- Updates are local: the app offers installers built on this PC (`pnpm.cmd release:win`). There is no download server because Supabase Free limits files to 50 MB and the repository is private. Versions before 0.1.1 must be updated once by hand.
+- From 0.2.0 updates come from the public download repo's GitHub Releases (checked with SHA-512). Versions before 0.2.0 looked in the PC's release folder, so 0.2.0 must be installed once by hand.
 - Refresh schedules can only be set from a fixed list of free, quota-safe intervals.
 - Desktop shortcut: the installer puts "Social Intel" back on the desktop on every install and update. If you rename the shortcut, the next update adds a fresh "Social Intel" one beside it. Taskbar pins point at the installed exe and keep working as long as the install folder stays the same. Windows can keep showing a cached old icon until you sign out or restart.
 

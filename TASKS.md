@@ -1,5 +1,13 @@
 # Tasks
 
+## Public release 0.2.0 (2026-12-14)
+- [x] Migration 000026: roles (member / co-owner), 100 people, access requests, clean slate per person, per-person limits (8 new DB tests)
+- [x] manage-viewer roles + approve/deny, request-access function, per-person collect-own / tiktok-oauth / collect-tracked
+- [x] Login request flow, People panel, Performance linking, 44 achievements, in-app Guide
+- [x] Online updater from the public download repo + release workflow
+- [x] Audit all 20 pages as owner, member and co-owner (no errors)
+- [ ] Merge PRs 2-6, deploy 000026 + functions, make the download repo public, add secrets, run Release (Jackson)
+
 ## Shared logins and Lifetime 0.1.8 (2026-12-14)
 - [x] Migration 000025: up to 10 viewers, usage_days / usage_pages + report_usage, get_viewers, viewer_details, my_lifetime (2 new DB tests)
 - [x] manage-viewer: create with name, remove by id, set-password

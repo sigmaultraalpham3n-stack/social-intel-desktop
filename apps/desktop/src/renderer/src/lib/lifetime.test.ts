@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { achievements, favoriteWeekday, fmtDuration, heatmap, level, mergeDays, mergePages, streaks } from "./lifetime";
+import { achievements, dayFacts, favoriteWeekday, fmtDuration, heatmap, level, mergeDays, mergePages, streaks } from "./lifetime";
 
 const day = (date: string, activeMinutes: number, openMinutes = activeMinutes, launches = 1) => ({ date, openMinutes, activeMinutes, launches });
 
@@ -26,6 +26,19 @@ describe("lifetime helpers", () => {
     const list = achievements({ activeMinutes: 61, daysUsed: 2, longestStreak: 2, launches: 3, saved: null, pagesVisited: 4, feedback: 0 });
     expect(list.filter((a) => a.done).map((a) => a.id)).toEqual(["first", "hour"]);
     expect(list.find((a) => a.id === "collector")!.progress).toBe(0);
+    expect(list.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
+    const more = achievements({
+      activeMinutes: 200, daysUsed: 7, longestStreak: 3, launches: 30, saved: 1, pagesVisited: 5, feedback: 1,
+      tracked: 1, linked: 2, watchlist: 0, alerts: 12, pages: { emerging: 600, performance: 599 }, bestDayMinutes: 180, weekendDays: 2, level: 1,
+    }).filter((a) => a.done).map((a) => a.id);
+    expect(more).toEqual(expect.arrayContaining(["streak3", "days7", "marathon", "opens25", "explorer5", "early", "save1", "track1", "alerts10", "link1", "link2", "voice"]));
+    expect(more).not.toContain("perf"); // 599 s is 9 minutes
+    expect(more).not.toContain("weekend");
+  });
+  it("counts weekend days, days since the start and the biggest day", () => {
+    expect(dayFacts([day("2026-12-12", 5), day("2026-12-13", 0), day("2026-12-14", 90)], "2026-12-20")).toEqual({ weekendDays: 1, daysSinceStart: 8, bestDayMinutes: 90 });
+    expect(dayFacts([], "2026-12-20")).toEqual({ weekendDays: 0, daysSinceStart: 0, bestDayMinutes: 0 });
   });
   it("lays out a year heatmap ending this week", () => {
     const cols = heatmap([day("2026-12-14", 42)], new Date(2026, 11, 14), 53);

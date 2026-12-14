@@ -13,7 +13,7 @@ interface Props {
   badges?: Record<string, number>;
 }
 
-const GROUPS: SectionDef["group"][] = ["Discover", "Analyze", "Personal", "System"];
+const GROUPS: SectionDef["group"][] = ["Start", "Discover", "Analyze", "Personal", "System"];
 
 export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle, onTheme, badges = {} }: Props) {
   return (

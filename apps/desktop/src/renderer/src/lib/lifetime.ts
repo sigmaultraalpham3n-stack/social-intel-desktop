@@ -53,24 +53,113 @@ export function level(activeMinutes: number): { level: number; title: string; pr
 }
 const TITLES = ["Scout", "Spotter", "Tracker", "Analyst", "Trendsetter", "Strategist", "Insider", "Forecaster", "Visionary", "Oracle"];
 
-export interface Achievement { id: string; label: string; detail: string; done: boolean; progress: number }
+export type AchievementTier = "common" | "rare" | "epic" | "legendary";
+export type AchievementGroup = "Time" | "Streaks" | "Explorer" | "Collector" | "Your channels" | "Community";
+export interface Achievement { id: string; label: string; detail: string; done: boolean; progress: number; group: AchievementGroup; tier: AchievementTier }
 
-export function achievements(s: { activeMinutes: number; daysUsed: number; longestStreak: number; launches: number; saved: number | null; pagesVisited: number; feedback: number | null }): Achievement[] {
-  const a = (id: string, label: string, detail: string, have: number, need: number): Achievement =>
-    ({ id, label, detail, done: have >= need, progress: Math.min(1, need ? have / need : 1) });
-  return [
-    a("first", "First look", "Open the app", s.launches, 1),
-    a("hour", "Hour one", "1 hour in the app", s.activeMinutes, 60),
-    a("ten", "Regular", "10 hours in the app", s.activeMinutes, 600),
-    a("hundred", "Power user", "100 hours in the app", s.activeMinutes, 6000),
-    a("streak7", "On a roll", "7-day streak", s.longestStreak, 7),
-    a("streak30", "Unstoppable", "30-day streak", s.longestStreak, 30),
-    a("days30", "Month in", "Use it on 30 days", s.daysUsed, 30),
-    a("explorer", "Explorer", "Visit 10 different pages", s.pagesVisited, 10),
-    a("collector", "Collector", "Save 10 things", s.saved ?? 0, 10),
-    a("curator", "Curator", "Save 100 things", s.saved ?? 0, 100),
-    a("voice", "Voice", "Send feedback", s.feedback ?? 0, 1),
-  ];
+/** Everything the achievements look at. Cloud counts are null when they aren't available (then they count as 0). */
+export interface AchievementStats {
+  activeMinutes: number;
+  daysUsed: number;
+  longestStreak: number;
+  launches: number;
+  saved: number | null;
+  pagesVisited: number;
+  feedback: number | null;
+  alerts?: number | null;
+  tracked?: number | null;
+  linked?: number | null;
+  watchlist?: number | null;
+  /** Seconds per page id (Lifetime page map). */
+  pages?: Record<string, number>;
+  /** Most in-use minutes on a single day. */
+  bestDayMinutes?: number;
+  /** Days used that fell on a Saturday or Sunday. */
+  weekendDays?: number;
+  /** Days since the first counted day. */
+  daysSinceStart?: number;
+  level?: number;
+}
+
+/**
+ * The achievement list (2026-12-14: 11 -> 44). Every one is unlocked by real counts from this login's own use;
+ * nothing is estimated and nothing is awarded for other people's data. Grouped, with a rarity tier for the badge.
+ */
+export function achievements(s: AchievementStats): Achievement[] {
+  const n = (v: number | null | undefined) => v ?? 0;
+  const pageMin = (id: string) => Math.floor(n(s.pages?.[id]) / 60);
+  const out: Achievement[] = [];
+  const a = (group: AchievementGroup, tier: AchievementTier, id: string, label: string, detail: string, have: number, need: number) =>
+    out.push({ id, label, detail, group, tier, done: have >= need, progress: Math.min(1, need ? Math.max(0, have) / need : 1) });
+
+  // Time in the app (window in use)
+  a("Time", "common", "first", "First look", "Open the app", s.launches, 1);
+  a("Time", "common", "hour", "Hour one", "1 hour in the app", s.activeMinutes, 60);
+  a("Time", "common", "five", "Settling in", "5 hours in the app", s.activeMinutes, 300);
+  a("Time", "rare", "ten", "Regular", "10 hours in the app", s.activeMinutes, 600);
+  a("Time", "rare", "fifty", "Dedicated", "50 hours in the app", s.activeMinutes, 3000);
+  a("Time", "epic", "hundred", "Power user", "100 hours in the app", s.activeMinutes, 6000);
+  a("Time", "legendary", "fivehundred", "Lifer", "500 hours in the app", s.activeMinutes, 30000);
+  a("Time", "rare", "marathon", "Marathon", "3 hours in the app in one day", n(s.bestDayMinutes), 180);
+  a("Time", "common", "opens25", "Habit", "Open the app 25 times", s.launches, 25);
+  a("Time", "rare", "opens250", "Muscle memory", "Open the app 250 times", s.launches, 250);
+  a("Time", "rare", "level5", "Trendsetter", "Reach level 5", n(s.level), 5);
+  a("Time", "legendary", "level10", "Oracle", "Reach level 10", n(s.level), 10);
+
+  // Streaks and showing up
+  a("Streaks", "common", "streak3", "Warming up", "3-day streak", s.longestStreak, 3);
+  a("Streaks", "rare", "streak7", "On a roll", "7-day streak", s.longestStreak, 7);
+  a("Streaks", "epic", "streak30", "Unstoppable", "30-day streak", s.longestStreak, 30);
+  a("Streaks", "legendary", "streak100", "Untouchable", "100-day streak", s.longestStreak, 100);
+  a("Streaks", "common", "days7", "Week one", "Use it on 7 days", s.daysUsed, 7);
+  a("Streaks", "rare", "days30", "Month in", "Use it on 30 days", s.daysUsed, 30);
+  a("Streaks", "epic", "days100", "Century", "Use it on 100 days", s.daysUsed, 100);
+  a("Streaks", "common", "weekend", "Weekend warrior", "Use it on 5 weekend days", n(s.weekendDays), 5);
+  a("Streaks", "epic", "veteran", "Veteran", "Be around for 180 days", n(s.daysSinceStart), 180);
+
+  // Exploring the app
+  a("Explorer", "common", "explorer5", "Curious", "Visit 5 different pages", s.pagesVisited, 5);
+  a("Explorer", "rare", "explorer", "Explorer", "Visit 10 different pages", s.pagesVisited, 10);
+  a("Explorer", "epic", "cartographer", "Cartographer", "Visit 15 different pages", s.pagesVisited, 15);
+  a("Explorer", "common", "early", "Early bird", "10 minutes on Emerging", pageMin("emerging"), 10);
+  a("Explorer", "common", "researcher", "Researcher", "10 minutes in Search", pageMin("search"), 10);
+  a("Explorer", "common", "clipper", "Clip hunter", "10 minutes on Highlights", pageMin("highlights"), 10);
+  a("Explorer", "common", "recap", "Weekly reader", "10 minutes on Weekly Recap", pageMin("recap"), 10);
+  a("Explorer", "rare", "trendwatch", "Trend watcher", "1 hour on Trending Now", pageMin("trending-now"), 60);
+  a("Explorer", "rare", "analyst", "Number cruncher", "30 minutes on Platform Analytics", pageMin("platforms"), 30);
+
+  // Collecting
+  a("Collector", "common", "save1", "Bookmarked", "Save your first thing", n(s.saved), 1);
+  a("Collector", "common", "collector", "Collector", "Save 10 things", n(s.saved), 10);
+  a("Collector", "rare", "curator", "Curator", "Save 100 things", n(s.saved), 100);
+  a("Collector", "epic", "archivist", "Archivist", "Save 500 things", n(s.saved), 500);
+  a("Collector", "common", "track1", "On the radar", "Track your first account", n(s.tracked), 1);
+  a("Collector", "rare", "track10", "Talent scout", "Track 10 accounts", n(s.tracked), 10);
+  a("Collector", "common", "watch1", "Keyword spy", "Add a watchlist term", n(s.watchlist), 1);
+  a("Collector", "common", "alerts10", "In the loop", "Receive 10 alerts", n(s.alerts), 10);
+  a("Collector", "rare", "alerts100", "First to know", "Receive 100 alerts", n(s.alerts), 100);
+
+  // Your own channels
+  a("Your channels", "common", "link1", "Connected", "Link one of your accounts in Performance", n(s.linked), 1);
+  a("Your channels", "rare", "link2", "Multi-platform", "Link YouTube and TikTok", n(s.linked), 2);
+  a("Your channels", "common", "perf", "Self-check", "10 minutes on Performance", pageMin("performance"), 10);
+
+  // Community
+  a("Community", "common", "voice", "Voice", "Send feedback", n(s.feedback), 1);
+  a("Community", "rare", "voice5", "Insider", "Send 5 pieces of feedback", n(s.feedback), 5);
+  return out;
+}
+
+export const TIER_LABEL: Record<AchievementTier, string> = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary" };
+
+/** Day-of-week counts for "Weekend warrior" and days since the first counted day for "Veteran". */
+export function dayFacts(days: UsageDay[], today: string): { weekendDays: number; daysSinceStart: number; bestDayMinutes: number } {
+  const used = days.filter((d) => d.activeMinutes > 0);
+  const weekendDays = used.filter((d) => [0, 6].includes(new Date(toUtc(d.date)).getUTCDay())).length;
+  const first = days[0]?.date;
+  const daysSinceStart = first ? Math.max(0, Math.round((toUtc(today) - toUtc(first)) / DAY)) : 0;
+  const bestDayMinutes = used.reduce((m, d) => Math.max(m, d.activeMinutes), 0);
+  return { weekendDays, daysSinceStart, bestDayMinutes };
 }
 
 /** Columns of 7 days (Sunday first) ending this week, for the year heatmap. Days without data are 0. */

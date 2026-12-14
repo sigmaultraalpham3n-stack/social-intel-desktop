@@ -2,7 +2,7 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, addTracked, removeTracked, refreshTracked, sendFeedback,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
 } from "./backend";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
 import { syncUsage, usageInfo } from "./usage";
@@ -50,7 +50,17 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "update:check": async () => checkForUpdate(),
   "update:install": async () => installUpdate(),
   "viewer:list": async () => viewers(),
-  "viewer:create": async ({ email, password, name }) => { await manageViewer({ action: "create", email, password, name }); return viewers(); },
+  "viewer:create": async ({ email, password, name, role }) => { await manageViewer({ action: "create", email, password, name, role }); return viewers(); },
+  "viewer:set-role": async ({ userId, role }) => { await manageViewer({ action: "set-role", userId, role }); return viewers(); },
+  "access:request": async (req) => requestAccess(req),
+  "access:list": async () => accessRequests(),
+  "access:decide": async ({ userId, approve, role }) => {
+    await manageViewer(approve ? { action: "approve", userId, role } : { action: "deny", userId });
+    return accessRequests();
+  },
+  "own:link-youtube": async ({ handle }) => linkYoutube(handle),
+  "own:refresh": async () => refreshOwn(),
+  "own:disconnect": async ({ accountId }) => disconnectOwn(accountId),
   "viewer:remove": async ({ userId }) => { await manageViewer({ action: "remove", userId }); return viewers(); },
   "viewer:set-password": async ({ userId, password }) => { await manageViewer({ action: "set-password", userId, password }); return { changed: true }; },
   "viewer:details": async ({ userId }) => viewerDetails(userId),
@@ -81,8 +91,8 @@ export function registerIpc(logger: Logger): void {
         return await (handlers[channel] as Handler<typeof channel>)(parsed as never);
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
-        // Viewer management and tracked-account errors are written for people (no secrets), so pass them through.
-        if ((channel.startsWith("viewer:") || channel.startsWith("tracked:") || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
+        // People management, access requests, Performance and tracked-account errors are written for people (no secrets), so pass them through.
+        if ((channel.startsWith("viewer:") || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }
     });
