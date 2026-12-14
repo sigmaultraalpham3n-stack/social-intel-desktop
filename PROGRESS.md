@@ -6,7 +6,7 @@
 - App renamed "Social Intel" -> "Trendscope" everywhere people see it (window, tray, sign-in, sidebar, Guide, installer Trendscope-Setup-<v>.exe, Trendscope.exe, desktop/Start shortcuts, uninstall entry). Kept on purpose: appId app.socialintel.desktop, data folder %APPDATA%\Social Intel (index.ts sets userData), Supabase names, feedback/access email subject tags, repo name social-intel-desktop.
 - Installer: build/installer.nsh deletes leftover "Social Intel.lnk" (desktop + Start) and rewrites the Start link; electron-builder renames a kept old desktop link. Test-built in the cloud (fake wine) OK.
 - Updates: releases carry Trendscope-Setup-<v>.exe, Trendscope-Setup.exe, SocialIntel-Setup-<v>.exe, SocialIntel-Setup.exe (identical) + latest.json (file = SocialIntel name, so 0.2.0 accepts it). Updater looks up sigmaultraalpham3n-stack/trendscope then social-intel-download and trusts both download prefixes.
-- Website: social-intel-download repo (to be renamed trendscope), docs/ folder, GitHub Pages; static HTML/CSS/JS, fresh sample-data screenshots. URL https://sigmaultraalpham3n-stack.github.io/trendscope/.
+- Website: social-intel-download repo (to be renamed trendscope), docs/ folder, GitHub Pages; static HTML/CSS/JS, fresh sample-data screenshots. URL moved to https://trendscopeapp.github.io (org trendscopeapp, repo trendscopeapp.github.io; Jackson's choice 2026-12-14). The old Pages address in the download repo becomes a redirect.
 - Discord setup (PR #6 merged into this branch): server name and posts say Trendscope, download post links the website.
 - Trailer not re-rendered (Jackson, 2026-12-14); existing trailer files still say Social Intel.
 

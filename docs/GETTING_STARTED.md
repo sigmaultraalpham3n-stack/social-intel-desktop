@@ -12,7 +12,7 @@ This guide takes you from download to expert, one step at a time. You don't need
 
 ## 2. Download the app
 
-1. Open the Trendscope website in your web browser: **https://sigmaultraalpham3n-stack.github.io/trendscope/**
+1. Open the Trendscope website in your web browser: **https://trendscopeapp.github.io/**
 2. Click the big **Download for Windows** button. Your browser downloads **Trendscope-Setup.exe** (about 120 MB).
 3. If your browser asks whether to keep the file, click **Keep** (in Edge: click the three dots next to the download, then **Keep**, then **Keep anyway**).
 
