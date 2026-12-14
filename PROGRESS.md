@@ -2,6 +2,8 @@
 
 **Current phase:** YouTube + Twitch collecting in production; YouTube live and collecting every 3h (migrations 000001–000008 applied). Updated 2026-12-13.
 
+**2026-12-14 Discord:** `scripts/discord-setup` builds the community server (roles Owner/Co-owner/Mod/Helper/Beta Tester/Giveaway Winner, read-only START HERE channels, community, beta and staff areas). Download link points at the public `social-intel-download` repo (releases/latest). Waiting on Jackson to run it (USER_ACTIONS A30).
+
 ## Completed
 - Read and confirmed the full spec.
 - Environment check (read-only): Windows 11 Home 64-bit build 26300, i5-13400F, 32 GB RAM, 302 GB free on C:. Node, npm, pnpm, Git, Docker, VS C++ Build Tools NOT installed. Python 3.11.9 present. No existing project folder.

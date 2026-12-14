@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-14
+- Discord server setup tool (`scripts/discord-setup`): one command creates the Social Intel server layout (name, icon, 6 roles, 4 categories, 12 channels, permissions, safety settings) and every info post (welcome, rules, announcements, download, instructions, help, feedback, giveaways, beta, staff guide). Re-runnable: edits its own posts instead of duplicating. No dependencies, $0.
+
 ## 2026-12-13
 - Share with one person (migration 000021, app 0.1.3): one view-only "viewer" login. The viewer reads all collected data and Performance stats and keeps their own saved items, alert switches and alerts (copied from the owner's alerts); they cannot see or change budgets, schedules, the pause switch, connected accounts or any shared data. Enforced by RLS; the app hides owner-only controls and shows "View only". Owner creates/removes the login in Settings > Share with one person (Edge Function manage-viewer). Deploy now pushes with `--include-all` so migrations from two machines can land out of order.
 - Each page is wrapped in an error boundary: a broken page shows "Try again" instead of blanking the window.

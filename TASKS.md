@@ -1,5 +1,9 @@
 # Tasks
 
+## Discord server
+- [x] Setup tool, layout and all channel posts (`scripts/discord-setup`, tested against a mock API)
+- [ ] Jackson creates the server and runs the tool (USER_ACTIONS A30)
+
 ## Sharing (viewer role)
 - [x] Migration 000021: owner/viewer roles in RLS, viewer alert copies, my_role/get_viewer (5 DB tests)
 - [x] Edge Function manage-viewer; Settings > Share with one person; View-only UI

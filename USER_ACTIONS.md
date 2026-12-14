@@ -1,8 +1,11 @@
-﻿# User Actions
+# User Actions
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
 ## Sharing
+
+### ☐ A30. Create the Social Intel Discord server — free
+Follow `scripts/discord-setup/README.md` (also in project files at `discord/DISCORD_SETUP.md`): create an empty server, make a temporary setup bot, run one PowerShell command. About 10 minutes.
 
 ### ☐ A20. Share the app with one person (view only) — free
 1. Deploy the backend update and install v0.1.3 (steps in the "Share app with one viewer" thread).
