@@ -1,4 +1,4 @@
-// Server layout for the Social Intel Discord: roles, categories, channels.
+// Server layout for the Trendscope Discord: roles, categories, channels.
 // Pure data. setup.mjs turns it into Discord API calls; plan.mjs matches it
 // against what already exists so the script can be run again safely.
 
@@ -58,7 +58,7 @@ const MOD_PERMS = or(
 /** Roles, highest first. Colors match the app icon (gold accent, cyan, violet). */
 export const ROLES = [
   { key: "owner", name: "Owner", color: 0xf5c542, hoist: true, mentionable: false, permissions: P.ADMINISTRATOR,
-    about: "Makes Social Intel. The only person who can give or take away app access." },
+    about: "Makes Trendscope. The only person who can give or take away app access." },
   { key: "coowner", name: "Co-owner", color: 0xff8a3d, hoist: true, mentionable: false, permissions: P.ADMINISTRATOR,
     about: "Same powers in this server as the Owner." },
   { key: "mod", name: "Mod", color: 0x22d3ee, hoist: true, mentionable: true, permissions: MOD_PERMS,
@@ -83,17 +83,17 @@ export const CATEGORIES = [
   {
     key: "start", name: "📌 START HERE",
     channels: [
-      { key: "welcome", name: "👋・welcome", kind: "info", topic: "Start here: what Social Intel is and where to go next." },
+      { key: "welcome", name: "👋・welcome", kind: "info", topic: "Start here: what Trendscope is and where to go next." },
       { key: "rules", name: "📜・rules", kind: "info", topic: "Read these before posting. Breaking them gets you warned, timed out or banned." },
       { key: "announcements", name: "📣・announcements", kind: "info", announcement: true, topic: "New versions, news and giveaways. Only the team posts here." },
-      { key: "download", name: "⬇️・download", kind: "info", topic: "The ONLY official place to download Social Intel." },
+      { key: "download", name: "⬇️・download", kind: "info", topic: "The ONLY official place to download Trendscope." },
       { key: "instructions", name: "📘・instructions", kind: "info", topic: "Step-by-step: install, sign in, link your accounts, and use every tab." },
     ],
   },
   {
     key: "community", name: "💬 COMMUNITY",
     channels: [
-      { key: "general", name: "💬・general", kind: "chat", aliases: ["general"], topic: "Talk about trends, creators and Social Intel." },
+      { key: "general", name: "💬・general", kind: "chat", aliases: ["general"], topic: "Talk about trends, creators and Trendscope." },
       { key: "help", name: "🆘・help", kind: "chat", slowmode: 5, topic: "Stuck? Read #instructions first, then ask here. Never post your password." },
       { key: "feedback", name: "💡・feedback-and-ideas", kind: "chat", slowmode: 30, topic: "Ideas and bug reports. One idea per message, please." },
       { key: "showcase", name: "📈・show-your-stats", kind: "chat", slowmode: 10, topic: "Share wins and screenshots. Crop out anything personal first." },

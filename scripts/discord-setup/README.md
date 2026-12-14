@@ -1,6 +1,6 @@
-# Social Intel Discord server: setup
+# Trendscope Discord server: setup
 
-This folder sets up the whole Social Intel Discord server in one go: name, icon,
+This folder sets up the whole Trendscope Discord server in one go: name, icon,
 roles, channels, permissions and every info post (rules, instructions, help,
 giveaways, download and more). It costs nothing and needs no installs beyond the
 Node.js that's already on the PC.
@@ -13,21 +13,21 @@ you), then one PowerShell command does the rest. About 10 minutes.
 1. Open Discord.
 2. On the far left, click (or tap) the round **+** button ("Add a Server").
 3. Click **Create My Own**, then **For me and my friends**.
-4. Type `Social Intel` as the name. Skip the picture; the setup adds the icon.
+4. Type `Trendscope` as the name. Skip the picture; the setup adds the icon.
 5. Click **Create**.
 
 ## Part 2. Make a temporary setup bot (PC, in Chrome or Edge, 4 minutes)
 
 1. Go to **https://discord.com/developers/applications** and sign in with your Discord account if asked.
 2. Click the blue **New Application** button at the top right.
-3. Name it `Social Intel Setup`, tick the box to agree, click **Create**.
+3. Name it `Trendscope Setup`, tick the box to agree, click **Create**.
 4. In the menu on the left, click **OAuth2**.
 5. Scroll down to **OAuth2 URL Generator**. In the **Scopes** grid, tick **bot**.
 6. A **Bot Permissions** grid appears below. Tick **Administrator** (top of the first column).
 7. Under **Integration Type**, leave it on **Guild Install**.
 8. At the very bottom, next to **Generated URL**, click **Copy**.
 9. Open a new browser tab, paste that link into the address bar, press **Enter**.
-10. Under **Add to server**, pick **Social Intel**, click **Continue**, then **Authorize**. Do the "I am human" check if asked.
+10. Under **Add to server**, pick **Trendscope**, click **Continue**, then **Authorize**. Do the "I am human" check if asked.
 11. Go back to the Developer Portal tab. In the menu on the left, click **Bot**.
 12. Click **Reset Token**, then **Yes, do it!** (enter your Discord password or 2FA code if asked).
 13. Click **Copy** under the new token. Don't paste it anywhere except PowerShell in Part 3. It's like a password.
@@ -78,7 +78,7 @@ without a token and without changing anything.
 
 ## What it sets up
 
-- Name **Social Intel** and the app icon.
+- Name **Trendscope** and the app icon.
 - Roles: **Owner** (gold), **Co-owner**, **Mod**, **Helper**, **Beta Tester**, **Giveaway Winner**. Only Owner and Co-owner are admins. You get the Owner role automatically.
 - **📌 START HERE** (read-only for members): welcome, rules, announcements, download, instructions.
 - **💬 COMMUNITY**: general, help, feedback-and-ideas, show-your-stats, giveaways (members can only react 🎉), Lounge voice.

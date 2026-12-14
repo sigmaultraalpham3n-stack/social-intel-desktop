@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Sets up (or updates) the Social Intel Discord server: name, icon, roles,
+// Sets up (or updates) the Trendscope Discord server: name, icon, roles,
 // channels, permissions and every info post. Safe to run again: it matches
 // what's already there by name and edits instead of duplicating.
 //
@@ -19,7 +19,7 @@ import { POSTS } from "./content.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const API = process.env.DISCORD_API_BASE || "https://discord.com/api/v10"; // override only for local tests
-const SERVER_NAME = "Social Intel";
+const SERVER_NAME = "Trendscope";
 
 // ---------- pure helpers (unit-tested) ----------
 
@@ -123,7 +123,7 @@ async function main() {
   const args = new Set(process.argv.slice(2));
   if (args.has("--dry-run")) return dryRun();
 
-  log("\nSocial Intel Discord setup\n");
+  log("\nTrendscope Discord setup\n");
   const token = process.env.DISCORD_BOT_TOKEN || (await ask("Paste the bot token, then press Enter (it stays hidden): ", { hidden: true }));
   if (!token) throw new Error("No token given.");
   const api = makeApi(token);
@@ -156,7 +156,7 @@ async function main() {
     verification_level: Math.max(full.verification_level ?? 0, 2), // members need a verified email and 5+ minutes on Discord
     explicit_content_filter: 2, // scan media from everyone
     default_message_notifications: 1, // only @mentions, so members aren't spammed
-  }, "Social Intel setup");
+  }, "Trendscope setup");
   ok(`Name set to "${SERVER_NAME}", icon uploaded, safety settings on`);
 
   // 2. Roles.

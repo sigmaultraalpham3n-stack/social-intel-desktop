@@ -8,8 +8,10 @@
 export const LINKS = {
   // Where the installer lives. Must be free and public. Set once the public
   // download page exists; until then the #download post says "coming soon".
-  download: "https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest/download/SocialIntel-Setup.exe",
+  download: "https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest/download/Trendscope-Setup.exe",
   releases: "https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest",
+  // The Trendscope website (download, install steps, what the app does, trailer).
+  website: "https://sigmaultraalpham3n-stack.github.io/trendscope/",
   // Optional: the current version number shown in #download, like "0.2.0".
   version: "",
 };
@@ -18,9 +20,10 @@ const C = { brand: 0x22d3ee, violet: 0x8b5cf6, gold: 0xf5c542, green: 0x34d399, 
 
 const downloadBody = () =>
   LINKS.download
-    ? `## [⬇️ Download Social Intel${LINKS.version ? ` ${LINKS.version}` : ""} for Windows](${LINKS.download})\n` +
-      `Click the link above and your browser downloads **SocialIntel-Setup.exe** straight away. ` +
-      `(Prefer to see the release notes first? [Open the release page](${LINKS.releases}).)`
+    ? `## [⬇️ Download Trendscope${LINKS.version ? ` ${LINKS.version}` : ""} for Windows](${LINKS.download})\n` +
+      `Click the link above and your browser downloads **Trendscope-Setup.exe** straight away. ` +
+      `(Prefer to see the release notes first? [Open the release page](${LINKS.releases}). ` +
+      `Step-by-step pictures and the trailer are on the [Trendscope website](${LINKS.website}).)`
     : "## ⏳ Download link coming soon\nThe first public version is being prepared. Turn on notifications for {#announcements} and you'll know the moment it's out.";
 
 /** @type {Record<string, {pin?: boolean, embeds: object[]}[]>} channel key -> messages, in order */
@@ -29,9 +32,9 @@ export const POSTS = {
     pin: true,
     embeds: [{
       color: C.brand,
-      title: "👋 Welcome to Social Intel",
+      title: "👋 Welcome to Trendscope",
       description:
-        "**Social Intel** is a free Windows app that shows you what's trending right now across YouTube, Twitch and more, " +
+        "**Trendscope** is a free Windows app that shows you what's trending right now across YouTube, Twitch and more, " +
         "spots trends while they're still small, and tracks how your own channels are doing, all in one dashboard.\n\n" +
         "### Start here, in this order\n" +
         "**1.** Read {#rules}. It takes one minute.\n" +
@@ -44,7 +47,7 @@ export const POSTS = {
       color: C.violet,
       title: "Who's who",
       description:
-        "{@owner} makes Social Intel and is the only person who can give or take away app access.\n" +
+        "{@owner} makes Trendscope and is the only person who can give or take away app access.\n" +
         "{@coowner} runs the server with the Owner.\n" +
         "{@mod} keeps the server safe.\n" +
         "{@helper} answers questions in {#help}.\n" +
@@ -83,9 +86,9 @@ export const POSTS = {
   announcements: [{
     embeds: [{
       color: C.brand,
-      title: "📣 The official Social Intel server is open!",
+      title: "📣 The official Trendscope server is open!",
       description:
-        "This is the home of **Social Intel**, the Windows app that tracks what's trending and how your own channels are doing.\n\n" +
+        "This is the home of **Trendscope**, the Windows app that tracks what's trending and how your own channels are doing.\n\n" +
         "👉 Get the app in {#download}\n👉 Set it up with {#instructions}\n👉 Questions go in {#help}\n\n" +
         "Tip: right-click this channel and choose **Follow** or turn on notifications so you never miss an update or a giveaway.",
     }],
@@ -95,7 +98,7 @@ export const POSTS = {
     pin: true,
     embeds: [{
       color: C.brand,
-      title: "⬇️ Download Social Intel",
+      title: "⬇️ Download Trendscope",
       description: () =>
         downloadBody() +
         "\n\n### What you need\n" +
@@ -109,13 +112,13 @@ export const POSTS = {
       description:
         "• **This channel is the only official download.** Anything else, including files sent in DMs, is fake.\n" +
         "• When you open the installer, Windows may say **\"Windows protected your PC\"**. That's because the app isn't signed with a paid certificate, not because something is wrong. Click **More info**, then **Run anyway**.\n" +
-        "• Social Intel is free. Nobody should ever ask you to pay for it.\n" +
+        "• Trendscope is free. Nobody should ever ask you to pay for it.\n" +
         "• Every new account starts empty. Nobody else's saved items, tracked accounts or personal info come with it.",
     }, {
       color: C.violet,
       title: "🔄 Updating",
       description:
-        "Nothing to do: once installed, **Social Intel updates itself**. New versions are announced in {#announcements}. " +
+        "Nothing to do: once installed, **Trendscope updates itself**. New versions are announced in {#announcements}. " +
         "If you ever need to reinstall, download it here again. You stay signed in and your saved items and settings stay.",
     }],
   }],
@@ -124,7 +127,7 @@ export const POSTS = {
     pin: true,
     embeds: [{
       color: C.brand,
-      title: "📘 How to set up Social Intel",
+      title: "📘 How to set up Trendscope",
       description:
         "Follow these steps in order. Each one says exactly what to click. If anything looks different from what's written here, ask in {#help} with a screenshot.\n\n" +
         "The same guide is inside the app too: click **Guide** at the top of the menu on the left.",
@@ -132,24 +135,24 @@ export const POSTS = {
       color: C.brand,
       title: "Step 1. Download",
       description:
-        "1. Go to {#download} and click the blue **Download Social Intel for Windows** link.\n" +
-        "2. Your browser saves **SocialIntel-Setup.exe** to your **Downloads** folder. In Chrome or Edge it also pops up at the top right of the window.\n" +
+        "1. Go to {#download} and click the blue **Download Trendscope for Windows** link.\n" +
+        "2. Your browser saves **Trendscope-Setup.exe** to your **Downloads** folder. In Chrome or Edge it also pops up at the top right of the window.\n" +
         "3. If your browser says the file \"isn't commonly downloaded\", click **⋯** (or the arrow) next to it, then **Keep**.",
     }, {
       color: C.brand,
       title: "Step 2. Install",
       description:
-        "1. Open the downloaded **SocialIntel-Setup** file (click it in your browser's downloads, or double-click it in your **Downloads** folder).\n" +
+        "1. Open the downloaded **Trendscope-Setup** file (click it in your browser's downloads, or double-click it in your **Downloads** folder).\n" +
         "2. If a blue box says **\"Windows protected your PC\"**, click **More info**, then **Run anyway**. This is normal for small apps.\n" +
         "3. If Windows asks **\"Do you want to allow this app to make changes?\"**, click **Yes**.\n" +
-        "4. The installer finishes by itself in a few seconds and opens Social Intel.\n" +
-        "5. You'll now have a **Social Intel** shortcut on your desktop. You can also press the **Windows key**, type `Social Intel`, and press **Enter**.",
+        "4. The installer finishes by itself in a few seconds and opens Trendscope.\n" +
+        "5. You'll now have a **Trendscope** shortcut on your desktop. You can also press the **Windows key**, type `Trendscope`, and press **Enter**.",
     }, {
       color: C.brand,
       title: "Step 3. Get access and sign in",
       description:
         "Every account is approved by the {@owner}, and only the Owner can give or take away access.\n\n" +
-        "1. Open Social Intel. On the sign-in screen, click **Request access**.\n" +
+        "1. Open Trendscope. On the sign-in screen, click **Request access**.\n" +
         "2. Type your **name**, your **email**, and a **password you choose** (at least 10 characters). Write the password down somewhere safe.\n" +
         "3. Click **Send request**. The app shows **\"Waiting for approval\"**. That's normal: the {@owner} approves requests by hand.\n" +
         "4. Once approved, open the app and sign in with that **same email and password**. The app remembers you, so you normally do this only once.\n\n" +
@@ -167,9 +170,9 @@ export const POSTS = {
         "**TikTok**\n" +
         "1. On the **Performance** tab, click **Connect TikTok**.\n" +
         "2. Your web browser opens TikTok. Sign in there (never in Discord) and approve access.\n" +
-        "3. Close that browser page, go back to Social Intel and click **Refresh**.\n" +
+        "3. Close that browser page, go back to Trendscope and click **Refresh**.\n" +
         "⚠️ TikTok linking switches on once TikTok approves the app. Until then the button may not work; we'll announce it in {#announcements}.\n\n" +
-        "Social Intel can only *read* your stats. It can never post, delete or message anything.",
+        "Trendscope can only *read* your stats. It can never post, delete or message anything.",
     }, {
       color: C.violet,
       title: "Step 5. Find your way around",
@@ -193,7 +196,7 @@ export const POSTS = {
         "• Shared trend data is the same for everyone. Everything personal (saved items, tracked accounts, alerts, Performance) is yours alone.\n" +
         "• Data is collected online every hour or so, even when your PC is off. Opening the app just shows the latest.\n" +
         "• Some platforms (like Instagram and X) aren't collected yet. Their tabs say so instead of showing fake numbers.\n" +
-        "• **To uninstall:** Windows **Settings** → **Apps** → **Installed apps** → **Social Intel** → **⋯** → **Uninstall**.",
+        "• **To uninstall:** Windows **Settings** → **Apps** → **Installed apps** → **Trendscope** → **⋯** → **Uninstall**.",
     }],
   }],
 
