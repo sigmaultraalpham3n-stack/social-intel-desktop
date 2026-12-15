@@ -595,3 +595,41 @@ kbd { min-width: 64px; text-align: center; font: 600 11.5px/1 ui-monospace, Cons
 button.guide-page:hover { background: var(--accent-soft); }
 .guide-link { color: var(--accent-2); word-break: break-all; display: inline; }
 .guide-nav { display: flex; justify-content: space-between; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
+
+/* Levels 2026-12-15: header chip, level-up toast, achievement boost tag */
+.level-chip { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 15px; border: 1px solid var(--border); background: var(--surface); font-size: 12px; }
+.level-chip:hover { border-color: var(--accent); }
+.level-chip b { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; font-weight: 800; }
+.level-chip-bar { width: 54px; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+.level-chip-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width 600ms ease; }
+.level-toast { position: fixed; right: 24px; bottom: 24px; z-index: 60; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 12px; border-radius: 14px; cursor: pointer;
+  background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), var(--shadow); animation: level-pop 420ms cubic-bezier(.2, 1.4, .4, 1); }
+.level-toast > span:last-child { display: flex; flex-direction: column; }
+.level-toast-badge { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; font-weight: 800; font-size: 16px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+@keyframes level-pop { from { transform: translateY(16px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
+[data-speed="4"] .level-toast { animation: none; }
+.life-boost { font-size: 10.5px; font-weight: 700; padding: 1px 7px; border-radius: 8px; color: var(--text-3); border: 1px dashed var(--border-strong); }
+.life-boost.got { color: var(--accent); border: 1px solid var(--accent); background: var(--accent-soft); }
+
+/* Profiles 2026-12-15: avatar, profile editor, inventory */
+.avatar { position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%; overflow: visible; font-weight: 800; color: #fff;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2)); box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px color-mix(in srgb, var(--accent) 55%, transparent); }
+.avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.avatar-plus { position: absolute; right: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; background: var(--warn); color: #000; }
+.profile-tabs { margin-bottom: 14px; }
+.profile-form { display: flex; flex-direction: column; gap: 10px; }
+.profile-picture { flex-direction: row; align-items: center; gap: 20px; }
+.profile-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.profile-msg { font-size: 12px; color: var(--text-2); }
+.profile-msg.bad { color: var(--bad); }
+.profile-msg.good { color: var(--good); }
+.life-who-top { display: flex; align-items: center; gap: 14px; }
+.life-edit { margin-left: auto; }
+.life-tags { display: inline-flex; gap: 6px; margin-left: 8px; vertical-align: middle; }
+.life-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; padding: 2px 8px; border-radius: 8px; color: #000; }
+.life-tag.vip { background: linear-gradient(90deg, #fde047, #f59e0b); }
+.life-tag.beta { background: linear-gradient(90deg, #34d399, #22d3ee); }
+.inv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.inv-item { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); font-size: 12px; }
+.avatar-btn { padding: 0; border-radius: 50%; }
+.avatar-btn:hover .avatar { box-shadow: 0 0 0 3px var(--surface), 0 0 0 5px var(--accent); }

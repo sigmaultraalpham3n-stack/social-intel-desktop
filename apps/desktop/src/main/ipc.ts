@@ -2,7 +2,7 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, myProfile, profileAct, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
 } from "./backend";
 import { adminHandlers } from "./admin";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
@@ -67,6 +67,8 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "viewer:details": async ({ userId }) => viewerDetails(userId),
   "usage:sync": async ({ pages }) => ({ synced: await syncUsage(pages) }),
   "lifetime:get": async () => myLifetime(),
+  "profile:get": async () => myProfile(),
+  "profile:act": async (req) => profileAct(req),
   "tracked:add": async ({ platform, input }) => addTracked(platform, input),
   "tracked:remove": async ({ id }) => removeTracked(id),
   "tracked:refresh": async ({ id }) => refreshTracked(id),

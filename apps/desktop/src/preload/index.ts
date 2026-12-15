@@ -99,6 +99,10 @@ const api: DesktopApi = {
   myStatus: () => ipcRenderer.invoke("me:status") as Promise<IpcResponses["me:status"]>,
   usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,
   lifetime: () => ipcRenderer.invoke("lifetime:get") as Promise<IpcResponses["lifetime:get"]>,
+  profile: {
+    get: () => ipcRenderer.invoke("profile:get") as Promise<IpcResponses["profile:get"]>,
+    act: (req) => ipcRenderer.invoke("profile:act", req) as Promise<IpcResponses["profile:act"]>,
+  },
   on: (event, cb) => {
     const channel = EVENTS[event];
     const listener = (_e: IpcRendererEvent, arg?: unknown) => cb(typeof arg === "string" ? arg : undefined);

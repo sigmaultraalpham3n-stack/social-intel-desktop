@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -97,6 +97,11 @@ export interface DesktopApi {
   usageSync(pages: Record<string, number>): Promise<{ synced: boolean }>;
   /** This login's lifetime numbers kept in the cloud; null before the backend update or when offline. */
   lifetime(): Promise<CloudLifetime | null>;
+  /** Your profile (username, picture, banner, theme), inventory and banner drop; null before the backend update. */
+  profile: {
+    get(): Promise<MyProfile | null>;
+    act(req: IpcRequest<"profile:act">): Promise<ProfileActResult>;
+  };
   /** Subscribes to a main-process event; returns an unsubscribe function. "navigate" passes a section id; "fullscreen-changed" passes "1" or "0". */
   on(event: AppEvent, cb: (arg?: string) => void): () => void;
 }

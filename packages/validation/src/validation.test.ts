@@ -24,7 +24,7 @@ describe("ipc validation", () => {
       "budget:get", "budget:set", "data:query", "digest:now", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
       "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
-      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect",
+      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
     ].sort());
@@ -41,6 +41,16 @@ describe("ipc validation", () => {
     expect(parseIpcRequest("admin:send-message", { userId: null, title: "Hi", body: "Hello all" })).toEqual({ userId: null, title: "Hi", body: "Hello all" });
     expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "", body: "x" })).toThrow();
     expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "x", body: "y".repeat(1001) })).toThrow();
+  });
+  it("profile changes take only well-formed values", () => {
+    expect(parseIpcRequest("profile:act", { action: "username", name: "Trend.Fox" })).toBeTruthy();
+    expect(() => parseIpcRequest("profile:act", { action: "username", name: "x".repeat(13) })).toThrow();
+    expect(parseIpcRequest("profile:act", { action: "avatar", data: "data:image/webp;base64,UklGRg==" })).toBeTruthy();
+    expect(() => parseIpcRequest("profile:act", { action: "avatar", data: "https://example.test/a.png" })).toThrow();
+    expect(parseIpcRequest("profile:act", { action: "banner", id: null })).toBeTruthy();
+    expect(() => parseIpcRequest("profile:act", { action: "theme", id: "banner.01" })).toThrow();
+    expect(() => parseIpcRequest("profile:act", { action: "claim", ids: ["theme.x"] })).toThrow();
+    expect(() => parseIpcRequest("profile:act", { action: "grant", id: "banner.vip" })).toThrow();
   });
   it("people management and access requests take only known roles and sane values", () => {
     const id = "00000000-0000-4000-8000-000000000003";
