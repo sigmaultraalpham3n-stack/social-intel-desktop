@@ -833,7 +833,7 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(p.drop.bannerIds).toHaveLength(5);
       expect(new Set(p.drop.bannerIds).size).toBe(5);
       expect(p.inventory.map((i) => i.itemId)).toEqual(expect.arrayContaining(["banner.owner", ...p.drop.bannerIds]));
-      expect(p.themeUnlocksLeft).toBe(10);
+      expect(p.themeUnlocksLeft).toBeNull(); // the owner has every theme through their role (migration 000080)
       expect((await profile()).drop.bannerIds).toEqual(p.drop.bannerIds); // same drop all period
       await asUser(CO);
       expect((await profile()).inventory.map((i) => i.itemId)).toContain("banner.coowner");

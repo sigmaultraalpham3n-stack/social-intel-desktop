@@ -58,6 +58,7 @@ export function ViewersCard() {
   const f = filter.trim().toLowerCase();
   const shown = (list ?? []).filter((v) => !f || v.email.toLowerCase().includes(f) || (v.name ?? "").toLowerCase().includes(f));
   const coOwners = (list ?? []).filter((v) => v.role === "co_owner").length;
+  const ownerRec = Object.values(status).find((p) => p.role === "owner");
   return (
     <Card span={12} i={5} title="People" icon="creators"
       sub={`Who can use the app: ${list?.length ?? 0} of ${MAX_VIEWERS}${coOwners ? ` (${coOwners} co-owner${coOwners === 1 ? "" : "s"})` : ""}. Everyone starts with a clean slate: their own saved items, tracked accounts and Performance. Click a person to see how they use the app.`}
@@ -78,6 +79,7 @@ export function ViewersCard() {
         <input className="people-filter" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Find a person by name or email" aria-label="Find a person" />
       )}
       <div className="viewer-list">
+        {ownerRec && (!f || ownerRec.email.toLowerCase().includes(f) || (ownerRec.username ?? "").toLowerCase().includes(f)) && <OwnerRow p={ownerRec} isOwner={isOwner} />}
         {shown.map((v, i) => (
           <ViewerRow key={v.userId} v={v} st={status[v.userId]} now={now} color={AVATAR[i % AVATAR.length]!} open={openId === v.userId} isOwner={isOwner}
             onToggle={() => setOpenId(openId === v.userId ? null : v.userId)}
@@ -174,6 +176,25 @@ function AddViewer({ isOwner, onCancel, onDone }: { isOwner: boolean; onCancel()
         <span style={{ display: "flex", gap: 6 }}>
           <button className="btn" disabled={busy} onClick={onCancel}>Cancel</button>
           <button className="btn primary" disabled={!valid || busy} onClick={create}>{busy ? "Creating…" : "Create login"}</button>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+/** The owner at the top of People: shown to everyone who manages people, but nobody except the owner can change it. */
+function OwnerRow({ p, isOwner }: { p: PersonRecord; isOwner: boolean }) {
+  const name = p.username ?? p.name ?? p.email.replace(/@.*/, "");
+  return (
+    <div className="viewer owner-row">
+      <div className="viewer-head" style={{ cursor: "default" }}>
+        <span className="viewer-avatar" style={{ ["--c" as string]: "#fbbf24" }}>{name.slice(0, 2).toUpperCase()}</span>
+        <span className="viewer-id">
+          <span className="viewer-name">{name}<span className="badge" style={{ marginLeft: 8 }}>Owner</span><span className="badge lock-badge" title="Only the owner can change the owner's account.">🔒 Locked</span></span>
+          <span className="faint small">{p.email}</span>
+        </span>
+        <span className="faint small owner-row-note">
+          {isOwner ? "This is you. Nobody else can change your account. Edit your profile in Lifetime." : "Only the owner can change this account."}
         </span>
       </div>
     </div>

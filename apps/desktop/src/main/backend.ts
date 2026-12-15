@@ -560,6 +560,7 @@ export function parseProfile(d: Row): MyProfile {
     themeId: strOrNull(d["themeId"]),
     isVip: d["isVip"] === true,
     isBeta: d["isBeta"] === true,
+    perksByRole: d["perksByRole"] === true,
     inventory: inv.filter((i) => typeof i?.["itemId"] === "string" && (i["kind"] === "banner" || i["kind"] === "theme"))
       .map((i) => ({ itemId: String(i["itemId"]), kind: i["kind"] as "banner" | "theme", source: String(i["source"] ?? ""), grantedAt: String(i["grantedAt"] ?? "") })),
     drop: {

@@ -34,6 +34,10 @@ export interface PersonRecord {
   note: string | null;
   /** May the signed-in admin change this person (owner: anyone; co-owner: members and requests). */
   canManage: boolean;
+  /** Owner or co-owner: VIP, beta and every cosmetic come with the role (migration 000080). */
+  perksByRole: boolean;
+  /** The owner's account, seen by anyone but the owner: nobody else can change it. */
+  locked: boolean;
   trackedAccounts: number;
   youtube: string | null;
   saved: number;
@@ -44,7 +48,7 @@ export interface RemovedRecord { userId: string; email: string | null; removedAt
 export interface Records { people: PersonRecord[]; removed: RemovedRecord[] }
 export interface AdminLogEntry { id: number; at: string; actor: string | null; targetId: string | null; target: string | null; action: string; detail: Record<string, unknown> }
 /** The signed-in person's own VIP / beta state. */
-export interface MyStatus { isVip: boolean; vipPending: boolean; isBeta: boolean; vipPaidAt: string | null; vipCancelledAt: string | null }
+export interface MyStatus { isVip: boolean; vipPending: boolean; isBeta: boolean; vipPaidAt: string | null; vipCancelledAt: string | null; /** VIP and beta come with being the owner or a co-owner. */ byRole: boolean }
 
 /** A message from the owner or a co-owner, as the person sees it on their Overview. */
 export interface InboxMessage { id: number; createdAt: string; from: string | null; kind: "broadcast" | "direct" | "rename"; title: string; body: string; seenBefore: boolean }
@@ -59,7 +63,21 @@ export interface InventoryEntry {
   itemId: string; kind: "banner" | "theme"; source: string; name: string; rarity: string;
   grantedAt: string; grantedBy: string | null; revokedAt: string | null; revokedBy: string | null;
 }
-export interface AdminInventory { items: InventoryEntry[]; bannerId: string | null; themeId: string | null; canManage: boolean }
+export interface AdminInventory {
+  items: InventoryEntry[]; bannerId: string | null; themeId: string | null; canManage: boolean;
+  /** Owner or co-owner: they have every banner and theme through their role, now and later. */
+  perksByRole: boolean;
+  /** How many banners and non-free themes exist. */
+  catalogSize: number;
+}
+/** Result of giving many items to many people at once. */
+export interface BulkGiveResult {
+  /** People who got at least one new item, and how many items were handed out in all. */
+  people: number; given: number;
+  /** Person + item pairs left alone because they already had it. */
+  alreadyHad: number;
+  skipped: { userId: string; reason: "owner" | "has_everything" | "not_allowed" }[];
+}
 
 /** The Get VIP button: null paymentLink = no button yet (no payment provider set up). */
 export interface VipOffer { paymentLink: string | null; manageLink: string | null; priceCents: number }
@@ -89,6 +107,7 @@ export const adminIpcSchemas = {
   "admin:inventory": z.object({ userId }).strict(),
   "admin:give-item": z.object({ userId, itemId }).strict(),
   "admin:take-item": z.object({ userId, itemId }).strict(),
+  "admin:bulk-give": z.object({ userIds: z.array(userId).min(1).max(500), itemIds: z.array(itemId).min(1).max(200) }).strict(),
   "vip:offer": z.undefined(),
   "vip:checkout": z.undefined(),
   "vip:manage": z.undefined(),
@@ -112,6 +131,7 @@ export interface AdminIpcResponses {
   "admin:inventory": AdminInventory;
   "admin:give-item": AdminInventory;
   "admin:take-item": AdminInventory;
+  "admin:bulk-give": BulkGiveResult;
   "vip:offer": VipOffer | null;
   "vip:checkout": { opened: boolean };
   "vip:manage": { opened: boolean };
@@ -141,6 +161,9 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   rename: "Changed their username",
   inventory_add: "Gave an item",
   inventory_remove: "Took an item away",
+  inventory_add_bulk: "Gave items (in bulk)",
+  bulk_give: "Gave items to many people",
+  owner_recovery: "Owner account recovered (password reset from the owner's PC)",
   message: "Sent them a message",
   broadcast: "Sent a message to everyone",
   broadcast_end: "Ended a message to everyone",

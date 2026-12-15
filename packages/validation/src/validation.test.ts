@@ -27,7 +27,7 @@ describe("ipc validation", () => {
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
-      "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item",
+      "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item", "admin:bulk-give",
       "vip:offer", "vip:checkout", "vip:manage", "admin:vip-links", "admin:vip-payments",
       "rollout:get", "rollout:set", "rollout:person", "rollout:sync",
     ].sort());
@@ -58,6 +58,12 @@ describe("ipc validation", () => {
     expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trend fox!", message: "Rule 2" })).toThrow();
     expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trendfox", message: " " })).toThrow();
     expect(parseIpcRequest("admin:give-item", { userId: id, itemId: "banner.vip" })).toBeTruthy();
+    expect(parseIpcRequest("admin:bulk-give", { userIds: [id], itemIds: ["banner.01", "theme.galaxy"] })).toEqual({ userIds: [id], itemIds: ["banner.01", "theme.galaxy"] });
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: [], itemIds: ["banner.01"] })).toThrow();
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: [id], itemIds: [] })).toThrow();
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: ["everyone"], itemIds: ["banner.01"] })).toThrow();
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: Array(501).fill(id), itemIds: ["banner.01"] })).toThrow();
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: [id], itemIds: ["drop table"] })).toThrow();
     expect(() => parseIpcRequest("admin:give-item", { userId: id, itemId: "drop table" })).toThrow();
     expect(parseIpcRequest("admin:vip-links", { paymentLink: "https://buy.stripe.com/test_abc", manageLink: "" })).toBeTruthy();
     expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "javascript:alert(1)", manageLink: "" })).toThrow();
