@@ -1,5 +1,5 @@
 import { FEEDBACK_SUBJECT_TAG, feedbackKindLabel, feedbackSubject } from "@sid/shared";
-import { caller, env, json, logger, serve, serviceClient } from "./runtime";
+import { caller, downtimePause, env, json, logger, pausedMessage, serve, serviceClient } from "./runtime";
 
 /**
  * Feedback tab -> database + email to the owner.
@@ -20,6 +20,8 @@ serve(async (req) => {
   const me = await caller(req, db);
   if (!me) return json(401, { error: "Sign in again to send feedback." });
   if (me.role === "pending") return json(403, { error: "You can send feedback once your access is approved." });
+  const paused = await downtimePause(db, ["feedback", "feedback.send"], me.role === "owner" || me.role === "co_owner");
+  if (paused) return json(503, { error: pausedMessage("Sending feedback", paused.note) });
   // Stored as 'viewer' for members so the database's role list stays compatible with older rows.
   const role = me.role === "member" ? "viewer" : me.role;
   const u = { user: { id: me.userId, email: me.email } };

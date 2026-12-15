@@ -1,5 +1,5 @@
 import { exchangeTikTokCode, fetchTikTokProfile, tiktokAuthorizeUrl, type AdapterContext } from "@sid/integrations";
-import { caller, env, json, logger, serve, serviceClient } from "./runtime";
+import { caller, downtimePause, env, json, logger, pausedMessage, serve, serviceClient } from "./runtime";
 import { check, upsertAccount } from "./own-store";
 
 /**
@@ -23,6 +23,8 @@ serve(async (req) => {
   if (req.method === "POST") {
     const me = await caller(req, db);
     if (!me || me.role === "pending") return json(401, { error: "unauthorized" });
+    const paused = await downtimePause(db, ["link.tiktok"], me.role === "owner" || me.role === "co_owner");
+    if (paused) return json(503, { error: pausedMessage("Linking TikTok", paused.note) });
     const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     check(await db.from("oauth_states").insert({ state, platform_id: "tiktok", owner_id: me.userId }), "save state");
     return json(200, { url: tiktokAuthorizeUrl(clientKey, redirectUri, state) });

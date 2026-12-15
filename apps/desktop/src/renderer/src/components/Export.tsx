@@ -3,6 +3,7 @@ import { Icon } from "./Icons";
 import { downloadCsv, toCsv, type CsvColumn } from "../lib/csv";
 import { PLATFORM_LABEL, TYPE_LABEL, STAGE_LABEL } from "../lib/format";
 import { play } from "../lib/sound";
+import { Paused } from "../lib/downtime";
 
 const v = (k: string) => (r: Row) => r[k];
 const label = (map: Record<string, string>, k: string) => (r: Row) => (r[k] == null ? null : map[String(r[k])] ?? r[k]);
@@ -46,9 +47,11 @@ export function rowColumns(rows: Row[]): CsvColumn<Row>[] {
 /** "Export CSV" button: saves exactly the rows on screen as a spreadsheet file. */
 export function ExportButton({ name, rows, columns }: { name: string; rows: Row[]; columns: CsvColumn<Row>[] }) {
   return (
+    <Paused feature="export" label="Export" inline>
     <button className="btn" data-sound="off" disabled={rows.length === 0} title="Save this list as a spreadsheet file (opens in Excel or Google Sheets)"
       onClick={() => { downloadCsv(name, toCsv(rows, columns)); play("success"); }}>
       <Icon name="download" size={14} />Export CSV
     </button>
+    </Paused>
   );
 }

@@ -68,3 +68,21 @@ export async function caller(req: Request, db: SupabaseClient): Promise<Caller |
 
 export const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
+
+/**
+ * Downtime (migration 20261215140000): the pause covering any of `features` (or the whole app), or null. Used by the
+ * account-linking and feedback functions so a paused flow is refused here too, even from an older copy of the app.
+ * Owner and co-owners pass `admin` true and are never refused. If the check itself fails, nothing is treated as paused.
+ */
+export async function downtimePause(db: SupabaseClient, features: string[], admin = false): Promise<{ feature: string; note: string | null } | null> {
+  if (admin) return null;
+  const { data, error } = await db.rpc("downtime_status");
+  if (error || !data || typeof data !== "object") return null;
+  const paused = (data as { paused?: { feature?: unknown; note?: unknown }[] }).paused ?? [];
+  const hit = paused.find((p) => typeof p.feature === "string" && (p.feature === "all" || features.includes(p.feature)));
+  return hit ? { feature: String(hit.feature), note: typeof hit.note === "string" ? hit.note : null } : null;
+}
+
+/** The words shown when a paused flow is refused. */
+export const pausedMessage = (what: string, note: string | null) =>
+  `${what} is being fixed right now and is paused for a moment. Please try again later.${note ? ` Note: ${note}` : ""}`;

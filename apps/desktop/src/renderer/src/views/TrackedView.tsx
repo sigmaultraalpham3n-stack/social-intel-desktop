@@ -9,6 +9,7 @@ import { NA, fmtNum, num, timeAgo, TYPE_LABEL } from "../lib/format";
 import { Status, open } from "./common";
 import { HighlightChips } from "./HighlightsView";
 import { useIsAdmin } from "../lib/role";
+import { Paused } from "../lib/downtime";
 
 type TrackedData = { view: "tracked"; accounts: Row[]; items: Row[]; highlights: Row[]; history: Row[] };
 type Platform = "youtube" | "twitch" | "kick";
@@ -93,6 +94,7 @@ export function TrackedView() {
   return (
     <div className="bento">
       {(
+        <Paused feature="link.tracked-add" compact span={12}>
         <Card span={12} i={0} title="Track an account" sub={`Any public YouTube, Twitch or Kick channel, in any language or country. Checked every 3 hours; up to ${cap} accounts. Only you see your list.`}>
           <form className="track-form" onSubmit={(e) => { e.preventDefault(); void add(); }}>
             <select value={platform} onChange={(e) => setPlatform(e.target.value as Platform)} aria-label="Platform">
@@ -107,6 +109,7 @@ export function TrackedView() {
           {message && <p className={`small ${message.bad ? "error" : "muted"}`} style={{ margin: "10px 0 0" }}>{message.text}</p>}
           <p className="faint small" style={{ margin: "8px 0 0" }}>Kick shows live status and viewers only: its official API has no past streams or clips yet, so Kick has no highlights. Other platforms (TikTok, Instagram, Facebook, X…) can't be tracked: they don't offer free official access to other people's accounts.</p>
         </Card>
+        </Paused>
       )}
 
       {!q.data ? <div className="span-12"><Status loading={q.loading} error={q.error} empty={false} onRetry={q.reload} /></div> : accounts.length === 0 ? (
@@ -130,10 +133,10 @@ export function TrackedView() {
                 title={<><PlatformTag id={p} /> {a["profile_url"] ? <button className="link" onClick={() => open(a["profile_url"])}>{name}</button> : name} <StatusBadge a={a} /></>}
                 sub={`${String(a["handle"] ?? a["input"])} · checked ${a["last_checked_at"] ? timeAgo(a["last_checked_at"]) : "not yet"}${a["status"] === "error" || a["status"] === "not_found" ? ` · ${String(a["error"] ?? "")}` : ""}`}
                 right={(
-                  <div style={{ display: "flex", gap: 8 }}>
+                  <Paused feature="tracked.refresh" label="Check and remove" inline><div style={{ display: "flex", gap: 8 }}>
                     <button className="btn" disabled={busy !== null} onClick={() => void refresh(id)}>{busy === id ? "Checking…" : "Check now"}</button>
                     <button className="btn" disabled={busy !== null} onClick={() => void remove(id, name)}>Remove</button>
-                  </div>
+                  </div></Paused>
                 )}>
                 {a["creator_id"] ? <div className="bento" style={{ gridTemplateColumns: "repeat(12, minmax(0, 1fr))" }}>
                   <div className="span-3">

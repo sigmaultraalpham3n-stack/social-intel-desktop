@@ -12,6 +12,7 @@ import { VipCard } from "./VipViews";
 import { ResetCard } from "./ResetCard";
 import { DiscordSetupCard } from "./DiscordSetupCard";
 import { ThemePicker } from "./ThemePicker";
+import { Paused } from "../lib/downtime";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
@@ -22,7 +23,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
     <div className="bento">
       <LifetimeTeaser go={go} />
       <Card span={12} i={0} title="Appearance" icon="sun">
-        <ThemePicker />
+        <Paused feature="profile.theme" compact><ThemePicker /></Paused>
         <div className="setting">
           <div><div>Quick switch</div><div className="faint small">Back to Trendscope Dark or Light. Your theme follows you to other PCs.</div></div>
           <div className="seg" role="radiogroup" aria-label="Dark or light">
@@ -38,16 +39,16 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
         </div>
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
-      <VipCard />
-      <DisplayCard />
-      <DigestCard />
+      <Paused feature="vip.buy" compact span={5}><VipCard /></Paused>
+      <Paused feature="settings.display" compact span={7}><DisplayCard /></Paused>
+      <Paused feature="notifications.popups" compact span={5}><DigestCard /></Paused>
       <UsageCard />
-      <BackgroundCard owner={owner} />
+      <Paused feature="settings.background" compact span={7}><BackgroundCard owner={owner} /></Paused>
       {owner && <ScheduleCard />}
       {owner && <BudgetCard />}
-      {owner && <ResetCard />}
+      {owner && <Paused feature="settings.reset" compact span={12}><ResetCard /></Paused>}
       {role === "owner" && <DiscordSetupCard />}
-      {owner && <ViewersCard />}
+      {owner && <Paused feature="settings.people" compact span={12}><ViewersCard /></Paused>}
       {!owner && (
         <Card span={5} i={3} title="Your own space" icon="eye" sub="Everything you save, track or link is yours alone.">
           <p className="faint small" style={{ margin: 0 }}>Your saved items, tracked accounts, Performance accounts, alerts and settings belong to your login only: nobody else using the app can see them, and you start with a clean slate. The trend data (Trending, Emerging, Topics and so on) is shared by everyone. App-wide settings like collection schedules and budgets are managed by the owner.</p>

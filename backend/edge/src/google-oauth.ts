@@ -1,5 +1,5 @@
 import { exchangeGoogleCode, fetchMyChannel, googleAuthorizeUrl, type AdapterContext } from "@sid/integrations";
-import { caller, env, json, logger, serve, serviceClient } from "./runtime";
+import { caller, downtimePause, env, json, logger, pausedMessage, serve, serviceClient } from "./runtime";
 import { check, upsertAccount } from "./own-store";
 
 /**
@@ -26,6 +26,8 @@ serve(async (req) => {
   if (req.method === "POST") {
     const me = await caller(req, db);
     if (!me || me.role === "pending") return json(401, { error: "unauthorized" });
+    const paused = await downtimePause(db, ["performance", "link.youtube-analytics"], me.role === "owner" || me.role === "co_owner");
+    if (paused) return json(503, { error: pausedMessage("Connecting YouTube Analytics", paused.note) });
     const state = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     check(await db.from("oauth_states").insert({ state, platform_id: "youtube", owner_id: me.userId }), "save state");
     return json(200, { url: googleAuthorizeUrl(clientId, redirectUri, state) });
@@ -41,6 +43,9 @@ serve(async (req) => {
   }
   await db.from("oauth_states").delete().eq("state", state);
   const owner = String(st.owner_id);
+  const { data: ownerRole } = await db.rpc("svc_user_role", { p_user_id: owner });
+  const paused = await downtimePause(db, ["performance", "link.youtube-analytics"], ownerRole === "owner" || ownerRole === "co_owner");
+  if (paused) return page("Paused for fixes", esc(pausedMessage("Connecting YouTube Analytics", paused.note)), 503);
   try {
     const ctx: AdapterContext = { log, fetch, now: () => new Date(), secret: async () => null };
     const tokens = await exchangeGoogleCode(clientId, clientSecret, code, redirectUri, ctx);

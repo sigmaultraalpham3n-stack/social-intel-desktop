@@ -19,6 +19,7 @@ import { installClickSounds, play } from "./lib/sound";
 import { enterTab, tabSeconds } from "./lib/tabtime";
 import { markWhatsNewSeen, pendingWhatsNew } from "./lib/whatsnew";
 import { useFullscreen } from "./lib/fullscreen";
+import { DowntimeProvider, Paused } from "./lib/downtime";
 
 // Overview is in the main bundle (first page most of the time); every other page loads on first visit.
 const ItemsViews = () => import("./views/ItemsView");
@@ -44,6 +45,7 @@ const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ de
 const GuideView = lazy(() => import("./views/GuideView").then((m) => ({ default: m.GuideView })));
 const RecordsView = lazy(() => import("./views/RecordsView").then((m) => ({ default: m.RecordsView })));
 const UpdatesView = lazy(() => import("./views/UpdatesView").then((m) => ({ default: m.UpdatesView })));
+const DowntimeView = lazy(() => import("./views/DowntimeView").then((m) => ({ default: m.DowntimeView })));
 const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
 /**
@@ -207,7 +209,7 @@ export function App() {
   const section = SECTIONS.find((s) => s.id === active && (!s.adminOnly || isAdmin)) ?? SECTIONS[0]!;
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
-  if (!auth.signedIn) return <Login status={auth} onDone={setAuth} />;
+  if (!auth.signedIn) return <DowntimeProvider><Login status={auth} onDone={setAuth} /></DowntimeProvider>;
   if (auth.role === "pending" || auth.role === "none") {
     const pending = auth.role === "pending";
     return (
@@ -228,7 +230,7 @@ export function App() {
   const role = auth.role ?? "owner";
 
   const views: Record<string, ReactNode> = {
-    overview: <><ErrorBoundary label="Messages" compact><MessagesBoard /></ErrorBoundary><Overview go={select} unread={unread} /></>,
+    overview: <><ErrorBoundary label="Messages" compact><Paused feature="overview.messages" compact><MessagesBoard /></Paused></ErrorBoundary><Overview go={select} unread={unread} /></>,
     "trending-now": <TrendingNowView />,
     emerging: <EmergingView />,
     videos: <VideosView />,
@@ -248,12 +250,14 @@ export function App() {
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
     records: <RecordsView />,
     updates: <UpdatesView go={select} />,
+    downtime: <DowntimeView />,
     lifetime: <LifetimeView email={auth.email} go={select} />,
     guide: <GuideView go={select} />,
   };
 
   return (
     <RoleContext.Provider value={role}>
+    <DowntimeProvider page={section.id}>
     <SavedProvider>
     <ProfileProvider>
     <div className="shell">
@@ -277,12 +281,13 @@ export function App() {
         <div key={`${section.id}#${refreshKey}`}>
           <ErrorBoundary label={section.label}>
           <Suspense fallback={<p className="muted pad">Loading…</p>}>
-          {views[section.id] ?? (
+          {/* Downtime: a paused page shows only the "being fixed" cover (the Downtime menu itself can never be paused). */}
+          {section.id === "downtime" ? views[section.id] : <Paused feature={section.id} label={section.label}>{views[section.id] ?? (
             <section className="card" style={{ maxWidth: 560 }}>
               <div className="card-title" style={{ marginBottom: 8 }}><Icon name={section.id} size={16} />{section.label} is coming soon</div>
               <p className="muted small" style={{ margin: 0 }}>This section needs data sources that aren't connected yet. It will show real data once they are; no sample or placeholder numbers are ever shown.</p>
             </section>
-          )}
+          )}</Paused>}
           </Suspense>
           </ErrorBoundary>
         </div>
@@ -292,6 +297,7 @@ export function App() {
     </div>
     </ProfileProvider>
     </SavedProvider>
+    </DowntimeProvider>
     </RoleContext.Provider>
   );
 }

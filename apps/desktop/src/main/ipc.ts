@@ -5,6 +5,7 @@ import {
   alertRules, authStatus, budgetCaps, connectTikTok, connectYouTube, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, resetDiscover, discoverResetInfo, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback, myProfile, profileAct,
 } from "./backend";
 import { adminHandlers } from "./admin";
+import { clearDowntimeCache, guardDowntime } from "./downtime";
 import { myUpdateCheck, rolloutHandlers } from "./rollout";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
 import { syncUsage, usageInfo } from "./usage";
@@ -28,10 +29,11 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "auth:status": async () => authStatus(),
   "auth:sign-in": async ({ email, password }) => {
     const s = await signIn(email, password, log);
+    clearDowntimeCache();
     checkAlertsNow();
     return s;
   },
-  "auth:sign-out": async () => signOut(),
+  "auth:sign-out": async () => { clearDowntimeCache(); return signOut(); },
   "data:query": async (q) => runQuery(q),
   "own:connect-tiktok": async () => connectTikTok(),
   "own:connect-youtube": async () => connectYouTube(),
@@ -98,10 +100,13 @@ export function registerIpc(logger: Logger): void {
       }
       try {
         const parsed = parseIpcRequest(channel, payload);
+        // Downtime: a paused feature's actions are refused here, whatever page they come from.
+        await guardDowntime(channel, parsed);
         return await (handlers[channel] as Handler<typeof channel>)(parsed as never);
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
         // People management, access requests, Performance and tracked-account errors are written for people (no secrets), so pass them through.
+        if (err instanceof Error && / is being fixed right now /.test(err.message)) throw new Error(err.message, { cause: err });
         if ((channel.startsWith("viewer:") || channel.startsWith("admin:") || channel.startsWith("vip:") || channel.startsWith("community:") || channel.startsWith("rollout:") || channel === "me:dismiss-message" || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }

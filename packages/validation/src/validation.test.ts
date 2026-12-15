@@ -31,6 +31,7 @@ describe("ipc validation", () => {
       "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item", "admin:bulk-give",
       "vip:offer", "vip:checkout", "vip:manage", "admin:vip-links", "admin:vip-payments",
       "rollout:get", "rollout:set", "rollout:person", "rollout:sync",
+      "downtime:status", "admin:set-downtime", "admin:downtime-history",
     ].sort());
   });
   it("update rollout takes only real versions, times and people", () => {

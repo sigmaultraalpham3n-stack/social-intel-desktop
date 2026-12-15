@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks, BulkGiveResult } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks, BulkGiveResult, DowntimeStatus } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -103,6 +103,14 @@ export interface DesktopApi {
     vipPayments(userId?: string): Promise<VipPayment[]>;
     /** Owner only: the Discord invite shown on the Overview card and the Feedback note ("" clears and hides both). */
     setDiscordInvite(link: string): Promise<CommunityLinks | null>;
+  };
+  /** Downtime: what's paused (anyone, even signed out) and, for the owner and co-owners, pausing and the history. */
+  downtime: {
+    /** null when offline or before the backend update: nothing counts as paused. */
+    status(): Promise<DowntimeStatus | null>;
+    /** Owner and co-owners: on = pause (calling again changes the note), off = bring back. */
+    set(feature: string, on: boolean, note?: string, label?: string): Promise<DowntimeStatus>;
+    history(): Promise<AdminLogEntry[]>;
   };
   community: {
     /** null before the backend update; discordInvite null = no Discord card or note. */

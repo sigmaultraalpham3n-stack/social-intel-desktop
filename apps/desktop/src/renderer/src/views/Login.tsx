@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { AuthStatus } from "@sid/validation";
+import { DowntimeCover, usePause } from "../lib/downtime";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "").replace(/^Request failed: [a-z:-]+/, "").trim();
@@ -18,6 +19,7 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
   const [show, setShow] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const requestPause = usePause("link.request-access");
 
   if (!status.configured) {
     return (
@@ -69,6 +71,15 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
         <p>Thanks, {name.trim() || "friend"}! The owner will see your request in the app.</p>
         <p className="muted small">Once you're approved, sign in here with <b>{email.trim()}</b> and the password you just chose. Until then, signing in shows "Waiting for approval".</p>
         <button className="btn primary" onClick={() => { setMode("sign-in"); setError(null); }}>Back to sign in</button>
+      </div></div>
+    );
+  }
+
+  if (mode === "request" && requestPause) {
+    return (
+      <div className="login-wrap"><div style={{ maxWidth: 480, display: "flex", flexDirection: "column", gap: 12 }}>
+        <DowntimeCover pause={requestPause} label="Requesting access" />
+        <button className="btn" onClick={() => { setMode("sign-in"); setError(null); }}>Back to sign in</button>
       </div></div>
     );
   }

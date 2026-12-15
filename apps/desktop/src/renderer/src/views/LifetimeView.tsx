@@ -18,6 +18,7 @@ import { BANNER_BY_ID, THEME_BY_ID } from "@sid/shared";
 import { SECTIONS } from "../sections";
 import { favoriteWeekday, fmtDuration, heatmap, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
 import { open } from "./common";
+import { Paused } from "../lib/downtime";
 
 type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[]; link: { youtubeHandle: string | null; youtubeError: string | null } };
 const DOW = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -121,8 +122,8 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
           </div>
         ) : <div className="faint small">Not available yet. Use the app for a while.</div>}
       </Card>
-      <Inventory />
-      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <BannerPicker /> }]} />}
+      <Paused feature="lifetime.inventory" compact span={12}><Inventory /></Paused>
+      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }]} />}
       {cloud === null && (
         <div className="span-12 faint small life-note">Showing numbers counted on this PC. Cloud totals (saves, alerts, collected trends, and time from other PCs) appear after the latest backend update is deployed.</div>
       )}
@@ -226,7 +227,7 @@ function Channels({ go }: { go(id: string): void }) {
       <ChannelCard i={10} platform="tiktok" title="TikTok" account={tt} top={top("tiktok")} growth={growth(tt)} followersLabel="followers"
         empty={<>
           <span>Not linked yet. Link it read-only to add your all-time TikTok stats here.</span>
-          <button className="btn primary" style={{ marginTop: 10 }} onClick={() => { setNote("Opening TikTok in your browser…"); window.desktop.connectTikTok().catch(() => setNote("Couldn't start the TikTok sign-in. Try again.")); }}>Link TikTok</button>
+          <Paused feature="link.tiktok" label="Linking TikTok" inline><button className="btn primary" style={{ marginTop: 10 }} onClick={() => { setNote("Opening TikTok in your browser…"); window.desktop.connectTikTok().catch(() => setNote("Couldn't start the TikTok sign-in. Try again.")); }}>Link TikTok</button></Paused>
           {note && <span className="faint tiny">{note}</span>}
         </>} />
       <SoonCard i={11} platform="twitch" title="Twitch" />

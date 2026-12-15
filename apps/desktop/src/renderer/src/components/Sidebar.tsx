@@ -2,6 +2,7 @@ import { SECTIONS, type SectionDef } from "../sections";
 import { Icon } from "./Icons";
 import type { Theme } from "../lib/theme";
 import { useIsAdmin } from "../lib/role";
+import { useDowntime } from "../lib/downtime";
 
 interface Props {
   active: string;
@@ -18,6 +19,8 @@ const GROUPS: SectionDef["group"][] = ["Start", "Discover", "Analyze", "Personal
 
 export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle, onTheme, badges = {} }: Props) {
   const isAdmin = useIsAdmin();
+  const { paused } = useDowntime();
+  const all = paused.has("all");
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">
       <div className="sidebar-top">
@@ -39,6 +42,8 @@ export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle,
             >
               <span className="nav-icon" aria-hidden><Icon name={s.id} size={17} /></span>
               {!collapsed && <span className="nav-label">{s.label}</span>}
+              {s.id !== "downtime" && (all || paused.has(s.id)) && <span className="nav-paused" title="Being fixed (paused in Downtime)" aria-label="paused"><Icon name="downtime" size={12} /></span>}
+              {s.id === "downtime" && paused.size > 0 && <span className="nav-badge" aria-label={`${paused.size} paused`}>{paused.size}</span>}
               {(badges[s.id] ?? 0) > 0 && <span className="nav-badge" aria-label={`${badges[s.id]} unread`}>{badges[s.id]! > 99 ? "99+" : badges[s.id]}</span>}
             </button>
           ))}
