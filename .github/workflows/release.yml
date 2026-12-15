@@ -72,7 +72,7 @@ jobs:
           if gh release view "v$VERSION" --repo "$DOWNLOAD_REPO" >/dev/null 2>&1; then
             echo "::error::v$VERSION is already published. Raise the version in apps/desktop/package.json first."; exit 1
           fi
-          NOTES="Trendscope $VERSION for Windows 10/11 (64-bit). Download Trendscope-Setup.exe below, or use the website https://sigmaultraalpham3n-stack.github.io/trendscope/ (SocialIntel-Setup.exe is the same file under the app's old name). If Windows says \"Windows protected your PC\", click More info, then Run anyway. Already installed? The app offers this update by itself."
+          NOTES="Trendscope $VERSION for Windows 10/11 (64-bit). Download Trendscope-Setup.exe below, or use the website https://trendscopeapp.github.io/ (SocialIntel-Setup.exe is the same file under the app's old name). If Windows says \"Windows protected your PC\", click More info, then Run anyway. Already installed? The app offers this update by itself."
           gh release create "v$VERSION" --repo "$DOWNLOAD_REPO" --title "Trendscope $VERSION" --notes "$NOTES" --latest \
             "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/Trendscope-Setup.exe" \
             "$DIR/SocialIntel-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe" "$DIR/latest.json"

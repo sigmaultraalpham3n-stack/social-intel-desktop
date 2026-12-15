@@ -50,6 +50,11 @@ social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **R
 
 ## Trendscope rename and website (2026-12-14)
 
+### ☐ A38. Website address trendscopeapp.github.io — free
+1. https://github.com/organizations/plan > **Create a free organization** > name `trendscopeapp`, your email, **My personal account**, accept terms > **Next** > **Complete setup**.
+2. https://github.com/organizations/trendscopeapp/repositories/new > name `trendscopeapp.github.io`, **Public**, no README > **Create repository**.
+3. https://github.com/apps/claude/installations/select_target > **trendscopeapp** > **All repositories** > **Install**. Then Claude puts the website there; the old address forwards to it.
+
 ### ☐ A33. Rename the download repo to trendscope — free
 1. Open **https://github.com/sigmaultraalpham3n-stack/social-intel-download**
 2. Click **Settings** (top bar, gear icon).
@@ -63,7 +68,7 @@ Old links keep working: GitHub forwards the old address to the new one.
 ### ☐ A35. Make the download repo public and turn on the website — free
 1. sigmaultraalpham3n-stack/trendscope > **Settings** > scroll to **Danger Zone** > **Change visibility** > **Make public**, confirm (skip if already done in A30).
 2. Same Settings page, left menu > **Pages**. Under **Build and deployment** > **Source** pick **Deploy from a branch**. Under **Branch** pick **main**, then the folder box **/docs**, click **Save**.
-3. Wait about 2 minutes, refresh: the page shows "Your site is live at https://sigmaultraalpham3n-stack.github.io/trendscope/".
+3. Wait about 2 minutes, refresh: the page shows "Your site is live at https://trendscopeapp.github.io/ (or the old address, which forwards)".
 
 ### ☐ A36. Publish 0.2.1 (Trendscope) — free
 Needs A31's two secrets (the RELEASES_TOKEN keeps working after the rename). social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait about 10 minutes for the green tick. Then the website's **Download for Windows** button works. Copies already on 0.2.0 get the update by themselves and turn into Trendscope.

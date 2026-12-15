@@ -1,6 +1,6 @@
 # Trendscope (Windows desktop)
 
-Formerly "Social Intel" (renamed in 0.2.1). The repository names, the appId `app.socialintel.desktop`, the data folder `%APPDATA%\Social Intel` and the update feed keep the old name on purpose so existing installs keep updating. Website: https://sigmaultraalpham3n-stack.github.io/trendscope/
+Formerly "Social Intel" (renamed in 0.2.1). The repository names, the appId `app.socialintel.desktop`, the data folder `%APPDATA%\Social Intel` and the update feed keep the old name on purpose so existing installs keep updating. Website: https://trendscopeapp.github.io/
 
 Personal AI-powered social intelligence platform for Windows 10/11. One user, no mobile app.
 
