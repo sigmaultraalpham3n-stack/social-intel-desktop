@@ -1,6 +1,16 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.0",
+    items: [
+      { title: "Your profile", text: "Pick a username and a profile picture in Lifetime > Edit profile. Your inventory shows the banners and themes you own." },
+      { title: "Banners and themes", text: "Collect banners (5 new ones every 5 days, plus special ones for achievements) and pick from 34 colour themes in Settings > Appearance." },
+      { title: "Faster levels", text: "Levels now come quickly in short sessions, a level chip in the header shows your progress, and achievements give you extra levels." },
+      { title: "Video analytics", text: "Performance: click any of your videos to see interactions, engagement, watch time and the audience-retention curve." },
+      { title: "Messages", text: "Messages from the Trendscope team now show at the top of the Overview." },
+    ],
+  },
+  {
     version: "0.2.2",
     items: [
       { title: "Less foreign content", text: "Trendscope now scans mostly North America (US and Canada) and is much stricter about English, so far fewer foreign videos, streams and hashtags come in." },

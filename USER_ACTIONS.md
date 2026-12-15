@@ -2,9 +2,26 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Deploy everything merged on 2026-12-15 (start here)
+Every open pull request is merged into main (profiles, banners, themes, levels, Records, messages, VIP, update rollout, per-video analytics, website links, Google steps). The app version is now 0.3.0. A39, A43 and the deploy in A46 are all covered by A48 below.
+
+### ☐ A48. Update the cloud backend — free, about 5 minutes
+Open PowerShell (Start menu > type PowerShell > Enter) and run these one at a time, pressing Enter after each:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+
+### ☐ A46 (token part only). Then do steps 1-4 of A46 below and, in a fresh PowerShell window: `cd C:\Users\Katie\Claude\social-intel-desktop`, then `node scripts/set-release-token.mjs`.
+
+### ☐ A49. Publish 0.3.0 to everyone — free
+social-intel-desktop > **Actions** > **Release** > **Run workflow** > **Who gets this version**: **everyone-now** > **Run workflow** (this is A47). Wait for the green tick (about 10 minutes).
+
 ## Admin records, messages and VIP (2026-12-15)
 
-### ☐ A44. Merge the admin pull requests in order — free
+### ☑ A44. Merge the admin pull requests in order — free
 After A42 (the Profiles pull request must be merged first), merge oldest first: "Records tab", "Messages to everyone", "Admins change usernames", then "VIP payments". Each: open it > **Merge pull request** > **Confirm merge**. Then run A43 again (it deploys everything at once).
 
 ### ☐ A45. Later, only when you want to sell VIP: set up Stripe — free to set up, Stripe keeps about $0.41 of each $2.99
@@ -55,7 +72,7 @@ If Google asks for a card or billing account at any point: stop and tell Claude.
 
 ## Cut foreign content and reset (2026-12-15)
 
-### ☐ A38. Merge the three pull requests, in order — free
+### ☑ A38. Merge the three pull requests, in order — free
 On github.com > social-intel-desktop > **Pull requests**, open each one, click **Merge pull request** > **Confirm merge**, in this order:
 1. "Scan mostly North America and cut foreign content"
 2. "English only filter on the Discover tabs"
@@ -73,11 +90,11 @@ node scripts/deploy-backend.mjs
 ```
 The stricter North America filter starts with the next collection (within the hour). Old foreign items fade out within about a day, or press the reset button after A40.
 
-### ☐ A40. Publish 0.2.2 — free
+### ☑ A40. Publish 0.2.2 — free
 social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait for the green tick (about 10 minutes). Everyone's app offers the update. Then Settings > **Start Discover fresh** > **Reset Discover…** > **Yes, start fresh** if you want a clean slate straight away.
 ## Profiles, banners, themes and levels (2026-12-15)
 
-### ☐ A42. Merge the pull requests in order — free
+### ☑ A42. Merge the pull requests in order — free
 On github.com > sigmaultraalpham3n-stack/**social-intel-desktop** > **Pull requests**, merge these oldest first (each one contains the one before it, so after a merge the next one shrinks to its own changes): "Faster levels", "Profiles, usernames, pictures and inventory", then the banner and theme ones. For each: open it > **Merge pull request** > **Confirm merge**.
 
 ### ☐ A43. Update the backend (adds profiles, inventory, banner drops, themes) — free
@@ -97,22 +114,22 @@ Then rebuild the app the usual way (Actions > Release, or `pnpm.cmd release:win`
 2. https://github.com/organizations/trendscopeapp/repositories/new > name `trendscopeapp.github.io`, **Public**, no README > **Create repository**.
 3. https://github.com/apps/claude/installations/select_target > **trendscopeapp** > **All repositories** > **Install**. Then Claude puts the website there; the old address forwards to it.
 
-### ☐ A33. Rename the download repo to trendscope — free
+### ☑ A33. Rename the download repo to trendscope — free
 1. Open **https://github.com/sigmaultraalpham3n-stack/social-intel-download**
 2. Click **Settings** (top bar, gear icon).
 3. In **Repository name** at the top, replace `social-intel-download` with `trendscope` and click **Rename**.
 Old links keep working: GitHub forwards the old address to the new one.
 
-### ☐ A34. Merge the two pull requests — free
+### ☑ A34. Merge the two pull requests — free
 1. sigmaultraalpham3n-stack/**trendscope** > **Pull requests** > "Trendscope website" > **Merge pull request** > **Confirm merge**.
 2. sigmaultraalpham3n-stack/**social-intel-desktop** > **Pull requests** > "Rename the app to Trendscope" > **Merge pull request** > **Confirm merge**. (It also contains the Discord script from PR #6, so #6 can be closed afterwards.)
 
-### ☐ A35. Make the download repo public and turn on the website — free
+### ☑ A35. Make the download repo public and turn on the website — free
 1. sigmaultraalpham3n-stack/trendscope > **Settings** > scroll to **Danger Zone** > **Change visibility** > **Make public**, confirm (skip if already done in A30).
 2. Same Settings page, left menu > **Pages**. Under **Build and deployment** > **Source** pick **Deploy from a branch**. Under **Branch** pick **main**, then the folder box **/docs**, click **Save**.
 3. Wait about 2 minutes, refresh: the page shows "Your site is live at https://trendscopeapp.github.io/ (or the old address, which forwards)".
 
-### ☐ A36. Publish 0.2.1 (Trendscope) — free
+### ☑ A36. Publish 0.2.1 (Trendscope) — free
 Needs A31's two secrets (the RELEASES_TOKEN keeps working after the rename). social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait about 10 minutes for the green tick. Then the website's **Download for Windows** button works. Copies already on 0.2.0 get the update by themselves and turn into Trendscope.
 
 ### ☐ A37. Optional: update the backend and Discord — free
@@ -121,7 +138,7 @@ Needs A31's two secrets (the RELEASES_TOKEN keeps working after the rename). soc
 
 ## Public release (2026-12-14)
 
-### ☐ A28. Merge the pull requests — free
+### ☑ A28. Merge the pull requests — free
 On GitHub, open sigmaultraalpham3n-stack/social-intel-desktop > **Pull requests**. Merge them newest first so no base branch needs changing: #7, then #5, #4, #3 and #2 last (that one goes into main). Open each, click **Merge pull request**, then **Confirm merge**, and skip "Delete branch". #6 (Discord script) merges into main on its own.
 
 ### ☐ A29. Deploy the backend — free
@@ -140,7 +157,7 @@ github.com/sigmaultraalpham3n-stack/social-intel-download > **Settings** (top ba
 2. In social-intel-desktop > **Settings** > **Secrets and variables** > **Actions** > **New repository secret**: name `RELEASES_TOKEN`, paste the token, **Add secret**.
 3. **New repository secret** again: name `SUPABASE_PUBLISHABLE_KEY`, value = the `MAIN_VITE_SUPABASE_PUBLISHABLE_KEY` line's value in `apps\desktop\.env.local` on your PC (open it with Notepad). This key is meant to be public; RLS protects the data.
 
-### ☐ A32. Publish 0.2.0 and install it — free
+### ☑ A32. Publish 0.2.0 and install it — free
 social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait about 10 minutes for the green tick. Then download https://github.com/sigmaultraalpham3n-stack/social-intel-download/releases/latest/download/SocialIntel-Setup.exe and run it (your 0.1.x app can't see the new download page, so this first one is by hand; after that, updates show **Install now** for everyone). Share that same link and docs/GETTING_STARTED.md with people; they click **Request access** and you approve them in Settings > People.
 
 ## Shared logins and Lifetime (2026-12-14)

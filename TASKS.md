@@ -1,9 +1,14 @@
 # Tasks
 
+## Merge everything (2026-12-15, thread "Merge all open pull requests")
+- [x] All open pull requests merged into main in one combined branch (claude/project-thread-q1s8aq), conflicts resolved, app version 0.3.0, What's new entry
+- [ ] Deploy backend and release 0.3.0 to everyone (Jackson, USER_ACTIONS A48-A49)
+
 
 ## Update rollout (2026-12-15, thread "Control update rollout and beta channel")
 - [x] Rollout tables, rules and admin RPCs (migration 000060), sync-releases Edge Function, Updates page, updater follows the rollout, release workflow publishes held (branch claude/project-thread-84invi, stacked on claude/admin-records)
-- [ ] Jackson: merge, deploy, add the download page token, first release to everyone (USER_ACTIONS A42-A43)
+- [x] Merge (2026-12-15)
+- [ ] Jackson: deploy, add the download page token, first release to everyone (USER_ACTIONS A48, A46, A49)
 
 ## Admin records and VIP (2026-12-15, thread "Add VIP payments and admin records")
 - [x] Records tab, strikes, notes, VIP / Beta flags, admin log, Beta / VIP at account creation (branch claude/admin-records)
@@ -27,7 +32,8 @@
 - [x] Profiles: unique username with filter and 14-day rule, picture, inventory, admin helpers, VIP/beta stubs (branch claude/profiles-inventory, migration 000040, 8 DB tests)
 - [x] Banners: 50 generated + 13 special/reward banners, picker, 5-every-5-days drop UI, reward claims (branch claude/banners)
 - [x] Themes: 34 themes, compact expandable picker in Settings, 10 free unlocks, VIP all (branch claude/themes)
-- [ ] Merge PRs, deploy migration 000040, release (Jackson, USER_ACTIONS A42-A43)
+- [x] Merge PRs (all merged 2026-12-15)
+- [ ] Deploy and release 0.3.0 (Jackson, USER_ACTIONS A48-A49)
 
 
 ## Trendscope rename + website (2026-12-14)

@@ -1,6 +1,9 @@
 # Progress
 
-**Current phase:** 2026-12-15: profiles, banners, themes and faster levels built (4 PRs), waiting for merge + deploy. Earlier: YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
+**Current phase:** 2026-12-15 (later): every open PR merged into main via claude/project-thread-q1s8aq; app 0.3.0; waiting for Jackson to deploy (USER_ACTIONS A48) and release 0.3.0 to everyone (A49). Before that: 2026-12-15: profiles, banners, themes and faster levels built (4 PRs), waiting for merge + deploy. Earlier: YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
+
+## Merge-all (2026-12-15)
+- Combined branch merged PRs 9, 16-23 (levels, profiles, banners, themes, Records 11, messages 15, usernames/inventory 20, VIP 21, rollout 22, Google steps 23). Conflicts were mostly import lists, IPC channel lists, Edge Function lists (build.mjs, deploy-backend.mjs now include vip-webhook AND sync-releases) and docs. Release notes link https://trendscopeapp.github.io/. Rollout USER_ACTIONS renumbered A46/A47.
 
 ## Profiles, banners, themes and levels (2026-12-15)
 - Branch per feature, each PR against main and containing the previous one: claude/levels-boosts -> claude/profiles-inventory -> claude/banners -> claude/themes. Not deployed yet (USER_ACTIONS A38-A39).
