@@ -13,6 +13,9 @@ import { markQuitting } from "./background";
  * SocialIntel-Setup-<version>.exe (and latest.json names that copy) for copies still on 0.2.0; both copies have the
  * same bytes and checksum, so either name is accepted here. The app downloads the installer only from that repository's release URLs, checks its SHA-512
  * against latest.json, and only then runs it. Nothing comes from the renderer.
+ * Update rollout (migration 000060): the owner and co-owners choose who gets each version first (beta testers,
+ * hand-picked people, then everyone). Held versions are pre-releases on the download page; the backend tells each
+ * signed-in copy which of them it may take (see updateCandidates).
  */
 export const RELEASE_REPO = "sigmaultraalpham3n-stack/social-intel-download";
 /**
@@ -41,11 +44,15 @@ export function compareVersions(a: string, b: string): number {
 
 export interface ReleaseAsset { name: string; browser_download_url: string; size?: number }
 export interface Manifest { version: string; file: string; sha512: string; size: number }
-interface Found { version: string; installerUrl: string; manifestUrl: string }
+interface Found { version: string; installerUrl: string; manifestUrl: string; early: boolean }
 
-/** Picks the installer and manifest out of a GitHub "latest release" answer, if it is newer and well-formed. */
-export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prerelease?: unknown; assets?: unknown }, current: string): Found | null {
-  if (release.draft || release.prerelease || typeof release.tag_name !== "string") return null;
+/**
+ * Picks the installer and manifest out of a GitHub release answer, if it is newer and well-formed. Pre-releases are
+ * versions the owner hasn't sent to everyone yet (update rollout): taken only when the rollout allows this person.
+ */
+export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prerelease?: unknown; assets?: unknown }, current: string,
+  opts: { allowPrerelease?: boolean } = {}): Found | null {
+  if (release.draft || (release.prerelease && !opts.allowPrerelease) || typeof release.tag_name !== "string") return null;
   const version = release.tag_name.replace(/^v/, "");
   if (!VERSION_RE.test(version) || compareVersions(version, current) <= 0) return null;
   const assets = Array.isArray(release.assets) ? (release.assets as ReleaseAsset[]) : [];
@@ -53,7 +60,25 @@ export function pickRelease(release: { tag_name?: unknown; draft?: unknown; prer
   const installerUrl = url(installerName(version)) ?? url(legacyInstallerName(version));
   const manifestUrl = url("latest.json");
   if (!isOfficial(installerUrl) || !isOfficial(manifestUrl)) return null;
-  return { version, installerUrl, manifestUrl };
+  return { version, installerUrl, manifestUrl, early: release.prerelease === true };
+}
+
+/** What the update rollout says for the signed-in person (migration 000060): versions they may / may not install. */
+export interface RolloutAnswer { allowed: string[]; blocked: string[] }
+let rolloutSource: ((current: string) => Promise<RolloutAnswer | null>) | null = null;
+/** Set once at start-up (ipc.ts): asks the backend, also reporting this copy's version. */
+export function setRolloutSource(fn: (current: string) => Promise<RolloutAnswer | null>): void { rolloutSource = fn; }
+
+/**
+ * Versions worth looking up, best first: the download page's latest normal release (unless the rollout holds it back
+ * from this person, e.g. paused) and every version the rollout allows them, newer than what they run.
+ */
+export function updateCandidates(current: string, latestPublic: string | null, rollout: RolloutAnswer | null): string[] {
+  const blocked = new Set(rollout?.blocked ?? []);
+  const all = new Set<string>();
+  if (latestPublic && !blocked.has(latestPublic)) all.add(latestPublic);
+  for (const v of rollout?.allowed ?? []) if (typeof v === "string") all.add(v);
+  return [...all].filter((v) => VERSION_RE.test(v) && compareVersions(v, current) > 0).sort((a, b) => compareVersions(b, a));
 }
 
 export function parseManifest(raw: unknown, version: string): Manifest | null {
@@ -67,18 +92,32 @@ export function parseManifest(raw: unknown, version: string): Manifest | null {
 
 let cache: { at: number; found: Found | null } | null = null;
 
-async function latest(): Promise<Found | null> {
-  if (cache && Date.now() - cache.at < 30 * 60_000) return cache.found;
-  let found: Found | null = null;
+const ghHeaders = { accept: "application/vnd.github+json", "user-agent": "Trendscope-Desktop" };
+
+/** GitHub release JSON from the download repo (new name first, then the old one); null if neither has it. */
+async function fetchRelease(path: string): Promise<Record<string, unknown> | null> {
   for (const repo of [RELEASE_REPO_NEW, RELEASE_REPO]) {
-    const res = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
-      headers: { accept: "application/vnd.github+json", "user-agent": "Trendscope-Desktop" },
-      signal: AbortSignal.timeout(15_000),
-    });
-    // 404: that name doesn't exist (yet), no release yet, or the page isn't public yet. Not an error for the person.
+    const res = await fetch(`https://api.github.com/repos/${repo}/releases/${path}`, { headers: ghHeaders, signal: AbortSignal.timeout(15_000) });
+    // 404: that name doesn't exist (yet), no such release, or the page isn't public yet. Not an error for the person.
     if (res.status === 404) continue;
-    if (res.ok) found = pickRelease((await res.json()) as Record<string, unknown>, app.getVersion());
-    break;
+    if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
+    return (await res.json()) as Record<string, unknown>;
+  }
+  return null;
+}
+
+async function latest(): Promise<Found | null> {
+  if (cache && Date.now() - cache.at < 10 * 60_000) return cache.found;
+  const current = app.getVersion();
+  const pubRaw = await fetchRelease("latest");
+  const pub = pubRaw ? pickRelease(pubRaw, current) : null;
+  const rollout = rolloutSource ? await rolloutSource(current).catch(() => null) : null;
+  let found: Found | null = null;
+  for (const version of updateCandidates(current, pub?.version ?? null, rollout).slice(0, 3)) {
+    if (pub?.version === version) { found = pub; break; }
+    const raw = await fetchRelease(`tags/v${version}`).catch(() => null);
+    found = raw ? pickRelease(raw, current, { allowPrerelease: true }) : null;
+    if (found) break;
   }
   cache = { at: Date.now(), found };
   return found;
@@ -89,7 +128,7 @@ export async function checkForUpdate(): Promise<UpdateInfo> {
   if (!app.isPackaged) return { current, available: false, version: null, reason: "Development build" };
   try {
     const found = await latest();
-    return { current, available: !!found, version: found?.version ?? null, reason: null };
+    return { current, available: !!found, version: found?.version ?? null, reason: null, early: found?.early ?? false };
   } catch {
     return { current, available: false, version: null, reason: "Couldn't check for updates (offline?)" };
   }

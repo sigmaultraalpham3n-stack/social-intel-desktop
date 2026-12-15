@@ -92,4 +92,7 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   message: "Sent them a message",
   broadcast: "Sent a message to everyone",
   broadcast_end: "Ended a message to everyone",
+  rollout: "Changed an update rollout",
+  rollout_person_add: "Sent them an update early",
+  rollout_person_remove: "Took them off an early update",
 };

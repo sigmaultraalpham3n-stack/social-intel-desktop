@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, RolloutOverview } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -80,6 +80,13 @@ export interface DesktopApi {
     setFlags(userId: string, flags: { vip?: boolean; beta?: boolean }): Promise<Records>;
     strike(userId: string, delta: number, reason?: string): Promise<{ strikes: number }>;
     setNote(userId: string, note: string): Promise<{ saved: boolean }>;
+  };
+  /** Owner and co-owners only: who gets each new version and when (update rollout). Times are ISO strings or null. */
+  rollout: {
+    get(): Promise<RolloutOverview>;
+    set(version: string, s: { betaAt: string | null; everyoneAt: string | null; paused: boolean; note?: string | null }): Promise<RolloutOverview>;
+    person(version: string, userId: string, add: boolean): Promise<RolloutOverview>;
+    sync(): Promise<{ configured: boolean; message: string | null; overview: RolloutOverview }>;
   };
   /** The signed-in person's VIP / beta state; null before the backend update. */
   myStatus(): Promise<MyStatus | null>;

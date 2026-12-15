@@ -1,6 +1,13 @@
 # Known Limitations
 
 
+## Update rollout (2026-12-15)
+- Copies before the Updates page (0.2.2 and older) only see versions that are out for everyone; the first release with rollout controls has to go to everyone (USER_ACTIONS A42).
+- Taking a version back or pausing it stops new installs only; nobody is moved back to an older version (the installer can't downgrade).
+- Apps check for updates when they start and every hour (results kept 10 minutes), so a change can take up to an hour to reach everyone; the download page follows within 10 minutes.
+- "Who has which version" shows what each app last reported; people still on 0.2.2 or older show "Not available".
+- Publishing for everyone on the download page needs the GitHub token from A41 (it expires; GitHub allows at most a year). Without it the Updates page says "Download page not connected yet".
+
 ## Records (2026-12-15)
 - Passwords can't be shown: Supabase stores only a scrambled hash, which is the safe and legal way. Records offers Reset password.
 - A removed person keeps only their email and the log of what happened; their usage and saves are deleted with the login.

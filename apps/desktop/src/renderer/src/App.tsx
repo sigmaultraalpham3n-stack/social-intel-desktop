@@ -40,6 +40,7 @@ const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default:
 const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
 const GuideView = lazy(() => import("./views/GuideView").then((m) => ({ default: m.GuideView })));
 const RecordsView = lazy(() => import("./views/RecordsView").then((m) => ({ default: m.RecordsView })));
+const UpdatesView = lazy(() => import("./views/UpdatesView").then((m) => ({ default: m.UpdatesView })));
 const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
 /** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
@@ -203,6 +204,7 @@ export function App() {
     feedback: <FeedbackView />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
     records: <RecordsView />,
+    updates: <UpdatesView go={select} />,
     lifetime: <LifetimeView email={auth.email} go={select} />,
     guide: <GuideView go={select} />,
   };

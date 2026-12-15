@@ -1,6 +1,10 @@
 # Tasks
 
 
+## Update rollout (2026-12-15, thread "Control update rollout and beta channel")
+- [x] Rollout tables, rules and admin RPCs (migration 000060), sync-releases Edge Function, Updates page, updater follows the rollout, release workflow publishes held (branch claude/project-thread-84invi, stacked on claude/admin-records)
+- [ ] Jackson: merge, deploy, add the download page token, first release to everyone (USER_ACTIONS A41-A42)
+
 ## Admin records and VIP (2026-12-15, thread "Add VIP payments and admin records")
 - [x] Records tab, strikes, notes, VIP / Beta flags, admin log, Beta / VIP at account creation (branch claude/admin-records)
 - [ ] Messages: to everyone (shown on every Overview) and to one person

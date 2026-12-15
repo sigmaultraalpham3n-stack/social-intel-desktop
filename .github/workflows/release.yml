@@ -6,8 +6,18 @@ name: Release
 #   RELEASES_TOKEN              fine-grained token with "Contents: Read and write" on the download repo (trendscope, formerly social-intel-download) only
 #   SUPABASE_PUBLISHABLE_KEY    the project's publishable (public) key; it identifies the project, it is not a password
 # Windows minutes count double on private repos: one run is about 10 minutes (20 of the 2,000 free minutes a month).
+# Who gets it: by default the new version is published HELD (a pre-release): nobody gets it until the owner or a
+# co-owner sends it from the app's Updates page (beta testers first, picked people, then everyone). Choose
+# "everyone-now" to publish it as the latest release straight away (the old behaviour; needed for the first release
+# with rollout controls, because copies before it only see the latest release).
 on:
   workflow_dispatch:
+    inputs:
+      send_to:
+        description: "Who gets this version"
+        type: choice
+        options: [held, everyone-now]
+        default: held
   push:
     tags: ["v*"]
 permissions:
@@ -67,12 +77,20 @@ jobs:
           GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
           VERSION: ${{ steps.files.outputs.version }}
           DIR: ${{ steps.files.outputs.dir }}
+          SEND_TO: ${{ inputs.send_to || 'held' }}
         run: |
           if [ -z "$GH_TOKEN" ]; then echo "::error::Add the RELEASES_TOKEN repository secret first"; exit 1; fi
           if gh release view "v$VERSION" --repo "$DOWNLOAD_REPO" >/dev/null 2>&1; then
             echo "::error::v$VERSION is already published. Raise the version in apps/desktop/package.json first."; exit 1
           fi
           NOTES="Trendscope $VERSION for Windows 10/11 (64-bit). Download Trendscope-Setup.exe below, or use the website https://sigmaultraalpham3n-stack.github.io/trendscope/ (SocialIntel-Setup.exe is the same file under the app's old name). If Windows says \"Windows protected your PC\", click More info, then Run anyway. Already installed? The app offers this update by itself."
-          gh release create "v$VERSION" --repo "$DOWNLOAD_REPO" --title "Trendscope $VERSION" --notes "$NOTES" --latest \
+          if [ "$SEND_TO" = "everyone-now" ]; then
+            FLAGS=(--latest)
+          else
+            # Held: a pre-release is invisible to copies before rollout controls and to the website's download link.
+            FLAGS=(--prerelease --latest=false)
+            NOTES="$NOTES (Held: going out in stages from the app's Updates page.)"
+          fi
+          gh release create "v$VERSION" --repo "$DOWNLOAD_REPO" --title "Trendscope $VERSION" --notes "$NOTES" "${FLAGS[@]}" \
             "$DIR/Trendscope-Setup-$VERSION.exe" "$DIR/Trendscope-Setup.exe" \
             "$DIR/SocialIntel-Setup-$VERSION.exe" "$DIR/SocialIntel-Setup.exe" "$DIR/latest.json"

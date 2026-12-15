@@ -2,6 +2,27 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Update rollout: beta testers first, then everyone (2026-12-15)
+Merge order: the Records pull request ("Records tab: strikes, VIP and beta flags") first, then "Control who gets each update and when".
+
+### ☐ A41. Connect the download page to the Updates page — free
+This lets the app publish a version for everyone on the download page (website link and older copies) when you press Release now or a scheduled time comes. Without it, beta and early sending still work for copies with the Updates page.
+1. Open **https://github.com/settings/personal-access-tokens/new** (GitHub > your picture > Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token).
+2. **Token name**: `Trendscope rollout`. **Expiration**: pick the longest (1 year), and set a reminder to repeat this step.
+3. **Repository access**: **Only select repositories** > pick **sigmaultraalpham3n-stack/trendscope**.
+4. **Permissions** > **Repository permissions** > **Contents** > **Read and write**. Click **Generate token**, then the copy button next to it.
+5. Open PowerShell (Start menu > type PowerShell > Enter) and type, one line at a time, pressing Enter after each:
+   - `cd C:\Users\Katie\Claude\social-intel-desktop`
+   - `git fetch origin`
+   - `git checkout main`
+   - `git pull`
+   - `pnpm.cmd install`
+   - `node scripts/deploy-backend.mjs` (adds the rollout tables and the sync-releases function; takes a few minutes)
+   - `node scripts/set-release-token.mjs`, then right-click to paste the token (nothing shows; that's normal) and press Enter. It says "Saved."
+
+### ☐ A42. The first release with the Updates page goes to everyone — free
+Copies before this version can't see held versions, so publish the first one the old way once: social-intel-desktop > **Actions** > **Release** > **Run workflow** > under **Who gets this version** pick **everyone-now** > **Run workflow**. After that, leave it on **held** (the default): each new version waits on the app's **Updates** page (owner and co-owners, left menu under System) until you press **Send now** for beta testers, **Release now** for everyone, or set a time with **Schedule…**.
+
 ## Trendscope rename and website (2026-12-14)
 
 ### ☐ A33. Rename the download repo to trendscope — free
