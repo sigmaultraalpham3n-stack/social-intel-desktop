@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { createPortal } from "react-dom";
 import { Modal } from "./Overlays";
 
 /**
@@ -21,20 +22,28 @@ const FRAME_W = 380;
 export function CropModal({ file, spec, onSave, onClose }: { file: File; spec: CropSpec; onSave(dataUrl: string): Promise<string | null>; onClose(): void }) {
   const frameH = Math.round(FRAME_W / spec.aspect);
   const [img, setImg] = useState<HTMLImageElement | null>(null);
-  const [url] = useState(() => URL.createObjectURL(file));
+  const [url, setUrl] = useState<string | null>(null);
   const [zoom, setZoom] = useState(1);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null);
 
+  // Read as a data: URL (the app's content security policy allows data: images, not blob: ones).
   useEffect(() => {
-    const i = new Image();
-    i.onload = () => setImg(i);
-    i.onerror = () => setError("Couldn't read that picture.");
-    i.src = url;
-    return () => URL.revokeObjectURL(url);
-  }, [url]);
+    let live = true;
+    const r = new FileReader();
+    r.onload = () => {
+      const u = String(r.result);
+      const i = new Image();
+      i.onload = () => { if (live) { setImg(i); setUrl(u); } };
+      i.onerror = () => { if (live) setError("Couldn't read that picture."); };
+      i.src = u;
+    };
+    r.onerror = () => { if (live) setError("Couldn't read that picture."); };
+    r.readAsDataURL(file);
+    return () => { live = false; r.abort(); };
+  }, [file]);
 
   // Scale so the photo just covers the frame at zoom 1.
   const base = img ? Math.max(FRAME_W / img.naturalWidth, frameH / img.naturalHeight) : 1;
@@ -86,13 +95,14 @@ export function CropModal({ file, spec, onSave, onClose }: { file: File; spec: C
     }
   };
 
-  return (
+  // Portalled to <body>: the cards it opens from use transforms, which would trap a fixed overlay inside them.
+  return createPortal(
     <Modal title={spec.title} icon="eye" onClose={onClose}>
       <div className="crop">
         <div className={`crop-frame${spec.round ? " round" : ""}`} style={{ width: FRAME_W, height: frameH }}
           onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
           onWheel={(e) => setZoomTo(zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08))}>
-          {img && <img src={url} alt="" draggable={false} style={{ width: w, height: h, transform: `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px))` }} />}
+          {img && url && <img src={url} alt="" draggable={false} style={{ width: w, height: h, transform: `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px))` }} />}
           <span className="crop-mask" aria-hidden />
         </div>
         <label className="crop-zoom">
@@ -106,6 +116,7 @@ export function CropModal({ file, spec, onSave, onClose }: { file: File; spec: C
           <button className="btn primary" disabled={!img || busy} onClick={() => void save()}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </div>
-    </Modal>
+    </Modal>,
+    document.body,
   );
 }

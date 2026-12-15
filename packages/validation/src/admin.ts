@@ -60,7 +60,7 @@ export interface SentMessage {
 
 /** One item in a person's inventory, as admins see it (revoked items stay listed so they can be given back). */
 export interface InventoryEntry {
-  itemId: string; kind: "banner" | "theme"; source: string; name: string; rarity: string;
+  itemId: string; kind: "banner" | "theme" | "tag" | "border"; source: string; name: string; rarity: string;
   grantedAt: string; grantedBy: string | null; revokedAt: string | null; revokedBy: string | null;
 }
 export interface AdminInventory {

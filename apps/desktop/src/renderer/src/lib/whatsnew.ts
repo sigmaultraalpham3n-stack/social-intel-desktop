@@ -1,6 +1,16 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.6",
+    items: [
+      { title: "Your own @", text: "Everyone now has a unique @ under their name. Change it in Settings > Account, once a month. Display names no longer have to be unique." },
+      { title: "Tags", text: "Earn tags like On Fire, Oracle and Legend from achievements and show up to 3 next to your name (Lifetime > Edit profile > Tags). VIP and Beta tags show by themselves." },
+      { title: "Easier profile pictures", text: "Click your picture, pick a photo, then drag and zoom it into the circle." },
+      { title: "Welcome screen", text: "Trendscope now opens with a welcome screen that tells you when an update is ready and links to our Discord." },
+      { title: "Fold things away", text: "Achievements, Where your time goes, Inventory and the Analyze and System menu groups fold up when you click their titles." },
+    ],
+  },
+  {
     version: "0.3.5",
     items: [
       { title: "Being fixed", text: "When something in Trendscope needs a fix, the owner can pause just that part. You'll see a \"being fixed\" note in its place, and it comes back by itself when it's ready: no update needed." },

@@ -110,13 +110,15 @@ export interface MyProfile {
   nextUsernameChangeAt: string | null;
   /** Small data URL, or null. */
   avatar: string | null;
+  /** Earned tags shown next to the name, in order (up to 3). */
+  tags: string[];
   bannerId: string | null;
   themeId: string | null;
   isVip: boolean;
   isBeta: boolean;
   /** Owner or co-owner: every cosmetic and benefit comes with the role. */
   perksByRole: boolean;
-  inventory: { itemId: string; kind: "banner" | "theme"; source: string; grantedAt: string }[];
+  inventory: { itemId: string; kind: "banner" | "theme" | "tag" | "border"; source: string; grantedAt: string }[];
   drop: { bannerIds: string[]; startedAt: string; nextAt: string };
   /** Theme unlocks still free to use (null = VIP, all themes open). */
   themeUnlocksLeft: number | null;
@@ -262,7 +264,8 @@ export const ipcSchemas = {
     z.object({ action: z.literal("banner"), id: z.string().regex(/^banner\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
     z.object({ action: z.literal("unlock-theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/) }).strict(),
     z.object({ action: z.literal("theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
-    z.object({ action: z.literal("claim"), ids: z.array(z.string().regex(/^banner\.[a-z0-9-]{1,30}$/)).max(50) }).strict(),
+    z.object({ action: z.literal("claim"), ids: z.array(z.string().regex(/^(banner|tag|border)\.[a-z0-9-]{1,30}$/)).max(50) }).strict(),
+    z.object({ action: z.literal("tags"), ids: z.array(z.string().regex(/^tag\.[a-z0-9-]{1,30}$/)).max(3) }).strict(),
   ]),
   "tracked:add": z.object({
     platform: z.enum(TRACKABLE_PLATFORMS),

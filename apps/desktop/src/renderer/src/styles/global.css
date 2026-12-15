@@ -764,3 +764,17 @@ button.guide-page:hover { background: var(--accent-soft); }
 .avatar-change { position: relative; background: none; border: 0; cursor: pointer; }
 .avatar-change:disabled { cursor: default; }
 .avatar-cam { position: absolute; right: -2px; bottom: -2px; display: grid; place-items: center; width: 40%; height: 40%; max-width: 26px; max-height: 26px; border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 0 0 2px var(--surface); }
+
+/* Profile tags */
+.ptags { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 10px; vertical-align: middle; }
+.ptag { --tc: var(--accent); font-size: 10.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 7px; line-height: 1.5;
+  color: var(--tc); background: color-mix(in srgb, var(--tc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tc) 45%, transparent); white-space: nowrap; }
+.ptag-vip { color: #000; border: 0; background: linear-gradient(90deg, #fde047, #f59e0b); }
+.ptag-beta { color: #000; border: 0; background: linear-gradient(90deg, #34d399, #22d3ee); }
+.ptag-role { color: #fff; border: 0; background: linear-gradient(90deg, var(--accent), #f472b6); }
+.ptag-completionist, .ptag-legend { box-shadow: 0 0 12px -2px var(--tc); }
+.tag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.tag-pick { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); text-align: left; cursor: pointer; }
+.tag-pick.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.tag-pick.locked { opacity: 0.5; cursor: default; }
+.tag-pick.locked .ptag { filter: grayscale(1); }

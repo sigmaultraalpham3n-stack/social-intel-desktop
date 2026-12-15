@@ -1,5 +1,16 @@
 # Tasks
 
+## Profile upgrades (2026-12-15, thread "Build profile, handle and achievement upgrades")
+- [x] Collapsible Achievements / Where your time goes / Inventory, and Analyze / System sidebar groups
+- [x] Start-up home screen with update notice and Join Discord
+- [x] Unique @ handles (16 chars, once a month), display names not unique
+- [x] TikTok-style profile picture crop
+- [x] Tags: Owner/Co-owner, VIP, Beta + 15 achievement tags, up to 3 shown
+- [ ] VIP custom banners from their own photo (crop like TikTok; reuse components/Cropper.tsx)
+- [ ] 20 animated banner borders, 4 free per week, never last week's (catalog kind 'border' already allowed)
+- [ ] Social media follower achievements (first follower, 10, 100, ...) with varied rewards
+- [ ] Jackson: deploy the backend and release 0.3.6 (USER_ACTIONS A57)
+
 ## Downtime (2026-12-15, thread "Add owner Downtime controls")
 - [x] Downtime menu (owner and co-owners): a switch and note for the whole app, every page, parts of pages and every account-linking flow
 - [x] "Being fixed" cover with the note, live for everyone without an update; paused actions refused in the app and in the Edge Functions
