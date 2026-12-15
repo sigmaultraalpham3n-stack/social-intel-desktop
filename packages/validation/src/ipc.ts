@@ -95,6 +95,26 @@ export interface CloudLifetime {
   savedFilters: number | null;
 }
 
+/** The signed-in person's profile, banners and themes (my_profile). Null before the backend update or for waiting logins. */
+export interface MyProfile {
+  username: string | null;
+  usernameChangedAt: string | null;
+  /** When the person may change their username again; null = now (or VIP). */
+  nextUsernameChangeAt: string | null;
+  /** Small data URL, or null. */
+  avatar: string | null;
+  bannerId: string | null;
+  themeId: string | null;
+  isVip: boolean;
+  isBeta: boolean;
+  inventory: { itemId: string; kind: "banner" | "theme"; source: string; grantedAt: string }[];
+  drop: { bannerIds: string[]; startedAt: string; nextAt: string };
+  /** Theme unlocks still free to use (null = VIP, all themes open). */
+  themeUnlocksLeft: number | null;
+}
+/** Result of a profile change: the reason it was refused (null = done) and the profile after it. */
+export interface ProfileActResult { error: string | null; profile: MyProfile | null }
+
 /** Someone who asked for access from the sign-in screen and waits for approval. */
 export interface AccessRequest { userId: string; email: string; name: string | null; note: string | null; createdAt: string }
 
@@ -212,6 +232,16 @@ export const ipcSchemas = {
   "usage:sync": z.object({ pages: z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.number().int().min(0).max(1e10)) }).strict()
     .refine((v) => Object.keys(v.pages).length <= 80, { message: "Too many pages" }),
   "lifetime:get": z.undefined(),
+  "profile:get": z.undefined(),
+  "profile:act": z.discriminatedUnion("action", [
+    z.object({ action: z.literal("username"), name: z.string().trim().min(1).max(12) }).strict(),
+    // A data URL of a picture the app has already shrunk to 160 x 160.
+    z.object({ action: z.literal("avatar"), data: z.string().max(200_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).nullable() }).strict(),
+    z.object({ action: z.literal("banner"), id: z.string().regex(/^banner\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
+    z.object({ action: z.literal("unlock-theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/) }).strict(),
+    z.object({ action: z.literal("theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
+    z.object({ action: z.literal("claim"), ids: z.array(z.string().regex(/^banner\.[a-z0-9-]{1,30}$/)).max(50) }).strict(),
+  ]),
   "tracked:add": z.object({
     platform: z.enum(TRACKABLE_PLATFORMS),
     input: z.string().trim().min(2).max(200),
@@ -284,6 +314,8 @@ export interface IpcResponses {
   "viewer:details": ViewerDetails | null;
   "usage:sync": { synced: boolean };
   "lifetime:get": CloudLifetime | null;
+  "profile:get": MyProfile | null;
+  "profile:act": ProfileActResult;
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];

@@ -9,6 +9,7 @@ import { Overview } from "./views/Overview";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { LevelChip } from "./components/LevelChip";
+import { ProfileProvider } from "./lib/profile";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RoleContext } from "./lib/role";
 import { CheatSheet, WhatsNew } from "./components/Overlays";
@@ -208,6 +209,7 @@ export function App() {
   return (
     <RoleContext.Provider value={role}>
     <SavedProvider>
+    <ProfileProvider>
     <div className="shell">
       <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} badges={{ notifications: unread }} />
       <main className="content">
@@ -242,6 +244,7 @@ export function App() {
       {keysOpen && <CheatSheet onClose={() => setKeysOpen(false)} />}
       {!keysOpen && notes && <WhatsNew notes={notes} onClose={() => { markWhatsNewSeen(notes.version); setNotesClosed(notes.version); }} />}
     </div>
+    </ProfileProvider>
     </SavedProvider>
     </RoleContext.Provider>
   );

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, type MyProfile, type ProfileActResult, type IpcRequest } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -488,6 +488,56 @@ export async function reportUsage(days: UsageDay[], pages: Record<string, number
   if (!data.session) return false;
   const { error } = await db().rpc("report_usage", { p_days: days, p_pages: pages });
   return !error;
+}
+
+/** The signed-in person's profile, inventory, banner drop and themes (my_profile); null before the backend update. */
+export async function myProfile(): Promise<MyProfile | null> {
+  const { data, error } = await db().rpc("my_profile");
+  if (error || !data || typeof data !== "object") return null;
+  return parseProfile(data as Row);
+}
+
+/** Pure, for tests: shapes my_profile's JSON, dropping anything malformed. */
+export function parseProfile(d: Row): MyProfile {
+  const drop = (d["drop"] && typeof d["drop"] === "object" ? d["drop"] : {}) as Row;
+  const inv = Array.isArray(d["inventory"]) ? (d["inventory"] as Row[]) : [];
+  return {
+    username: strOrNull(d["username"]),
+    usernameChangedAt: strOrNull(d["usernameChangedAt"]),
+    nextUsernameChangeAt: strOrNull(d["nextUsernameChangeAt"]),
+    avatar: strOrNull(d["avatar"]),
+    bannerId: strOrNull(d["bannerId"]),
+    themeId: strOrNull(d["themeId"]),
+    isVip: d["isVip"] === true,
+    isBeta: d["isBeta"] === true,
+    inventory: inv.filter((i) => typeof i?.["itemId"] === "string" && (i["kind"] === "banner" || i["kind"] === "theme"))
+      .map((i) => ({ itemId: String(i["itemId"]), kind: i["kind"] as "banner" | "theme", source: String(i["source"] ?? ""), grantedAt: String(i["grantedAt"] ?? "") })),
+    drop: {
+      bannerIds: Array.isArray(drop["bannerIds"]) ? (drop["bannerIds"] as unknown[]).filter((x): x is string => typeof x === "string") : [],
+      startedAt: String(drop["startedAt"] ?? ""),
+      nextAt: String(drop["nextAt"] ?? ""),
+    },
+    themeUnlocksLeft: d["themeUnlocksLeft"] === null || d["themeUnlocksLeft"] === undefined ? null : numOr0(d["themeUnlocksLeft"]),
+  };
+}
+
+const PROFILE_RPC: Record<IpcRequest<"profile:act">["action"], string> = {
+  username: "set_my_username", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards",
+};
+/** One profile change through its database function; returns why it was refused (null = done) and the fresh profile. */
+export async function profileAct(req: IpcRequest<"profile:act">): Promise<ProfileActResult> {
+  const args =
+    req.action === "username" ? { p_name: req.name }
+    : req.action === "avatar" ? { p_avatar: req.data }
+    : req.action === "banner" ? { p_banner: req.id }
+    : req.action === "unlock-theme" || req.action === "theme" ? { p_theme: req.id }
+    : { p_items: req.ids };
+  const { data, error } = await db().rpc(PROFILE_RPC[req.action], args);
+  if (error) {
+    const missing = /could not find the function|does not exist/i.test(error.message);
+    return { error: missing ? "Profiles need the latest backend update first." : "Couldn't save that. Check your connection and try again.", profile: await myProfile() };
+  }
+  return { error: req.action === "claim" ? null : (typeof data === "string" ? data : null), profile: await myProfile() };
 }
 
 /** The signed-in login's lifetime numbers from the cloud, or null if they aren't available (yet). */

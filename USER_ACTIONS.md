@@ -2,6 +2,20 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Profiles, banners, themes and levels (2026-12-15)
+
+### ☐ A38. Merge the pull requests in order — free
+On github.com > sigmaultraalpham3n-stack/**social-intel-desktop** > **Pull requests**, merge these oldest first (each one contains the one before it, so after a merge the next one shrinks to its own changes): "Faster levels", "Profiles, usernames, pictures and inventory", then the banner and theme ones. For each: open it > **Merge pull request** > **Confirm merge**.
+
+### ☐ A39. Update the backend (adds profiles, inventory, banner drops, themes) — free
+Open a new PowerShell window and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git checkout main`
+3. `git pull`
+4. `pnpm.cmd install`
+5. `node scripts/deploy-backend.mjs`
+Then rebuild the app the usual way (Actions > Release, or `pnpm.cmd release:win`).
+
 ## Trendscope rename and website (2026-12-14)
 
 ### ☐ A33. Rename the download repo to trendscope — free
