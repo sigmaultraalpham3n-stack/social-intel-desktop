@@ -19,7 +19,8 @@ import { installClickSounds, play } from "./lib/sound";
 import { enterTab, tabSeconds } from "./lib/tabtime";
 import { markWhatsNewSeen, pendingWhatsNew } from "./lib/whatsnew";
 import { useFullscreen } from "./lib/fullscreen";
-import { DowntimeProvider, Paused } from "./lib/downtime";
+import { DowntimeProvider, Paused, useDowntime } from "./lib/downtime";
+import { HomeScreen } from "./components/HomeScreen";
 
 // Overview is in the main bundle (first page most of the time); every other page loads on first visit.
 const ItemsViews = () => import("./views/ItemsView");
@@ -113,6 +114,9 @@ export function App() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [unread, setUnread] = useState(0);
   const [keysOpen, setKeysOpen] = useState(false);
+  // Home screen: once per app launch (sessionStorage is cleared when the app closes).
+  const [homeOpen, setHomeOpenRaw] = useState(() => !sessionStorage.getItem("ui.homeSeen"));
+  const setHomeOpen = useCallback((v: boolean) => { if (!v) sessionStorage.setItem("ui.homeSeen", "1"); setHomeOpenRaw(v); }, []);
   const [notesClosed, setNotesClosed] = useState<string | null>(null);
   const [fullscreen, setFullscreen] = useFullscreen();
   const lastUnread = useRef<number | null>(null);
@@ -292,12 +296,20 @@ export function App() {
           </ErrorBoundary>
         </div>
       </main>
+      <Home email={auth.email} onClose={() => setHomeOpen(false)} open={homeOpen} />
       {keysOpen && <CheatSheet onClose={() => setKeysOpen(false)} />}
-      {!keysOpen && notes && <WhatsNew notes={notes} onClose={() => { markWhatsNewSeen(notes.version); setNotesClosed(notes.version); }} />}
+      {!keysOpen && !homeOpen && notes && <WhatsNew notes={notes} onClose={() => { markWhatsNewSeen(notes.version); setNotesClosed(notes.version); }} />}
     </div>
     </ProfileProvider>
     </SavedProvider>
     </DowntimeProvider>
     </RoleContext.Provider>
   );
+}
+
+/** The start-up home screen, unless the owner has paused it (or the whole app) in Downtime. */
+function Home({ email, open, onClose }: { email: string | null; open: boolean; onClose(): void }) {
+  const { paused } = useDowntime();
+  if (!open || paused.has("home") || paused.has("all")) return null;
+  return <ErrorBoundary label="Home" compact><HomeScreen email={email} onStart={onClose} /></ErrorBoundary>;
 }
