@@ -113,6 +113,9 @@ export interface MyProfile {
   /** Earned tags shown next to the name, in order (up to 3). */
   tags: string[];
   bannerId: string | null;
+  /** VIP photo banner (data URL) and whether it's worn instead of bannerId. */
+  customBanner: string | null;
+  customBannerOn: boolean;
   themeId: string | null;
   isVip: boolean;
   isBeta: boolean;
@@ -265,6 +268,8 @@ export const ipcSchemas = {
     z.object({ action: z.literal("unlock-theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/) }).strict(),
     z.object({ action: z.literal("theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
     z.object({ action: z.literal("claim"), ids: z.array(z.string().regex(/^(banner|tag|border)\.[a-z0-9-]{1,30}$/)).max(50) }).strict(),
+    z.object({ action: z.literal("custom-banner"), mode: z.enum(["upload", "wear", "off", "remove"]),
+      data: z.string().max(400_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).optional() }).strict(),
     z.object({ action: z.literal("tags"), ids: z.array(z.string().regex(/^tag\.[a-z0-9-]{1,30}$/)).max(3) }).strict(),
   ]),
   "tracked:add": z.object({

@@ -778,3 +778,14 @@ button.guide-page:hover { background: var(--accent-soft); }
 .tag-pick.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .tag-pick.locked { opacity: 0.5; cursor: default; }
 .tag-pick.locked .ptag { filter: grayscale(1); }
+
+/* VIP photo banners */
+.life-hero-banner.photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-banner { margin-bottom: 14px; padding: 12px; border-radius: 14px; border: 1px solid color-mix(in srgb, #f59e0b 45%, var(--border)); background: color-mix(in srgb, #f59e0b 6%, var(--surface)); }
+.photo-banner.locked { opacity: 0.75; }
+.photo-banner-row { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.photo-banner-preview { position: relative; width: 288px; aspect-ratio: 3.6; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); background: var(--surface-hover); display: grid; place-items: center; padding: 0; cursor: pointer; }
+.photo-banner-preview:disabled { cursor: default; }
+.photo-banner-preview.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.photo-banner-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-banner-actions { display: flex; gap: 8px; }
