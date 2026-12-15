@@ -665,3 +665,24 @@ button.guide-page:hover { background: var(--accent-soft); }
 .life-banner-edit { position: absolute; top: 10px; right: 12px; z-index: 2; }
 .life-hero.has-banner > .life-hero-banner { position: absolute; inset: 0; display: block; }
 .life-hero > .life-banner-edit.btn { position: absolute; }
+
+/* Themes 2026-12-15: compact picker that opens into a grid of theme tiles */
+.theme-picker { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.theme-compact { display: flex; align-items: center; gap: 14px; }
+.theme-compact .theme-tile { width: 180px; flex: none; }
+.theme-compact-text { flex: 1; }
+.theme-panel { display: flex; flex-direction: column; gap: 10px; animation: rise 220ms cubic-bezier(.2, .8, .2, 1) both; }
+.theme-panel-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+.theme-tile { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 40px; padding: 0 12px; border-radius: 9px;
+  border: 2px solid transparent; font-size: 12.5px; font-weight: 600; text-align: left; transition: transform 120ms, box-shadow 120ms; box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.18); }
+.theme-tile:hover:not(:disabled) { transform: translateY(-1px) scale(1.02); }
+.theme-tile.on { box-shadow: 0 0 0 3px var(--accent-soft); }
+.theme-tile.locked .theme-tile-name { opacity: 0.6; }
+.theme-tile-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.theme-dots { display: inline-flex; gap: 4px; flex: none; }
+.theme-dots i { width: 9px; height: 9px; border-radius: 50%; display: block; }
+.theme-lock { position: absolute; right: 6px; top: 2px; font-size: 9px; }
+.theme-tile.locked .theme-dots { margin-right: 10px; }
+.theme-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); font-size: 12.5px; }
+.theme-confirm > span { flex: 1; }
