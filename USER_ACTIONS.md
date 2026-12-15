@@ -2,6 +2,18 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Profile upgrades (2026-12-15, app 0.3.6)
+
+### ☐ A57. Update the backend for @ handles and tags, then release 0.3.6 — free, about 5 minutes
+After the pull request "Profile tags next to the display name" is merged, open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+It ends with "Done" and no red errors. This gives everyone an @ automatically and adds the tags. Then release 0.3.6 the usual way (GitHub > Actions > Release). If A55 isn't done yet, this one covers it too (same command). The later profile items (VIP photo banners, borders, follower achievements) will add one more step like this when they're built.
+
 ## Downtime (2026-12-15, app 0.3.5)
 
 ### ☐ A55. Update the backend so Downtime works, then release 0.3.5 — free, about 5 minutes
