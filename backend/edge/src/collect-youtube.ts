@@ -10,8 +10,11 @@ export const YOUTUBE_CATEGORIES: Record<string, string> = {
   "2": "Autos & Vehicles", "15": "Pets & Animals", "19": "Travel & Events",
 };
 
-/** US-based, English-language videos with English titles (see backend/integrations/src/focus/language.ts). */
-export const CONTENT_FOCUS = "us-en";
+/** North American (US / Canada), English-language videos (see backend/integrations/src/focus/language.ts). */
+export const CONTENT_FOCUS = "na-en";
+
+/** Charts read each run: mostly North America (Jackson, 2026-12-15). About 30 of the free 10,000 daily quota units each. */
+export const YOUTUBE_REGIONS = ["US", "CA"] as const;
 
 const SPEC: JobSpec = { name: "collect-youtube", platform: "youtube", everyMinutes: 180, respectsPause: true };
 
@@ -21,8 +24,8 @@ serve(async (req) => {
   const trigger = await authorize(req, db);
   if (!trigger) return json(401, { error: "unauthorized" });
 
-  // The app focuses on the United States (Jackson, 2026-12-14); the old app_state.youtube_regions setting is no longer read.
-  const regions = ["US"];
+  // The app focuses on North America (Jackson, 2026-12-14 and 12-15); the old app_state.youtube_regions setting is no longer read.
+  const regions = YOUTUBE_REGIONS;
 
   const adapter = new YoutubeAdapter();
   const ctx: AdapterContext = { log, fetch, now: () => new Date(), secret: async (name) => env(name) ?? null };

@@ -15,6 +15,9 @@ serve(async (req) => {
   const db = serviceClient();
   const trigger = await authorize(req, db);
   if (!trigger) return json(401, { error: "unauthorized" });
+  // {"full": true} (sent by the Discover reset) also fetches clips, whatever the hour.
+  const body = (await req.json().catch(() => null)) as { full?: unknown } | null;
+  const full = body?.full === true;
 
   const adapter = new TwitchAdapter();
   const ctx: AdapterContext = { log, fetch, now: () => new Date(), secret: async (name) => env(name) ?? null };
@@ -22,9 +25,10 @@ serve(async (req) => {
   const store = supabaseCollectionStore(db);
 
   const status = await runJob(SPEC, trigger, supabaseJobStore(db), log, async (runId) => {
-    // English streams and clips only (US focus). Twitch has no country field, so language is the closest filter.
-    const jobs: CollectJob[] = [{ platform: "twitch", kind: "top_streams", params: { pages: 2, focus: "us-en" } }];
-    if (includeClips(trigger, new Date())) jobs.push({ platform: "twitch", kind: "top_clips", params: { games: 10, clipsPerGame: 40, hours: 24, focus: "us-en" } });
+    // English streams and clips only (North America focus). Twitch has no country field, so language and tags are the
+    // closest filter. Three pages (300 streams) because the stricter filter leaves fewer of them.
+    const jobs: CollectJob[] = [{ platform: "twitch", kind: "top_streams", params: { pages: 3, focus: "na-en" } }];
+    if (full || includeClips(trigger, new Date())) jobs.push({ platform: "twitch", kind: "top_clips", params: { games: 10, clipsPerGame: 40, hours: 24, focus: "na-en" } });
     let itemsIn = 0, itemsNew = 0;
     const errors: string[] = [];
     for (const job of jobs) {

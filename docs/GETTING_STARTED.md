@@ -93,6 +93,7 @@ Tips:
 
 - Click any video, stream or creator to open it on its own website.
 - Click the **star** next to anything to save it. Find it later under **Saved**.
+- **English only**: Trending Now, Emerging Trends, Trending Videos, Trending Topics and Highlights have an **English only** tick box in the filter bar (on by default). It hides videos, streams, hashtags and highlights that aren't in English. If one still slips through, click the small **✕** next to it to hide it; **Show again** in the filter bar brings back everything you hid. Both are remembered on your PC.
 - Click the **Refresh** button (top right) or press **Ctrl+R** to reload a page.
 - Press **?** to see every keyboard shortcut.
 - Press **F11** for full screen, **Esc** to leave it.
@@ -120,6 +121,17 @@ If it says the channel wasn't found, check the handle on your channel page and t
 5. Click **Check now**. Your TikTok numbers appear.
 
 Trendscope never sees your TikTok password and can't post or change anything. You can remove it any time with **Remove**. TikTok linking only works once TikTok has approved the app; if it doesn't work yet, try again later.
+
+**YouTube Analytics (optional, for watch time and retention):**
+
+1. Link your YouTube handle first (above).
+2. In the **YouTube** box, click **Connect YouTube Analytics**. Your browser opens Google's sign-in page.
+3. Pick the Google account that owns your channel. If Google says it hasn't verified the app, click **Advanced**, then **Go to Trendscope**.
+4. Leave every box ticked and click **Continue**. When the page says **"YouTube connected"**, go back to the app and click **Check now**.
+
+It's read-only: Trendscope can't upload, delete or change anything, and never sees your Google password.
+
+**Per-video stats:** in **All your videos**, click any video to open its stats: views, interactions (likes + comments + shares), engagement rate, and with YouTube Analytics also watch time, average % viewed, the retention curve (where viewers stop watching) and subscribers it brought in. Click it again to close it. Numbers a platform doesn't share show as **Not available** with the reason (for example, returning viewers: neither YouTube's nor TikTok's official API shares them).
 
 ## 9. Track accounts
 

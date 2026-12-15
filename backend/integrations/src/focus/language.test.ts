@@ -1,6 +1,6 @@
 // Titles below are made up for the tests (TEST DATA ONLY).
 import { describe, expect, it } from "vitest";
-import { isEnglishCode, looksEnglish, usEnglishFocus } from "./language";
+import { isEnglishCode, looksEnglish, northAmericaFocus, usEnglishFocus } from "./language";
 
 describe("US / English focus", () => {
   it("recognises English language codes", () => {
@@ -36,5 +36,32 @@ describe("US / English focus", () => {
     expect(usEnglishFocus({ languages: ["en"], title: "Test Video", country: "GB" })).toEqual({ keep: false, reason: "country" });
     expect(usEnglishFocus({ languages: ["en"], title: "Test Video", country: "US" })).toEqual({ keep: true });
     expect(usEnglishFocus({ languages: [null], title: "Test Video", country: null })).toEqual({ keep: true });
+  });
+});
+
+describe("North America focus (2026-12-15)", () => {
+  it("accepts US and Canada, rejects other countries", () => {
+    expect(northAmericaFocus({ languages: ["en"], title: "Test Video", country: "CA" })).toEqual({ keep: true });
+    expect(northAmericaFocus({ languages: ["en"], title: "Test Video", country: "us" })).toEqual({ keep: true });
+    expect(northAmericaFocus({ languages: ["en"], title: "Test Video", country: "IN" })).toEqual({ keep: false, reason: "country" });
+    expect(northAmericaFocus({ languages: ["en"], title: "Test Video", country: "MX" })).toEqual({ keep: false, reason: "country" });
+  });
+
+  it("asks for English evidence when strict and the country is unknown", () => {
+    expect(northAmericaFocus({ languages: [null], title: "TESTBAND - 'NOVA' M/V", strict: true })).toEqual({ keep: false, reason: "unsure" });
+    expect(northAmericaFocus({ languages: ["en"], title: "TESTBAND - 'NOVA' M/V", strict: true })).toEqual({ keep: true });
+    expect(northAmericaFocus({ languages: [null], title: "TESTBAND - 'NOVA'", description: "Watch the new video from the band", strict: true })).toEqual({ keep: true });
+    expect(northAmericaFocus({ languages: [null], title: "TESTBAND - 'NOVA' M/V" })).toEqual({ keep: true });
+  });
+
+  it("drops foreign descriptions unless the language code says English", () => {
+    const description = "Suscríbete al canal para más videos como este, gracias por ver";
+    expect(northAmericaFocus({ languages: [null], title: "TESTBAND", description, strict: true })).toEqual({ keep: false, reason: "description" });
+    expect(northAmericaFocus({ languages: ["en"], title: "TESTBAND", description, strict: true })).toEqual({ keep: true });
+  });
+
+  it("drops Twitch streams tagged with another language or region", () => {
+    expect(northAmericaFocus({ languages: ["en"], title: "chill games tonight", tags: ["English", "Español"] })).toEqual({ keep: false, reason: "tag" });
+    expect(northAmericaFocus({ languages: ["en"], title: "chill games tonight", tags: ["English", "FPS"] })).toEqual({ keep: true });
   });
 });
