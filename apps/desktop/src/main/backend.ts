@@ -570,6 +570,15 @@ export function parseProfile(d: Row): MyProfile {
     bannerId: strOrNull(d["bannerId"]),
     customBanner: strOrNull(d["customBanner"]),
     customBannerOn: d["customBannerOn"] === true,
+    borderId: strOrNull(d["borderId"]),
+    borderDrop: (() => {
+      const bd = (d["borderDrop"] && typeof d["borderDrop"] === "object" ? d["borderDrop"] : {}) as Row;
+      return {
+        borderIds: Array.isArray(bd["borderIds"]) ? (bd["borderIds"] as unknown[]).filter((x): x is string => typeof x === "string") : [],
+        startedAt: String(bd["startedAt"] ?? ""),
+        nextAt: String(bd["nextAt"] ?? ""),
+      };
+    })(),
     themeId: strOrNull(d["themeId"]),
     isVip: d["isVip"] === true,
     isBeta: d["isBeta"] === true,
@@ -586,7 +595,7 @@ export function parseProfile(d: Row): MyProfile {
 }
 
 const PROFILE_RPC: Record<IpcRequest<"profile:act">["action"], string> = {
-  username: "set_my_username", handle: "set_my_handle", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards", tags: "set_my_tags", "custom-banner": "set_my_custom_banner",
+  username: "set_my_username", handle: "set_my_handle", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards", tags: "set_my_tags", "custom-banner": "set_my_custom_banner", border: "equip_border",
 };
 /** One profile change through its database function; returns why it was refused (null = done) and the fresh profile. */
 export async function profileAct(req: IpcRequest<"profile:act">): Promise<ProfileActResult> {
@@ -597,6 +606,7 @@ export async function profileAct(req: IpcRequest<"profile:act">): Promise<Profil
     : req.action === "banner" ? { p_banner: req.id }
     : req.action === "unlock-theme" || req.action === "theme" ? { p_theme: req.id }
     : req.action === "tags" ? { p_tags: req.ids }
+    : req.action === "border" ? { p_border: req.id }
     : req.action === "custom-banner" ? { p_mode: req.mode, p_data: req.data ?? null }
     : { p_items: req.ids };
   const { data, error } = await db().rpc(PROFILE_RPC[req.action], args);

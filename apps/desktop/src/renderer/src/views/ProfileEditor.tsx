@@ -8,7 +8,7 @@ import { AVATAR_CROP, CropModal, checkImageFile } from "../components/Cropper";
 import { play } from "../lib/sound";
 import { Paused, useDowntime } from "../lib/downtime";
 
-export type EditorTab = "name" | "picture" | "banner" | "tags";
+export type EditorTab = "name" | "picture" | "banner" | "border" | "tags";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric" });
 
 /**
