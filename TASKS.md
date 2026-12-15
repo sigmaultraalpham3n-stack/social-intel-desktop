@@ -6,6 +6,17 @@
 - [x] Banners: 50 generated + 13 special/reward banners, picker, 5-every-5-days drop UI, reward claims (branch claude/banners)
 - [x] Themes: 34 themes, compact expandable picker in Settings, 10 free unlocks, VIP all (branch claude/themes)
 - [ ] Merge PRs, deploy migration 000040, release (Jackson, USER_ACTIONS A38-A39)
+## Per-video analytics in Performance (2026-12-15, branch claude/performance-video-analytics)
+- [x] YouTube Analytics client (per-video, channel 28 days, retention curve) + Google sign-in function, tests
+- [x] Migration: own_video_analytics, views, tokens removed with the account
+- [x] Expandable video rows, Audience row, retention chart, Not available reasons
+- [ ] Google Cloud OAuth client + secrets, merge, deploy, connect (Jackson, USER_ACTIONS A41)
+
+## Cut foreign content + reset (2026-12-15)
+- [x] North America focus: US + Canada YouTube charts, stricter English rules, Twitch language/region tags (branch claude/project-thread-up0hg0-north-america)
+- [x] English only filter + hide button on Trending Now, Emerging, Videos, Topics, Highlights (branch claude/project-thread-up0hg0-english-filter)
+- [x] Start Discover fresh button for owner / co-owners, migration 20261215031000 + DB test (branch claude/project-thread-up0hg0-reset), app 0.2.2
+- [ ] Deploy the backend (Jackson)
 
 ## Trendscope rename + website (2026-12-14)
 - [x] Rename app, installer, shortcuts, Guide; keep appId, data folder and update feed (tests)

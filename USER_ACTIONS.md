@@ -15,6 +15,51 @@ Open a new PowerShell window and run these one at a time:
 4. `pnpm.cmd install`
 5. `node scripts/deploy-backend.mjs`
 Then rebuild the app the usual way (Actions > Release, or `pnpm.cmd release:win`).
+## Per-video analytics in Performance (2026-12-15)
+
+### ☐ A41. Switch on YouTube Analytics sign-in (Google) — free, about 10 minutes
+**Why:** watch time, retention (average % viewed and the retention curve) and per-video subscribers only come from YouTube's official Analytics API, which needs a read-only Google sign-in. Everything else in the new Performance view works without this step.
+1. Open **https://console.cloud.google.com** and, in the project picker at the top, choose **social-intel** (the project that holds your YouTube API key).
+2. In the search bar at the top type **YouTube Analytics API**, open it and click **Enable**.
+3. Left menu (☰): **Google Auth Platform** → **Branding** (click **Get started** if asked). App name `Trendscope`, user support email = your Gmail, Audience **External**, contact email = your Gmail, tick the agreement, **Create**. For **App home page** and **Privacy policy** you can use `https://trendscopeapp.github.io`.
+4. **Data Access** → **Add or remove scopes** → in "Manually add scopes" paste both lines below, click **Add to table**, then **Update** and **Save**:
+   `https://www.googleapis.com/auth/youtube.readonly`
+   `https://www.googleapis.com/auth/yt-analytics.readonly`
+5. **Audience** → under Publishing status click **Publish app** → **Confirm**. (In "Testing" Google signs everyone out every 7 days. If the button is greyed out, instead click **+ Add users** under Test users, add your Gmail, and you'll need to press Reconnect in the app once a week.)
+6. **Clients** → **+ Create client** → Application type **Web application**, name `Trendscope`. Under **Authorized redirect URIs** click **+ Add URI** and paste `https://ikcovmwyijzkafqzouqb.supabase.co/functions/v1/google-oauth`. Click **Create**. Click **Download JSON** right away (the secret is shown only once). Don't paste either value in chat.
+7. Open **https://supabase.com/dashboard/project/ikcovmwyijzkafqzouqb/functions/secrets** and add two secrets: `GOOGLE_CLIENT_ID` = the Client ID, `GOOGLE_CLIENT_SECRET` = the Client secret. Click **Save**.
+8. Deploy the backend (after the PR is merged). Open PowerShell and run these one at a time:
+   ```
+   cd C:\Users\Katie\Claude\social-intel-desktop
+   git checkout main
+   git pull
+   node scripts/deploy-backend.mjs
+   ```
+9. In the app: **Performance** → YouTube box → **Connect YouTube Analytics**. Pick the Google account that owns @4fourqx. Google will say "Google hasn't verified this app": click **Advanced** → **Go to Trendscope (unsafe)** (it's your own app) → leave every box ticked → **Continue**. Back in the app press **Check now**.
+If Google asks for a card or billing account at any point: stop and tell Claude.
+
+## Cut foreign content and reset (2026-12-15)
+
+### ☐ A38. Merge the three pull requests, in order — free
+On github.com > social-intel-desktop > **Pull requests**, open each one, click **Merge pull request** > **Confirm merge**, in this order:
+1. "Scan mostly North America and cut foreign content"
+2. "English only filter on the Discover tabs"
+3. "Start Discover fresh button (owner and co-owners)"
+Each one builds on the one before, so merging out of order shows extra changes.
+
+### ☐ A39. Update the cloud backend — free
+Open a **new** PowerShell window and run these one line at a time:
+```
+cd C:\Users\Katie\Claude\social-intel-desktop
+git checkout main
+git pull
+pnpm.cmd install
+node scripts/deploy-backend.mjs
+```
+The stricter North America filter starts with the next collection (within the hour). Old foreign items fade out within about a day, or press the reset button after A40.
+
+### ☐ A40. Publish 0.2.2 — free
+social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait for the green tick (about 10 minutes). Everyone's app offers the update. Then Settings > **Start Discover fresh** > **Reset Discover…** > **Yes, start fresh** if you want a clean slate straight away.
 
 ## Trendscope rename and website (2026-12-14)
 

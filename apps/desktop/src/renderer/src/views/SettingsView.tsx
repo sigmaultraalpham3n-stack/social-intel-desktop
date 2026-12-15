@@ -9,6 +9,7 @@ import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
 import { ViewersCard } from "./ViewersCard";
 import { LifetimeTeaser } from "./LifetimeView";
 import { ThemePicker } from "./ThemePicker";
+import { ResetCard } from "./ResetCard";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
@@ -41,6 +42,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
       <BackgroundCard owner={owner} />
       {owner && <ScheduleCard />}
       {owner && <BudgetCard />}
+      {owner && <ResetCard />}
       {owner && <ViewersCard />}
       {!owner && (
         <Card span={5} i={3} title="Your own space" icon="eye" sub="Everything you save, track or link is yours alone.">
