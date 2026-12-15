@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-15
+- Performance: per-video analytics (migration 20261215000101, Edge Function google-oauth). Click any video in "All your videos" to expand it: views, interactions (likes + comments + shares), engagement rate, average % viewed, average view duration, watch time, shares, subscribers gained/lost, the audience-retention curve with the biggest drop-off marked, and views over time. New "Audience" row: returning viewers (shown as Not available, see Known Limitations), total interactions and engagement, retention weighted by views, 28-day watch time, total views. YouTube Analytics comes from a read-only Google sign-in ("Connect YouTube Analytics"); tokens live in Vault and are deleted when the account is removed (also TikTok's now). The videos table gains Interactions, Engagement and Avg % viewed columns.
+
 ## 2026-12-14
 - App 0.2.1: renamed to Trendscope (installer, exe, shortcuts, window, Guide, What's new). Existing installs update in place: same appId, same data folder, old shortcuts replaced. Release workflow also publishes SocialIntel-named copies for 0.2.0 updaters and old links. Updater accepts the download repo under its new name (trendscope). Discord setup renamed. Website (GitHub Pages) in the download repo's docs/.
 - Discord server setup tool (`scripts/discord-setup`): one command creates the Social Intel server layout (name, icon, 6 roles, 4 categories, 12 channels, permissions, safety settings) and every info post (welcome, rules, announcements, download, instructions, help, feedback, giveaways, beta, staff guide). Re-runnable: edits its own posts instead of duplicating. No dependencies, $0.

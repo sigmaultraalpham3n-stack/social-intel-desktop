@@ -24,6 +24,8 @@ export interface DesktopApi {
   };
   query(q: DataQuery): Promise<DataResult>;
   connectTikTok(): Promise<{ opened: boolean }>;
+  /** Opens Google's read-only sign-in for YouTube Analytics (watch time, retention, per-video analytics). */
+  connectYouTube(): Promise<{ opened: boolean }>;
   saved: {
     set(entityType: SavedEntityType, entityId: string, saved: boolean): Promise<{ saved: boolean }>;
     ids(): Promise<string[]>;

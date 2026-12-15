@@ -1,5 +1,12 @@
 # Known Limitations
 
+## Per-video analytics (2026-12-15)
+- Returning viewers are shown as "Not available": YouTube shows new / returning (now casual / regular) viewers only inside YouTube Studio, with no official API metric, and TikTok's Display API doesn't have it either. The app doesn't estimate it.
+- TikTok videos show views, likes, comments and shares only (and interactions / engagement computed from them). TikTok's Display API has no watch time, retention or audience data.
+- YouTube Analytics numbers lag about 2 days behind (YouTube's processing). Retention curves need enough views; small or brand-new videos may show none.
+- Retention curves are refreshed for the 10 newest videos per check, each at most once a day.
+- The Google sign-in is an unverified app: each person sees Google's "hasn't verified this app" screen, and Google caps unverified apps at 100 users. If the app can't be published (stays in "Testing"), Google signs people out every 7 days. Passing Google's free verification removes both.
+
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
 - The old name stays where nobody sees it: appId, the data folder %APPDATA%\Social Intel, repository social-intel-desktop, Supabase, and the email subject tags.
@@ -13,7 +20,7 @@
   - Resend Free: 100 emails a day, 3,000 a month, and the test sender only delivers to the Resend account's own address (fine, since only Jackson receives feedback and access emails).
   - GitHub Actions: 2,000 free minutes a month for private repos and Windows minutes count double, so one release costs about 20 of them. Downloads from the public repo are free.
 - Public videos of channels someone tracks join the shared trend pool (without saying who tracked them).
-- TikTok tokens stay in the vault after a person removes TikTok (they can no longer be used by the app). TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
+TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
 - Request access has no captcha: spam is limited to 5 requests per internet connection per hour and 200 waiting requests.
 - Manual "Check now" runs show up as job runs in data quality.
 - The installer is unsigned, so Windows SmartScreen shows "Windows protected your PC" (the guide explains More info > Run anyway).

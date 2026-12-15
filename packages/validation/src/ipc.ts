@@ -22,6 +22,7 @@ export const dataQuerySchema = z.discriminatedUnion("view", [
   z.object({ view: z.literal("genres") }).strict(),
   z.object({ view: z.literal("status") }).strict(),
   z.object({ view: z.literal("own") }).strict(),
+  z.object({ view: z.literal("own_video"), itemId: z.string().uuid() }).strict(),
   z.object({ view: z.literal("item_history"), itemId: z.string().uuid() }).strict(),
   z.object({ view: z.literal("topic_history"), topicId: z.string().uuid() }).strict(),
   z.object({ view: z.literal("saved") }).strict(),
@@ -106,6 +107,7 @@ export type DataResult =
   | { view: "items" | "creators" | "topics" | "genres"; rows: Row[] }
   | { view: "status"; jobs: Row[]; counts: Row[]; budget: Row[]; flags: Row[] }
   | { view: "own"; accounts: Row[]; history: Row[]; content: Row[]; link: { youtubeHandle: string | null; youtubeError: string | null } }
+  | { view: "own_video"; history: Row[]; retention: { at: number; ratio: number; relative: number | null }[] | null; retentionAt: string | null }
   | { view: "item_history"; scores: Row[]; observations: Row[] }
   | { view: "topic_history"; rows: Row[] }
   | { view: "saved"; rows: Row[] }
@@ -175,6 +177,7 @@ export const ipcSchemas = {
   "auth:sign-out": z.undefined(),
   "data:query": dataQuerySchema,
   "own:connect-tiktok": z.undefined(),
+  "own:connect-youtube": z.undefined(),
   "saved:set": z.object({ entityType: z.enum(SAVED_ENTITY_TYPES), entityId: z.string().uuid(), saved: z.boolean() }).strict(),
   "saved:list-ids": z.undefined(),
   "alerts:mark-read": z.object({ ids: z.array(z.number().int().positive()).max(500).optional() }).strict(),
@@ -246,6 +249,7 @@ export interface IpcResponses {
   "auth:sign-out": AuthStatus;
   "data:query": DataResult;
   "own:connect-tiktok": { opened: boolean };
+  "own:connect-youtube": { opened: boolean };
   "saved:set": { saved: boolean };
   "saved:list-ids": string[];
   "alerts:mark-read": { updated: number };

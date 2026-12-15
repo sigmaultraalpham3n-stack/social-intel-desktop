@@ -1,6 +1,12 @@
 # Progress
 
-**Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
+**Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
+
+## Per-video analytics 2026-12-15 (branch claude/performance-video-analytics)
+- Migration 20261215000101: own_video_analytics (latest lifetime analytics + retention curve per person and video, personal RLS), v_own_content gains analytics columns (shares fall back to YouTube Analytics), v_own_accounts.analytics_linked, v_own_video_history, trigger deleting Vault tokens when a connected account is removed.
+- backend/integrations own/youtube-analytics.ts (Google OAuth, reports API: per-video for up to 200 videos in one call, channel 28 days, retention curve). Edge Function google-oauth (same state flow as tiktok-oauth; links the channel and sets performance_links to the channel id). collect-own: OAuth-linked channels keep scopes/status; analytics pass in youtube-analytics-sync.ts (curves for the 10 newest, max daily).
+- Desktop: IPC own:connect-youtube, data view own_video (history + curve). Performance: Connect YouTube Analytics, Audience row, expandable rows (views/VideoDetail.tsx), lib/videoStats.ts (tests). No app version bump in this branch (other feature branches run in parallel; bump at release).
+- Waiting on Jackson: USER_ACTIONS A38 (Google client + secrets), merge, deploy.
 
 ## Trendscope rename + website 0.2.1 (2026-12-14, branch claude/project-thread-ed9ivz)
 - App renamed "Social Intel" -> "Trendscope" everywhere people see it (window, tray, sign-in, sidebar, Guide, installer Trendscope-Setup-<v>.exe, Trendscope.exe, desktop/Start shortcuts, uninstall entry). Kept on purpose: appId app.socialintel.desktop, data folder %APPDATA%\Social Intel (index.ts sets userData), Supabase names, feedback/access email subject tags, repo name social-intel-desktop.
