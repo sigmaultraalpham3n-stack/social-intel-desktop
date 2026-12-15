@@ -1,6 +1,7 @@
 import { exchangeGoogleCode, fetchMyChannel, googleAuthorizeUrl, type AdapterContext } from "@sid/integrations";
 import { caller, env, json, logger, serve, serviceClient } from "./runtime";
 import { check, upsertAccount } from "./own-store";
+import { googleRedirectUri } from "./google-redirect";
 
 /**
  * YouTube Analytics sign-in (Google, read-only) for the Performance tab.
@@ -20,7 +21,10 @@ serve(async (req) => {
   const db = serviceClient();
   const clientId = env("GOOGLE_CLIENT_ID");
   const clientSecret = env("GOOGLE_CLIENT_SECRET");
-  const redirectUri = `${env("SUPABASE_URL")}/functions/v1/google-oauth`;
+  // Google sends people back to GOOGLE_REDIRECT_URI when it's set (the website's relay page,
+  // https://trendscopeapp.github.io/oauth/google/, which forwards here) so the consent screen shows the verified
+  // website domain instead of supabase.co. Unset = the old direct address, so nothing changes until the owner switches.
+  const redirectUri = googleRedirectUri(env("GOOGLE_REDIRECT_URI"), env("SUPABASE_URL"));
   if (!clientId || !clientSecret) return json(503, { error: "YouTube Analytics sign-in isn't switched on yet (Google client id/secret not set)." });
 
   if (req.method === "POST") {

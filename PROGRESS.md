@@ -1,5 +1,11 @@
 # Progress
 
+## Google verification prep (2026-12-15, branch claude/project-thread-jm4l7t, thread "Get Google to verify the app")
+- Edge: backend/edge/src/google-redirect.ts (+ test). google-oauth uses secret GOOGLE_REDIRECT_URI (https only) as the OAuth redirect URI for both the authorize link and the code exchange; unset = old Supabase address.
+- Website (trendscopeapp.github.io PR): oauth/google/index.html relays code/state/scope/error to the google-oauth function; homepage "Connect YouTube Analytics" section + FAQ + Privacy nav link; privacy.html "Google user data" section with Limited Use statement.
+- Guide docs/integrations/GOOGLE_VERIFICATION.md (USER_ACTIONS A55): Search Console URL-prefix HTML-file verification, switch redirect, branding, demo video shot list, scope justification texts.
+- Open risk: Google may refuse github.io as an authorized domain ("Domain not found" reports). Fallback is a paid custom domain, needs Jackson's OK.
+
 ## Scan more content, stay under 500 MB (2026-12-15, branch claude/project-thread-bm29jw, app 0.3.4)
 - Migration 20261215120000_scale_scanning: public.youtube_channel_pool (service role only) + svc_scan_guard / svc_pool_seed / svc_pool_add / svc_pool_unknown / svc_pool_set_countries / svc_pool_expand_batch / svc_pool_feed_batch / svc_pool_feed_results / svc_pool_countries; app.prune_storage() (cron prune-storage 03/09/15/21 :20 UTC); public.storage_report(); schedule options/cron/get_collection_schedules gain collect-youtube-feeds (30 min, minute 2/32); collect-youtube default 120; check_data_quality watches the new job and prune-storage.
 - Edge: collect-youtube-feeds.ts (+ scan-plan.ts brakes), collect-youtube pages + knownCountries, collect-twitch TWITCH_SCAN. Integrations: youtube/feeds.ts (feed parser, featured channels, mapLimited), YoutubeAdapter kinds charts(pages) and videos(ids).
