@@ -1,6 +1,6 @@
 # Progress
 
-**Current phase:** 2026-12-15: profiles, banners, themes and faster levels built (4 PRs), waiting for merge + deploy. Earlier: YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
+**Current phase:** 2026-12-15: profiles, banners, themes and faster levels built (4 PRs), waiting for merge + deploy. Earlier: YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
 
 ## Profiles, banners, themes and levels (2026-12-15)
 - Branch per feature, each PR against main and containing the previous one: claude/levels-boosts -> claude/profiles-inventory -> claude/banners -> claude/themes. Not deployed yet (USER_ACTIONS A38-A39).
@@ -9,7 +9,6 @@
 - Banners: components/Banner.tsx draws each BannerDef as SVG (8 patterns); views/BannerPicker.tsx (drop + countdown, owned, still to find); lib/rewards.ts earnedRewards().
 - Themes: lib/theme.ts (ui.colorTheme, paintTheme sets 15 CSS tokens on <html> for non-default themes, data-theme = mode); views/ThemePicker.tsx in Settings > Appearance.
 - Screenshots (sample data): /mnt/project-files/pc-app/screens/profiles/; mock patch + scripts in /mnt/project-files/pc-app/showcase/scripts/ (mock-patch-profiles.js, shoot.cjs, steps-banners.cjs, steps-themes.cjs).
-**Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
 
 ## Per-video analytics 2026-12-15 (branch claude/performance-video-analytics)
 - Migration 20261215000101: own_video_analytics (latest lifetime analytics + retention curve per person and video, personal RLS), v_own_content gains analytics columns (shares fall back to YouTube Analytics), v_own_accounts.analytics_linked, v_own_video_history, trigger deleting Vault tokens when a connected account is removed.

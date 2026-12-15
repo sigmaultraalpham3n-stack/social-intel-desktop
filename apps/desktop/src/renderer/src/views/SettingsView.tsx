@@ -8,8 +8,8 @@ import { ROLE_LABEL, useIsAdmin, useRole } from "../lib/role";
 import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
 import { ViewersCard } from "./ViewersCard";
 import { LifetimeTeaser } from "./LifetimeView";
-import { ThemePicker } from "./ThemePicker";
 import { ResetCard } from "./ResetCard";
+import { ThemePicker } from "./ThemePicker";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
