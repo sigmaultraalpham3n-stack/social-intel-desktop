@@ -6,7 +6,7 @@
 - [x] Messages: to everyone (shown on every Overview) and to one person (branch claude/admin-messages)
 - [x] Username change by an admin with a message to the person; inventory editor (branch claude/admin-usernames-inventory, includes the profiles branch)
 - [x] VIP payments ($2.99/month): built with the Buy button hidden until a payment link is set (branch claude/vip-payments)
-- [ ] Stripe account, Payment Link, webhook secret (Jackson, later: USER_ACTIONS A41)
+- [ ] Stripe account, Payment Link, webhook secret (Jackson, later: USER_ACTIONS A45)
 ## Profiles, banners, themes and levels (2026-12-15)
 - [x] Faster levels (90 s to L2, max 1 h per level), live 5-second counting, achievement boosts (½ / 1 level), level chip and level-up toast (branch claude/levels-boosts)
 - [x] Profiles: unique username with filter and 14-day rule, picture, inventory, admin helpers, VIP/beta stubs (branch claude/profiles-inventory, migration 000040, 8 DB tests)
