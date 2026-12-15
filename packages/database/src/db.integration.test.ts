@@ -1004,7 +1004,12 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       for (const h of [1, 2, 60, 61, 62]) {
         await client.query("insert into public.content_observations (item_id, observed_at, views, source_provider, source_endpoint) values ($1, now() - make_interval(hours => $2), 1, 'test', 'test')", [fresh, h]);
       }
+      const cr = (await client.query<{ id: string }>("insert into public.creators (platform_id, external_id, last_seen_at) values ('youtube', $1, now()) returning id", [UC(8)])).rows[0]!.id;
+      for (const h of [1, 72]) {
+        await client.query("insert into public.creator_scores (creator_id, computed_at, score, components) values ($1, now() - make_interval(hours => $2), 50, '{}')", [cr, h]);
+      }
       const r = (await client.query("select app.prune_storage() as r")).rows[0].r;
+      expect((await client.query("select count(*)::int as n from public.creator_scores where creator_id = $1", [cr])).rows[0].n).toBe(1);
       expect(r.tight).toBe(false);
       const left = (await client.query("select external_id from public.content_items order by 1")).rows.map((x) => x.external_id);
       expect(left).toEqual(["TEST-fresh", "TEST-high-old", "TEST-own", "TEST-saved-old", "TEST-tracked-old"]);
