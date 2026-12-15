@@ -1,6 +1,12 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.1",
+    items: [
+      { title: "Discord", text: "Once the Trendscope Discord is open, a small Join Discord card shows at the bottom of the Overview, and reporting a Problem in Feedback points you there for a quicker answer." },
+    ],
+  },
+  {
     version: "0.3.0",
     items: [
       { title: "Your profile", text: "Pick a username and a profile picture in Lifetime > Edit profile. Your inventory shows the banners and themes you own." },

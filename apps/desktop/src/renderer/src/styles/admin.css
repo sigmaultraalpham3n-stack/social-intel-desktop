@@ -83,3 +83,14 @@
 .chip-x { padding: 0 2px; color: var(--text-3); font-size: 14px; line-height: 1; }
 .chip-x:hover { color: var(--bad); }
 .rollout.rollout-paused { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }
+
+/* Discord invite (Overview strip, Feedback > Problem note). Follows the theme; only the button and mark use Discord's blurple. */
+.discord-strip, .discord-note { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.discord-strip { margin-top: 14px; padding: 10px 12px 10px 14px; background: linear-gradient(90deg, color-mix(in srgb, #5865f2 12%, transparent), transparent 55%), var(--surface); }
+.discord-note { margin: 0 0 12px; padding: 10px 12px; background: color-mix(in srgb, #5865f2 9%, var(--surface-2)); border-color: color-mix(in srgb, #5865f2 35%, var(--border)); }
+.discord-mark { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 9px; color: #fff; background: #5865f2; }
+.discord-copy { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.btn.discord-btn { background: #5865f2; border-color: #5865f2; color: #fff; font-weight: 600; flex: none; }
+.btn.discord-btn:hover { background: #4752c4; border-color: #4752c4; }
+.discord-hide { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border: 0; border-radius: 7px; background: transparent; color: var(--text-3); cursor: pointer; }
+.discord-hide:hover { background: var(--surface-2); color: var(--text); }

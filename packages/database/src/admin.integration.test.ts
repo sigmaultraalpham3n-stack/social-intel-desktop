@@ -224,4 +224,21 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     await asUser(PENDING);
     expect((await one("select public.vip_offer() as o")).o).toBeNull();
   });
+
+  it("only the owner sets the Discord invite; everyone with access sees it", async () => {
+    await asUser(MEMBER);
+    expect((await one("select public.community_links() as o")).o).toEqual({ discordInvite: null });
+    await expectFail("select public.admin_set_discord_invite('https://discord.gg/AbC123')", [], /Only the owner/);
+    await asUser(CO);
+    await expectFail("select public.admin_set_discord_invite('https://discord.gg/AbC123')", [], /Only the owner/);
+    await asUser(OWNER);
+    await expectFail("select public.admin_set_discord_invite('https://evil.test/AbC123')", [], /Discord invite/);
+    expect((await one("select public.admin_set_discord_invite(' https://discord.gg/AbC123 ') as o")).o).toEqual({ discordInvite: "https://discord.gg/AbC123" });
+    await asUser(MEMBER);
+    expect((await one("select public.community_links() as o")).o).toEqual({ discordInvite: "https://discord.gg/AbC123" });
+    await asUser(PENDING);
+    expect((await one("select public.community_links() as o")).o).toBeNull();
+    await asUser(OWNER);
+    expect((await one("select public.admin_set_discord_invite('') as o")).o).toEqual({ discordInvite: null });
+  });
 });

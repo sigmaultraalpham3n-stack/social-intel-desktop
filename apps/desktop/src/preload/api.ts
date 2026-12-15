@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -99,6 +99,14 @@ export interface DesktopApi {
     /** Owner only: the payment page and the manage-subscription page ("" clears). */
     setVipLinks(paymentLink: string, manageLink: string): Promise<VipOffer | null>;
     vipPayments(userId?: string): Promise<VipPayment[]>;
+    /** Owner only: the Discord invite shown on the Overview card and the Feedback note ("" clears and hides both). */
+    setDiscordInvite(link: string): Promise<CommunityLinks | null>;
+  };
+  community: {
+    /** null before the backend update; discordInvite null = no Discord card or note. */
+    links(): Promise<CommunityLinks | null>;
+    /** Opens the Discord invite in the browser (or the Discord app). */
+    openDiscord(): Promise<{ opened: boolean }>;
   };
   vip: {
     /** null before the backend update; paymentLink null = no Buy button yet. */
