@@ -38,8 +38,10 @@ const FOREIGN = new Set(
     "quien desde todo nos todos uno les ni contra otros ese eso ellos esto antes algunos qué unos yo otro otras otra él tanto esa estos mucho " +
     "nada muchos cual poco ella estar estas algunas algo nosotros mi tu te ahora nuevo nueva hoy vida amor así cómo quién porque " +
     "de en con se sin mejor mejores jugando hacer hice hago parte capítulo capitulo cancion canción mira miren " +
+    "semana hoy ayer amigos juego jugadas partida nuevo reaccionando reaccion reacción momentos mañana noche " +
     // Portuguese
     "não uma com os das dos isso você meu minha seu sua pelo pela até já está são muito foi ser tem vai " +
+    "aos ao da pra pro melhores reagindo jogo jogando hoje ontem novo nova vídeo galera " +
     // French
     "des du et une est qui pour dans pas sur au avec il je ne vous sont c'est j'ai mais ça très " +
     // German
