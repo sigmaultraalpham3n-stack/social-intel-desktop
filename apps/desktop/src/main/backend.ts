@@ -4,8 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, type MyProfile, type ProfileActResult, type IpcRequest } from "@sid/validation";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, type DiscoverResetInfo, type DiscoverResetResult, retentionPoints } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, type MyProfile, type ProfileActResult, type IpcRequest, type DiscoverResetInfo, type DiscoverResetResult, retentionPoints } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,

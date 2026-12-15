@@ -2,8 +2,7 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, myProfile, profileAct, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
-  alertRules, authStatus, budgetCaps, connectTikTok, connectYouTube, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, resetDiscover, discoverResetInfo, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
+  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, myProfile, profileAct, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback, connectYouTube, resetDiscover, discoverResetInfo
 } from "./backend";
 import { adminHandlers } from "./admin";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
