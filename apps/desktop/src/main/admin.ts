@@ -1,4 +1,5 @@
-import type { AdminInventory, AdminIpcResponses, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
+import { shell } from "electron";
+import type { AdminInventory, AdminIpcResponses, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
 
 /**
@@ -15,7 +16,7 @@ const ROLES = ["owner", "co_owner", "member", "pending"] as const;
 
 /** Errors raised by the database are written for people ("Only the owner can …"); pass those through as-is. */
 function fail(what: string, message: string): never {
-  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Use at|Only letters|Include at least|That name|That username)/.test(message)) throw new Error(message);
+  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Use at|Only letters|Include at least|That name|That username|Paste the full)/.test(message)) throw new Error(message);
   throw new Error(friendlyRpcError(what, message));
 }
 
@@ -117,6 +118,43 @@ export async function inventory(userId: string): Promise<AdminInventory> {
   };
 }
 
+export async function vipOffer(): Promise<VipOffer | null> {
+  const { data, error } = await db().rpc("vip_offer");
+  if (error || !data || typeof data !== "object") return null;
+  const d = data as Row;
+  return { paymentLink: str(d["paymentLink"]), manageLink: str(d["manageLink"]), priceCents: num(d["priceCents"]) || 299 };
+}
+
+/** Only https links on the provider's page are opened (the database also checks the stored link). */
+const safeHttps = (u: string) => { try { return new URL(u).protocol === "https:"; } catch { return false; } };
+
+/**
+ * Opens the payment page in the browser with this login's id (so the payment is matched to them even if they type
+ * another email) and their email filled in. Stripe Payment Links read client_reference_id and prefilled_email.
+ */
+export async function vipCheckout(): Promise<{ opened: boolean }> {
+  const offer = await vipOffer();
+  const { data } = await db().auth.getSession();
+  const user = data.session?.user;
+  if (!offer?.paymentLink || !user || !safeHttps(offer.paymentLink)) return { opened: false };
+  const url = new URL(offer.paymentLink);
+  url.searchParams.set("client_reference_id", user.id);
+  if (user.email) url.searchParams.set("prefilled_email", user.email);
+  await shell.openExternal(url.toString());
+  return { opened: true };
+}
+
+export async function vipPayments(userId?: string): Promise<VipPayment[]> {
+  const { data, error } = await db().rpc("admin_vip_payments", { p_user: userId ?? null, p_limit: 200 });
+  if (error) fail("payments", error.message);
+  const KINDS = ["paid", "renewed", "cancelled", "refunded"] as const;
+  return (Array.isArray(data) ? (data as Row[]) : []).map((p) => ({
+    id: num(p["id"]), at: String(p["at"]), userId: str(p["userId"]), email: str(p["email"]), username: str(p["username"]),
+    kind: KINDS.find((k) => k === p["kind"]) ?? "paid", amountCents: p["amountCents"] === null ? null : num(p["amountCents"]), currency: str(p["currency"]),
+    matched: p["matched"] === true, provider: String(p["provider"] ?? "stripe"),
+  }));
+}
+
 export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
   "admin:records": async () => records(),
   "admin:log": async ({ userId, limit }) => adminLog(userId, limit),
@@ -154,6 +192,20 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     return { username: String(data ?? name) };
   },
   "admin:inventory": async ({ userId }) => inventory(userId),
+  "vip:offer": async () => vipOffer(),
+  "vip:checkout": async () => vipCheckout(),
+  "vip:manage": async () => {
+    const o = await vipOffer();
+    if (!o?.manageLink || !safeHttps(o.manageLink)) return { opened: false };
+    await shell.openExternal(o.manageLink);
+    return { opened: true };
+  },
+  "admin:vip-links": async ({ paymentLink, manageLink }) => {
+    const { error } = await db().rpc("admin_set_vip_links", { p_payment: paymentLink, p_manage: manageLink });
+    if (error) fail("payment link", error.message);
+    return vipOffer();
+  },
+  "admin:vip-payments": async ({ userId }) => vipPayments(userId),
   "admin:give-item": async ({ userId, itemId }) => {
     const { error } = await db().rpc("admin_give_item", { p_user: userId, p_item: itemId });
     if (error) fail("inventory", error.message);

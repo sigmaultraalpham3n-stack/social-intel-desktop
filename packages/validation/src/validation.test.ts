@@ -28,6 +28,7 @@ describe("ipc validation", () => {
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
       "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item",
+      "vip:offer", "vip:checkout", "vip:manage", "admin:vip-links", "admin:vip-payments",
     ].sort());
   });
   it("admin tools take only sane values", () => {
@@ -47,6 +48,9 @@ describe("ipc validation", () => {
     expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trendfox", message: " " })).toThrow();
     expect(parseIpcRequest("admin:give-item", { userId: id, itemId: "banner.vip" })).toBeTruthy();
     expect(() => parseIpcRequest("admin:give-item", { userId: id, itemId: "drop table" })).toThrow();
+    expect(parseIpcRequest("admin:vip-links", { paymentLink: "https://buy.stripe.com/test_abc", manageLink: "" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "javascript:alert(1)", manageLink: "" })).toThrow();
+    expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "http://buy.stripe.com/x", manageLink: "" })).toThrow();
   });
   it("profile changes take only well-formed values", () => {
     expect(parseIpcRequest("profile:act", { action: "username", name: "Trend.Fox" })).toBeTruthy();

@@ -180,4 +180,48 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     const log = (await one("select public.get_admin_log($1) as l", [MEMBER])).l as { action: string }[];
     expect(log.map((l) => l.action).filter((a) => ["rename", "inventory_add", "inventory_remove"].includes(a))).toEqual(["inventory_remove", "inventory_add", "rename", "rename"]);
   });
+
+  it("a VIP payment gives the person a + and alerts every admin; renewals, cancellations and repeats are handled", async () => {
+    await asService();
+    expect((await one("select public.svc_record_vip_event('evt_1', 'paid', $1, 'MEMBER@test.invalid', 299, 'usd', 'cus_1', 'sub_1') as r", [MEMBER])).r).toBe("recorded");
+    expect((await one("select public.svc_record_vip_event('evt_1', 'paid', $1, null, 299, 'usd') as r", [MEMBER])).r).toBe("duplicate");
+    expect((await one("select vip_pending, is_vip, vip_customer_id from app.account_status where user_id = $1", [MEMBER]))).toEqual({ vip_pending: true, is_vip: false, vip_customer_id: "cus_1" });
+    const alerts = (await client.query("select owner_id, rule_kind, title, body from public.alerts where rule_kind = 'vip_payment' order by owner_id")).rows;
+    expect(alerts.map((a) => a.owner_id).sort()).toEqual([OWNER, CO].sort());
+    expect(alerts[0].body).toContain("member@test.invalid");
+    // Members can't see payments or alerts of others; admins can see payment records.
+    await asUser(MEMBER);
+    await expectFail("select public.admin_vip_payments()", [], /Only the owner or a co-owner/);
+    expect((await one("select count(*)::int as n from public.alerts where rule_kind = 'vip_payment'")).n).toBe(0);
+    expect((await one("select public.my_status() as s")).s).toMatchObject({ vipPending: true, isVip: false });
+    await asUser(CO);
+    expect(((await one("select public.admin_vip_payments() as p")).p as unknown[]).length).toBe(1);
+    await client.query("select public.admin_set_flags($1, true)", [MEMBER]);
+    await asService();
+    // A renewal found by customer id: no new "+" because they're already VIP.
+    expect((await one("select public.svc_record_vip_event('evt_2', 'renewed', null, null, 299, 'usd', 'cus_1') as r")).r).toBe("recorded");
+    expect((await one("select vip_pending from app.account_status where user_id = $1", [MEMBER])).vip_pending).toBe(false);
+    expect((await one("select public.svc_record_vip_event('evt_3', 'cancelled', null, null, null, null, 'cus_1') as r")).r).toBe("recorded");
+    expect((await one("select vip_cancelled_at is not null as c, is_vip from app.account_status where user_id = $1", [MEMBER]))).toEqual({ c: true, is_vip: true });
+    // Someone who isn't in the app: recorded as unmatched and alerted.
+    expect((await one("select public.svc_record_vip_event('evt_4', 'paid', $1, 'stranger@test.invalid', 299, 'usd') as r", [OTHER])).r).toBe("unmatched");
+    await asUser(OWNER);
+    const log = (await one("select public.get_admin_log($1) as l", [MEMBER])).l as { action: string }[];
+    expect(log.map((l) => l.action).filter((a) => a.startsWith("vip") || a.endsWith("vip"))).toEqual(["vip_cancelled", "vip_paid", "grant_vip", "vip_paid"]);
+  });
+
+  it("only the owner sets the payment link; everyone with access sees it", async () => {
+    await asUser(MEMBER);
+    expect((await one("select public.vip_offer() as o")).o).toEqual({ paymentLink: null, manageLink: null, priceCents: 299 });
+    await expectFail("select public.admin_set_vip_links('https://buy.stripe.com/test_x', null)", [], /Only the owner/);
+    await asUser(CO);
+    await expectFail("select public.admin_set_vip_links('https://buy.stripe.com/test_x', null)", [], /Only the owner/);
+    await asUser(OWNER);
+    await expectFail("select public.admin_set_vip_links('javascript:alert(1)', null)", [], /full https/);
+    await client.query("select public.admin_set_vip_links('https://buy.stripe.com/test_abc123', 'https://billing.stripe.com/p/login/test_1')");
+    await asUser(MEMBER);
+    expect((await one("select public.vip_offer() as o")).o).toMatchObject({ paymentLink: "https://buy.stripe.com/test_abc123" });
+    await asUser(PENDING);
+    expect((await one("select public.vip_offer() as o")).o).toBeNull();
+  });
 });

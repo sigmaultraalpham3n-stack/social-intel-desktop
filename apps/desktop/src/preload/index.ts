@@ -95,6 +95,13 @@ const api: DesktopApi = {
     inventory: (userId) => ipcRenderer.invoke("admin:inventory", { userId }) as Promise<IpcResponses["admin:inventory"]>,
     giveItem: (userId, itemId) => ipcRenderer.invoke("admin:give-item", { userId, itemId }) as Promise<IpcResponses["admin:give-item"]>,
     takeItem: (userId, itemId) => ipcRenderer.invoke("admin:take-item", { userId, itemId }) as Promise<IpcResponses["admin:take-item"]>,
+    setVipLinks: (paymentLink, manageLink) => ipcRenderer.invoke("admin:vip-links", { paymentLink, manageLink }) as Promise<IpcResponses["admin:vip-links"]>,
+    vipPayments: (userId) => ipcRenderer.invoke("admin:vip-payments", userId ? { userId } : {}) as Promise<IpcResponses["admin:vip-payments"]>,
+  },
+  vip: {
+    offer: () => ipcRenderer.invoke("vip:offer") as Promise<IpcResponses["vip:offer"]>,
+    checkout: () => ipcRenderer.invoke("vip:checkout") as Promise<IpcResponses["vip:checkout"]>,
+    manage: () => ipcRenderer.invoke("vip:manage") as Promise<IpcResponses["vip:manage"]>,
   },
   messages: {
     mine: () => ipcRenderer.invoke("me:messages") as Promise<IpcResponses["me:messages"]>,

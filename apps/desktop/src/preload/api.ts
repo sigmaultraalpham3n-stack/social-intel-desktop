@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -90,6 +90,16 @@ export interface DesktopApi {
     inventory(userId: string): Promise<AdminInventory>;
     giveItem(userId: string, itemId: string): Promise<AdminInventory>;
     takeItem(userId: string, itemId: string): Promise<AdminInventory>;
+    /** Owner only: the payment page and the manage-subscription page ("" clears). */
+    setVipLinks(paymentLink: string, manageLink: string): Promise<VipOffer | null>;
+    vipPayments(userId?: string): Promise<VipPayment[]>;
+  };
+  vip: {
+    /** null before the backend update; paymentLink null = no Buy button yet. */
+    offer(): Promise<VipOffer | null>;
+    /** Opens the payment page in the browser with this login attached. */
+    checkout(): Promise<{ opened: boolean }>;
+    manage(): Promise<{ opened: boolean }>;
   };
   /** Messages to the signed-in person for the Overview. */
   messages: {

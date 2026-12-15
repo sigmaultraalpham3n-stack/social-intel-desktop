@@ -2,6 +2,8 @@
 
 
 ## Records (2026-12-15)
+- VIP payments need a payment provider; none is set up yet, so the Buy button is hidden. VIP isn't switched on automatically after a payment: an owner or co-owner presses Grant VIP, as asked. Cancelling doesn't switch VIP off by itself either; the admins get an alert and decide.
+- Sales tax isn't handled by the app. Stripe Tax or Stripe Managed Payments can do it later for a higher fee.
 - Passwords can't be shown: Supabase stores only a scrambled hash, which is the safe and legal way. Records offers Reset password.
 - A removed person keeps only their email and the log of what happened; their usage and saves are deleted with the login.
 - Usernames show once the profiles update (banners, themes, levels) is deployed; before that Records shows the nickname or email.

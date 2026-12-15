@@ -96,7 +96,7 @@ export function registerIpc(logger: Logger): void {
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
         // People management, access requests, Performance and tracked-account errors are written for people (no secrets), so pass them through.
-        if ((channel.startsWith("viewer:") || channel.startsWith("admin:") || channel === "me:dismiss-message" || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
+        if ((channel.startsWith("viewer:") || channel.startsWith("admin:") || channel.startsWith("vip:") || channel === "me:dismiss-message" || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }
     });

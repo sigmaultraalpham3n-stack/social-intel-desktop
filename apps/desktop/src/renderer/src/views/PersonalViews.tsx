@@ -143,7 +143,9 @@ export function NotificationsView({ onUnread }: { onUnread(n: number): void }) {
         <div className="list">
           {rows.map((r, i) => {
             const id = Number(r["id"]);
-            const k = KIND[r["rule_kind"] as AlertKind] ?? { label: String(r["rule_kind"]), icon: "notifications", color: "var(--text-3)", help: "" };
+            const k = KIND[r["rule_kind"] as AlertKind] ?? (r["rule_kind"] === "vip_payment"
+              ? { label: "VIP payment", icon: "lifetime", color: "#f59e0b", help: "" }
+              : { label: String(r["rule_kind"]), icon: "notifications", color: "var(--text-3)", help: "" });
             const un = isUnread(r);
             const et = String(r["entity_type"]);
             return (

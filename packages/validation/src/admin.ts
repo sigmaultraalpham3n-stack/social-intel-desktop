@@ -61,6 +61,14 @@ export interface InventoryEntry {
 }
 export interface AdminInventory { items: InventoryEntry[]; bannerId: string | null; themeId: string | null; canManage: boolean }
 
+/** The Get VIP button: null paymentLink = no button yet (no payment provider set up). */
+export interface VipOffer { paymentLink: string | null; manageLink: string | null; priceCents: number }
+export interface VipPayment {
+  id: number; at: string; userId: string | null; email: string | null; username: string | null;
+  kind: "paid" | "renewed" | "cancelled" | "refunded"; amountCents: number | null; currency: string | null; matched: boolean; provider: string;
+}
+const httpsLink = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9/_.?=&%-]*$/.test(v), { message: "Paste the full https:// link" });
+
 const userId = z.string().uuid();
 const itemId = z.string().regex(/^(banner|theme)\.[a-z0-9-]{1,40}$/);
 
@@ -81,6 +89,11 @@ export const adminIpcSchemas = {
   "admin:inventory": z.object({ userId }).strict(),
   "admin:give-item": z.object({ userId, itemId }).strict(),
   "admin:take-item": z.object({ userId, itemId }).strict(),
+  "vip:offer": z.undefined(),
+  "vip:checkout": z.undefined(),
+  "vip:manage": z.undefined(),
+  "admin:vip-links": z.object({ paymentLink: httpsLink, manageLink: httpsLink }).strict(),
+  "admin:vip-payments": z.object({ userId: userId.optional() }).strict(),
 } as const;
 
 export interface AdminIpcResponses {
@@ -99,6 +112,11 @@ export interface AdminIpcResponses {
   "admin:inventory": AdminInventory;
   "admin:give-item": AdminInventory;
   "admin:take-item": AdminInventory;
+  "vip:offer": VipOffer | null;
+  "vip:checkout": { opened: boolean };
+  "vip:manage": { opened: boolean };
+  "admin:vip-links": VipOffer | null;
+  "admin:vip-payments": VipPayment[];
 }
 
 /** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */

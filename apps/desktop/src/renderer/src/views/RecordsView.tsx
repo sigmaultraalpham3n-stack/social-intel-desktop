@@ -8,6 +8,7 @@ import { useIsAdmin } from "../lib/role";
 import { clean } from "./ViewersCard";
 import { Compose, MessagesAdmin } from "../components/Messages";
 import { InventoryEditor, RenameForm } from "./AdminProfileTools";
+import { PaymentsAdmin } from "./VipViews";
 
 const ROLE: Record<PersonRecord["role"], string> = { owner: "Owner", co_owner: "Co-owner", member: "Member", pending: "Waiting" };
 const NA = "Not available";
@@ -40,7 +41,7 @@ export function RecordsView() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"people" | "messages" | "activity">("people");
+  const [tab, setTab] = useState<"people" | "messages" | "payments" | "activity">("people");
   const load = () => void window.desktop.admin.records().then((r) => { setRec(r); setError(null); }).catch((e: Error) => setError(clean(e)));
   useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
@@ -70,6 +71,7 @@ export function RecordsView() {
         right={<div className="seg" role="tablist">
           <button className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
           <button className={tab === "messages" ? "on" : ""} onClick={() => setTab("messages")}>Messages</button>
+          <button className={tab === "payments" ? "on" : ""} onClick={() => setTab("payments")}>Payments</button>
           <button className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>Activity</button>
         </div>}>
         {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
@@ -114,6 +116,7 @@ export function RecordsView() {
           </>
         )}
         {tab === "messages" && <MessagesAdmin people={people} />}
+        {tab === "payments" && <PaymentsAdmin />}
         {tab === "activity" && <ActivityLog />}
       </Card>
     </div>

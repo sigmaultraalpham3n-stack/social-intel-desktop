@@ -8,6 +8,7 @@ import { ROLE_LABEL, useIsAdmin, useRole } from "../lib/role";
 import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
 import { ViewersCard } from "./ViewersCard";
 import { LifetimeTeaser } from "./LifetimeView";
+import { VipCard } from "./VipViews";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
@@ -33,6 +34,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
         </div>
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
+      <VipCard />
       <DisplayCard />
       <DigestCard />
       <UsageCard />

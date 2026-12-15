@@ -2,6 +2,12 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## VIP payments (2026-12-15, branch claude/vip-payments on top of claude/admin-usernames-inventory)
+- Jackson chose (card) "Build it, no payments yet": no provider account. Buy button appears only when the owner saves a payment link (app.vip_config via admin_set_vip_links, owner only).
+- Migration 000053: app.vip_config, account_status.vip_customer_id / vip_subscription_id, public.vip_payments (event_id unique), svc_record_vip_event (matches by user id, then customer id, then email; sets vip_paid_at and the "+" unless already VIP; alerts rule_kind 'vip_payment' to owner + co-owners; logs vip_paid / vip_cancelled), vip_offer, admin_vip_payments.
+- Edge Function vip-webhook (backend/edge/src/vip-webhook.ts + stripe.ts: manual Stripe signature check, events checkout.session.completed, invoice.paid subscription_cycle, customer.subscription.deleted, charge.refunded). Needs secret STRIPE_WEBHOOK_SECRET; refuses everything without it.
+- App: views/VipViews.tsx (VipCard in Settings for everyone, PaymentsAdmin in Records > Payments); main opens the link with client_reference_id + prefilled_email.
+
 ## Admin usernames and inventory (2026-12-15, branch claude/admin-usernames-inventory = admin-messages + profiles-inventory)
 - Migration 000052: admin_rename(user, name, message) (app.set_username, required note sent as a 'rename' message, logged), admin_inventory(user), admin_give_item / admin_take_item (app.grant_item / app.revoke_item, logged); app.set_flags now also grants / revokes banner.vip and banner.beta (grant_item brings back a revoked one).
 - App: views/AdminProfileTools.tsx (RenameForm, InventoryEditor) in Records and Settings > People.
