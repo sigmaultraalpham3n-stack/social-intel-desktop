@@ -1,7 +1,7 @@
 # Changelog
 
 ## 2026-12-15
-- App 0.3.2: owner lock, admin perks, bulk item grants, owner recovery (migration 20261215000080, branch claude/project-thread-jxvd85).
+- App 0.3.3: owner lock, admin perks, bulk item grants, owner recovery (migration 20261215000080, branch claude/project-thread-jxvd85).
   - The owner now shows in Settings > People (top row) and in Records with a 🔒 Locked badge. Nobody but the owner can change anything about the owner's account: every admin function refuses it, and a database trigger on every per-person table (status, profile, inventory, username history, banner drops, early-update list) refuses any write to the owner's rows by another signed-in person, so a future function that forgets the check still can't touch it. manage-viewer already refused the owner as a target.
   - The owner and co-owners get every cosmetic and benefit for free, worked out from their role every time it's checked (not one-time grants): VIP (all themes, username changes any time, VIP banner), Beta Tester (early updates, Beta banner), every banner including achievement and special ones, and anything added to the catalog later. Taking away the co-owner role takes the perks away by itself. Records shows "comes with their role" instead of VIP / Beta switches for them; Settings > VIP says it's included.
   - Records > Give items: pick many people (everyone, VIP, beta testers, joined this week, or a search; "Select all shown") and many banners / themes (all, drop, reward, special, themes, or a search), then give them all at once. One history line per person plus one summary line in Activity. Items people already have are left alone; the owner and co-owners are skipped (they have everything).

@@ -1,6 +1,6 @@
 # Progress
 
-## Owner lock, admin perks, bulk give, owner recovery (2026-12-15, branch claude/project-thread-jxvd85, app 0.3.2)
+## Owner lock, admin perks, bulk give, owner recovery (2026-12-15, branch claude/project-thread-jxvd85, app 0.3.3)
 - Migration 20261215000080: app.perks_by_role(uuid) (owner/co-owner); app.is_vip / app.is_beta now true for them; app.owns_item(uuid, item) and app.owned_items(uuid) (inventory rows + every non-free cosmetic with source 'role' for admins); my_profile (adds perksByRole, inventory from owned_items), equip_banner / set_my_theme use owns_item; my_status adds byRole; get_records wraps the old function (renamed get_records_base, not callable by people) and adds perksByRole + locked; admin_inventory adds perksByRole + catalogSize; trigger app.guard_owner_row on account_status, profiles, inventory, username_history, banner_drops, update_rollout_people; public.admin_bulk_give(uuid[], text[]) -> {people, given, alreadyHad, skipped[]} logging inventory_add_bulk per person + bulk_give summary (target null).
 - Desktop: IPC admin:bulk-give; views/BulkGive.tsx (Records > Give items); owner row in Settings > People (ViewersCard OwnerRow); Records lock badge/notice and "comes with their role"; InventoryEditor says "Has everything" for admins; VipCard byRole.
 - scripts/owner-recovery.mjs (+ test): `supabase db query --remote --file` with dollar-quoted values; targets app.owner, so it works whatever the email is. Tested against the Supabase Postgres image with GoTrue tables simulated.

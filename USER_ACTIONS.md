@@ -2,7 +2,7 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
-## Owner lock, admin perks, bulk items, owner recovery (2026-12-15, app 0.3.2)
+## Owner lock, admin perks, bulk items, owner recovery (2026-12-15, app 0.3.3)
 
 ### ☐ A51. Merge "Owner lock, admin perks and bulk item grants", then update the backend — free, about 5 minutes
 Merge the pull request on GitHub (**Merge pull request** > **Confirm merge**). If the Discord pull request (0.3.1) merges first and GitHub shows a conflict, tell Claude. Then open PowerShell and run these one at a time:
@@ -12,7 +12,7 @@ Merge the pull request on GitHub (**Merge pull request** > **Confirm merge**). I
 4. `git pull`
 5. `pnpm.cmd install`
 6. `node scripts/deploy-backend.mjs`
-Then release 0.3.2 the usual way (Actions > Release).
+Then release 0.3.3 the usual way (Actions > Release).
 
 ### A52. Only if you're ever locked out of the owner account — free, about 2 minutes
 Works from your PC (the one where `deploy-backend.mjs` works). Open PowerShell and run:

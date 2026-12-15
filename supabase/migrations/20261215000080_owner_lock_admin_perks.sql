@@ -1,4 +1,4 @@
--- Owner lock, admin perks and bulk item grants (2026-12-15, app 0.3.2). Needs 000040, 000050, 000052, 000060.
+-- Owner lock, admin perks and bulk item grants (2026-12-15, app 0.3.3). Needs 000040, 000050, 000052, 000060.
 --
 -- 1. Owner lock. The owner shows in Records and Settings > People like everyone else, but nobody except the owner can
 --    change anything about the owner's account. The admin_* functions already refuse (app.may_manage); on top of
