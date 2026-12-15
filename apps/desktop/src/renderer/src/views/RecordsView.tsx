@@ -6,6 +6,7 @@ import { timeAgo } from "../lib/format";
 import { fmtDuration } from "../lib/lifetime";
 import { useIsAdmin } from "../lib/role";
 import { clean } from "./ViewersCard";
+import { Compose, MessagesAdmin } from "../components/Messages";
 
 const ROLE: Record<PersonRecord["role"], string> = { owner: "Owner", co_owner: "Co-owner", member: "Member", pending: "Waiting" };
 const NA = "Not available";
@@ -38,7 +39,7 @@ export function RecordsView() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"people" | "activity">("people");
+  const [tab, setTab] = useState<"people" | "messages" | "activity">("people");
   const load = () => void window.desktop.admin.records().then((r) => { setRec(r); setError(null); }).catch((e: Error) => setError(clean(e)));
   useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
@@ -67,6 +68,7 @@ export function RecordsView() {
         sub="Everyone who has a login, with every username they've used, their email, when they joined, VIP and beta status, strikes and everything done to their account. Only you and co-owners can see this page. Passwords are stored scrambled, so nobody can read them; use Reset password instead."
         right={<div className="seg" role="tablist">
           <button className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
+          <button className={tab === "messages" ? "on" : ""} onClick={() => setTab("messages")}>Messages</button>
           <button className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>Activity</button>
         </div>}>
         {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
@@ -110,6 +112,7 @@ export function RecordsView() {
             )}
           </>
         )}
+        {tab === "messages" && <MessagesAdmin people={people} />}
         {tab === "activity" && <ActivityLog />}
       </Card>
     </div>
@@ -166,6 +169,7 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
   const [reason, setReason] = useState("");
   const [note, setNote] = useState(p.note ?? "");
   const [pw, setPw] = useState<string | null>(null);
+  const [writing, setWriting] = useState(false);
   const loadLog = () => void window.desktop.admin.log(p.userId, 100).then(setLog).catch(() => setLog([]));
   useEffect(loadLog, [p.userId]);
   const run = (f: () => Promise<unknown>, done?: string) => {
@@ -220,6 +224,9 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
             <textarea rows={2} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="Private note (only owner and co-owners see it)" aria-label="Private note" style={{ flex: 1 }} />
             <button className="btn" disabled={busy || note === (p.note ?? "")} onClick={() => run(() => window.desktop.admin.setNote(p.userId, note).then(() => onChanged(null)), "Note saved.")}>Save note</button>
           </div>
+          {p.role !== "pending" && (writing
+            ? <Compose people={[]} to={p} onSent={() => { setWriting(false); setMsg("Message sent. It shows on their Overview until they press Got it."); loadLog(); }} />
+            : <div className="rec-action-row"><button className="btn" onClick={() => setWriting(true)}><Icon name="feedback" size={14} />Send them a message</button></div>)}
           {canReset && (
             <div className="rec-action-row">
               {pw === null ? <button className="btn" onClick={() => setPw("")}><Icon name="settings" size={14} />Reset password</button> : (

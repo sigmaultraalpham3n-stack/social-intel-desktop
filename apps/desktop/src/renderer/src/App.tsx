@@ -6,6 +6,7 @@ import { Icon } from "./components/Icons";
 import { useTheme } from "./lib/theme";
 import { Login } from "./views/Login";
 import { Overview } from "./views/Overview";
+import { MessagesBoard } from "./components/Messages";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { ErrorBoundary } from "./components/ErrorBoundary";
@@ -184,7 +185,7 @@ export function App() {
   const role = auth.role ?? "owner";
 
   const views: Record<string, ReactNode> = {
-    overview: <Overview go={select} unread={unread} />,
+    overview: <><ErrorBoundary label="Messages" compact><MessagesBoard /></ErrorBoundary><Overview go={select} unread={unread} /></>,
     "trending-now": <TrendingNowView />,
     emerging: <EmergingView />,
     videos: <VideosView />,

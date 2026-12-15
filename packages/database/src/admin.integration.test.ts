@@ -112,4 +112,31 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     const log = (await one("select public.get_admin_log() as l")).l as { action: string; target: string }[];
     expect(log.filter((l) => l.target === "member@test.invalid").map((l) => l.action)).toEqual(["remove", "note"]);
   });
+
+  it("messages to everyone show on every Overview until ended; direct messages until dismissed", async () => {
+    await asUser(MEMBER);
+    await expectFail("select public.admin_send_message(null, 'Hi', 'Spam')", [], /Only the owner or a co-owner/);
+    await asUser(CO);
+    const b = (await one("select public.admin_send_message(null, 'Maintenance', 'Back at 5 PM') as id")).id;
+    await client.query("select public.admin_send_message($1, 'Hello', 'Welcome aboard')", [MEMBER]);
+    await expectFail("select public.admin_send_message($1, 'x', 'y')", [OTHER], /that login/);
+    await asUser(MEMBER);
+    let mine = (await one("select public.my_messages() as m")).m as { id: number; kind: string; title: string; seenBefore: boolean }[];
+    expect(mine.map((m) => [m.kind, m.title, m.seenBefore])).toEqual([["broadcast", "Maintenance", false], ["direct", "Hello", false]]);
+    await expectFail("select public.dismiss_message($1)", [b], /stay until/);
+    await client.query("select public.dismiss_message($1)", [mine[1]!.id]);
+    mine = (await one("select public.my_messages() as m")).m as typeof mine;
+    expect(mine.map((m) => [m.title, m.seenBefore])).toEqual([["Maintenance", true]]);
+    await asUser(OWNER);
+    const sent = (await one("select public.admin_list_messages() as l")).l as { title: string; seen: number }[];
+    expect(sent.find((m) => m.title === "Maintenance")!.seen).toBe(1);
+    await client.query("select public.admin_end_message($1)", [b]);
+    await asUser(MEMBER);
+    expect((await one("select public.my_messages() as m")).m).toEqual([]);
+    await asUser(PENDING);
+    expect((await one("select public.my_messages() as m")).m).toEqual([]);
+    await asUser(OWNER);
+    const log = (await one("select public.get_admin_log() as l")).l as { action: string }[];
+    expect(log.map((l) => l.action).filter((a) => a.startsWith("broadcast") || a === "message")).toEqual(["broadcast_end", "message", "broadcast"]);
+  });
 });

@@ -26,6 +26,7 @@ describe("ipc validation", () => {
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
+      "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
     ].sort());
   });
   it("admin tools take only sane values", () => {
@@ -37,6 +38,9 @@ describe("ipc validation", () => {
     expect(parseIpcRequest("admin:set-flags", { userId: id, vip: true })).toEqual({ userId: id, vip: true });
     expect(() => parseIpcRequest("admin:set-note", { userId: "nope", note: "" })).toThrow();
     expect(parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), beta: true, vip: true })).toBeTruthy();
+    expect(parseIpcRequest("admin:send-message", { userId: null, title: "Hi", body: "Hello all" })).toEqual({ userId: null, title: "Hi", body: "Hello all" });
+    expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "", body: "x" })).toThrow();
+    expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "x", body: "y".repeat(1001) })).toThrow();
   });
   it("people management and access requests take only known roles and sane values", () => {
     const id = "00000000-0000-4000-8000-000000000003";

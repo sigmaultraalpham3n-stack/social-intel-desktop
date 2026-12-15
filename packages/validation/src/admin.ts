@@ -46,6 +46,14 @@ export interface AdminLogEntry { id: number; at: string; actor: string | null; t
 /** The signed-in person's own VIP / beta state. */
 export interface MyStatus { isVip: boolean; vipPending: boolean; isBeta: boolean; vipPaidAt: string | null; vipCancelledAt: string | null }
 
+/** A message from the owner or a co-owner, as the person sees it on their Overview. */
+export interface InboxMessage { id: number; createdAt: string; from: string | null; kind: "broadcast" | "direct" | "rename"; title: string; body: string; seenBefore: boolean }
+/** A sent message, as admins see it (with how many people have seen it). */
+export interface SentMessage {
+  id: number; createdAt: string; from: string | null; kind: "broadcast" | "direct" | "rename"; targetId: string | null; target: string | null;
+  title: string; body: string; endedAt: string | null; seen: number; dismissed: number; audience: number;
+}
+
 const userId = z.string().uuid();
 
 export const adminIpcSchemas = {
@@ -56,6 +64,11 @@ export const adminIpcSchemas = {
   "admin:strike": z.object({ userId, delta: z.number().int().min(-10).max(10).refine((n) => n !== 0), reason: z.string().trim().max(300).optional() }).strict(),
   "admin:set-note": z.object({ userId, note: z.string().max(1000) }).strict(),
   "me:status": z.undefined(),
+  "admin:messages": z.undefined(),
+  "admin:send-message": z.object({ userId: userId.nullable(), title: z.string().trim().min(1).max(80), body: z.string().trim().min(1).max(1000) }).strict(),
+  "admin:end-message": z.object({ id: z.number().int().positive() }).strict(),
+  "me:messages": z.undefined(),
+  "me:dismiss-message": z.object({ id: z.number().int().positive() }).strict(),
 } as const;
 
 export interface AdminIpcResponses {
@@ -65,6 +78,11 @@ export interface AdminIpcResponses {
   "admin:strike": { strikes: number };
   "admin:set-note": { saved: boolean };
   "me:status": MyStatus | null;
+  "admin:messages": SentMessage[];
+  "admin:send-message": SentMessage[];
+  "admin:end-message": SentMessage[];
+  "me:messages": InboxMessage[];
+  "me:dismiss-message": InboxMessage[];
 }
 
 /** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */
@@ -92,4 +110,5 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   message: "Sent them a message",
   broadcast: "Sent a message to everyone",
   broadcast_end: "Ended a message to everyone",
+  message_end: "Ended a message to them",
 };

@@ -1,4 +1,4 @@
-import type { AdminIpcResponses, AdminLogEntry, IpcChannel, MyStatus, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
+import type { AdminIpcResponses, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
 
 /**
@@ -15,7 +15,7 @@ const ROLES = ["owner", "co_owner", "member", "pending"] as const;
 
 /** Errors raised by the database are written for people ("Only the owner can …"); pass those through as-is. */
 function fail(what: string, message: string): never {
-  if (/^Only the owner|Add or remove/.test(message)) throw new Error(message);
+  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone)/.test(message)) throw new Error(message);
   throw new Error(friendlyRpcError(what, message));
 }
 
@@ -82,6 +82,28 @@ export async function myStatus(): Promise<MyStatus | null> {
   return { isVip: d["isVip"] === true, vipPending: d["vipPending"] === true, isBeta: d["isBeta"] === true, vipPaidAt: str(d["vipPaidAt"]), vipCancelledAt: str(d["vipCancelledAt"]) };
 }
 
+const KINDS = ["broadcast", "direct", "rename"] as const;
+const kind = (v: unknown) => KINDS.find((k) => k === v) ?? "direct";
+
+export async function sentMessages(): Promise<SentMessage[]> {
+  const { data, error } = await db().rpc("admin_list_messages", { p_limit: 100 });
+  if (error) fail("messages", error.message);
+  return (Array.isArray(data) ? (data as Row[]) : []).map((m) => ({
+    id: num(m["id"]), createdAt: String(m["createdAt"]), from: str(m["from"]), kind: kind(m["kind"]), targetId: str(m["targetId"]), target: str(m["target"]),
+    title: String(m["title"] ?? ""), body: String(m["body"] ?? ""), endedAt: str(m["endedAt"]), seen: num(m["seen"]), dismissed: num(m["dismissed"]), audience: num(m["audience"]),
+  }));
+}
+
+/** The signed-in person's messages; [] before the backend update or when offline (the Overview just shows none). */
+export async function myMessages(): Promise<InboxMessage[]> {
+  const { data, error } = await db().rpc("my_messages");
+  if (error || !Array.isArray(data)) return [];
+  return (data as Row[]).map((m) => ({
+    id: num(m["id"]), createdAt: String(m["createdAt"]), from: str(m["from"]), kind: kind(m["kind"]),
+    title: String(m["title"] ?? ""), body: String(m["body"] ?? ""), seenBefore: m["seenBefore"] === true,
+  }));
+}
+
 export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
   "admin:records": async () => records(),
   "admin:log": async ({ userId, limit }) => adminLog(userId, limit),
@@ -101,4 +123,21 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     return { saved: true };
   },
   "me:status": async () => myStatus(),
+  "admin:messages": async () => sentMessages(),
+  "admin:send-message": async ({ userId, title, body }) => {
+    const { error } = await db().rpc("admin_send_message", { p_target: userId, p_title: title, p_body: body });
+    if (error) fail("message", error.message);
+    return sentMessages();
+  },
+  "admin:end-message": async ({ id }) => {
+    const { error } = await db().rpc("admin_end_message", { p_id: id });
+    if (error) fail("message", error.message);
+    return sentMessages();
+  },
+  "me:messages": async () => myMessages(),
+  "me:dismiss-message": async ({ id }) => {
+    const { error } = await db().rpc("dismiss_message", { p_id: id });
+    if (error) throw new Error(error.message);
+    return myMessages();
+  },
 };

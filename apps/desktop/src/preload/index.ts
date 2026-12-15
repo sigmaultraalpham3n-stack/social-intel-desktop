@@ -88,6 +88,13 @@ const api: DesktopApi = {
     }) as Promise<IpcResponses["admin:set-flags"]>,
     strike: (userId, delta, reason) => ipcRenderer.invoke("admin:strike", { userId, delta, ...(reason ? { reason } : {}) }) as Promise<IpcResponses["admin:strike"]>,
     setNote: (userId, note) => ipcRenderer.invoke("admin:set-note", { userId, note }) as Promise<IpcResponses["admin:set-note"]>,
+    messages: () => ipcRenderer.invoke("admin:messages") as Promise<IpcResponses["admin:messages"]>,
+    sendMessage: (userId, title, body) => ipcRenderer.invoke("admin:send-message", { userId, title, body }) as Promise<IpcResponses["admin:send-message"]>,
+    endMessage: (id) => ipcRenderer.invoke("admin:end-message", { id }) as Promise<IpcResponses["admin:end-message"]>,
+  },
+  messages: {
+    mine: () => ipcRenderer.invoke("me:messages") as Promise<IpcResponses["me:messages"]>,
+    dismiss: (id) => ipcRenderer.invoke("me:dismiss-message", { id }) as Promise<IpcResponses["me:dismiss-message"]>,
   },
   myStatus: () => ipcRenderer.invoke("me:status") as Promise<IpcResponses["me:status"]>,
   usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,

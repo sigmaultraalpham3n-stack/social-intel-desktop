@@ -2,6 +2,10 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Admin messages (2026-12-15, branch claude/admin-messages on top of claude/admin-records)
+- Migration 000051: public.admin_messages (broadcast | direct | rename, ended_at), public.message_reads (seen / dismissed); app.send_message(actor, target, title, body, kind) for other features (username change uses kind 'rename'); RPCs admin_send_message, admin_end_message, admin_list_messages, my_messages (marks seen), dismiss_message. Max 5 live broadcasts.
+- App: components/Messages.tsx (MessagesBoard above the Overview in App.tsx, MessagesAdmin + Compose in Records).
+
 ## Admin records (2026-12-15, branch claude/admin-records)
 - Migration 000050: app.account_status (VIP, vip_pending "+", paid / granted / cancelled dates, beta, strikes, note), app.is_vip(uuid) / app.is_beta(uuid) (the only way other features read them; the profiles migration 000040 stubs them), app.role_of / app.may_manage (owner: anyone, co-owner: members and requests), public.admin_log (+ app.log_admin, svc_admin_log for Edge Functions), RPCs get_records, get_admin_log, admin_set_flags, admin_strike, admin_set_note, my_status, svc_set_flags. get_records reads usernames from public.profiles / username_history with dynamic SQL, so it works before and after that migration.
 - manage-viewer: create takes beta / vip; every action is logged (remove is logged before the delete so the email is kept).

@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -80,6 +80,16 @@ export interface DesktopApi {
     setFlags(userId: string, flags: { vip?: boolean; beta?: boolean }): Promise<Records>;
     strike(userId: string, delta: number, reason?: string): Promise<{ strikes: number }>;
     setNote(userId: string, note: string): Promise<{ saved: boolean }>;
+    /** Messages sent by admins, newest first, with how many have seen them. */
+    messages(): Promise<SentMessage[]>;
+    /** userId null = everyone (shown on every Overview until ended). */
+    sendMessage(userId: string | null, title: string, body: string): Promise<SentMessage[]>;
+    endMessage(id: number): Promise<SentMessage[]>;
+  };
+  /** Messages to the signed-in person for the Overview. */
+  messages: {
+    mine(): Promise<InboxMessage[]>;
+    dismiss(id: number): Promise<InboxMessage[]>;
   };
   /** The signed-in person's VIP / beta state; null before the backend update. */
   myStatus(): Promise<MyStatus | null>;
