@@ -30,6 +30,7 @@ const api: DesktopApi = {
   },
   query: (q) => ipcRenderer.invoke("data:query", q) as Promise<IpcResponses["data:query"]>,
   connectTikTok: () => ipcRenderer.invoke("own:connect-tiktok") as Promise<IpcResponses["own:connect-tiktok"]>,
+  connectYouTube: () => ipcRenderer.invoke("own:connect-youtube") as Promise<IpcResponses["own:connect-youtube"]>,
   saved: {
     set: (entityType, entityId, saved) => ipcRenderer.invoke("saved:set", { entityType, entityId, saved }) as Promise<IpcResponses["saved:set"]>,
     ids: () => ipcRenderer.invoke("saved:list-ids") as Promise<IpcResponses["saved:list-ids"]>,
@@ -46,6 +47,10 @@ const api: DesktopApi = {
   monitoring: {
     get: () => ipcRenderer.invoke("monitoring:get") as Promise<IpcResponses["monitoring:get"]>,
     set: (enabled) => ipcRenderer.invoke("monitoring:set", { enabled }) as Promise<IpcResponses["monitoring:set"]>,
+  },
+  discover: {
+    resetInfo: () => ipcRenderer.invoke("discover:reset-info") as Promise<IpcResponses["discover:reset-info"]>,
+    reset: () => ipcRenderer.invoke("discover:reset", { confirm: "RESET" }) as Promise<IpcResponses["discover:reset"]>,
   },
   schedule: {
     get: () => ipcRenderer.invoke("schedule:get") as Promise<IpcResponses["schedule:get"]>,

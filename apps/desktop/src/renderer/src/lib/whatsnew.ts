@@ -1,6 +1,14 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.2.2",
+    items: [
+      { title: "Less foreign content", text: "Trendscope now scans mostly North America (US and Canada) and is much stricter about English, so far fewer foreign videos, streams and hashtags come in." },
+      { title: "English only filter", text: "Trending Now, Emerging Trends, Trending Videos, Trending Topics and Highlights have an English only tick box. Click the small ✕ on anything to hide it; Show again brings it back." },
+      { title: "Start Discover fresh", text: "Owner and co-owners: Settings has a button that wipes the Discover tabs and collects brand-new data in about 5 minutes." },
+    ],
+  },
+  {
     version: "0.2.1",
     items: [
       { title: "New name: Trendscope", text: "Social Intel is now called Trendscope. Same app, same login, same data. Your desktop and Start menu shortcuts were renamed for you." },

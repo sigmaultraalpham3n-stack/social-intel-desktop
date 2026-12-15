@@ -21,7 +21,7 @@ describe("ipc validation", () => {
   it("lists only the allow-listed channels", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
-      "budget:get", "budget:set", "data:query", "digest:now", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
+      "budget:get", "budget:set", "data:query", "digest:now", "discover:reset", "discover:reset-info", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "own:connect-youtube", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
       "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act",
