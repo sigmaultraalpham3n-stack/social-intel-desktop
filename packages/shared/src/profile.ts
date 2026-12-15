@@ -5,11 +5,14 @@
  * - 3 to 12 characters: letters, numbers, dot, dash and underscore only.
  * - No blatant profanity, also when spelled with numbers (sh1t) or split by . - _ (f.u.c.k).
  * - A few names are reserved so nobody can pose as staff.
- * - Unique ignoring upper/lower case (enforced by the database).
+ * - Display usernames are not unique (2026-12-15); the @ handle is unique ignoring upper/lower case (database).
  */
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 12;
 export const USERNAME_CHANGE_DAYS = 14;
+/** The @ handle: unique to one account (case ignored), same characters and filters, up to 16, changed once a month. */
+export const HANDLE_MAX = 16;
+export const HANDLE_CHANGE_DAYS = 30;
 
 /** Blocked anywhere inside the name. Only words that are never part of an innocent name. */
 export const PROFANITY_ANYWHERE = [
@@ -32,9 +35,18 @@ export function normalizeForFilter(name: string): string {
 
 /** Why a username can't be used, or null when it's fine (uniqueness is checked by the database). */
 export function usernameProblem(raw: string): string | null {
+  return nameProblem(raw, USERNAME_MAX);
+}
+
+/** Why an @ handle can't be used (a leading @ is ignored), or null. Uniqueness is checked by the database. */
+export function handleProblem(raw: string): string | null {
+  return nameProblem(raw.trim().replace(/^@/, ""), HANDLE_MAX);
+}
+
+function nameProblem(raw: string, max: number): string | null {
   const name = raw.trim();
   if (name.length < USERNAME_MIN) return `Use at least ${USERNAME_MIN} characters.`;
-  if (name.length > USERNAME_MAX) return `Use at most ${USERNAME_MAX} characters.`;
+  if (name.length > max) return `Use at most ${max} characters.`;
   if (!/^[A-Za-z0-9._-]+$/.test(name)) return "Only letters, numbers and . - _ are allowed.";
   if (!/[A-Za-z0-9]/.test(name)) return "Include at least one letter or number.";
   const n = normalizeForFilter(name);

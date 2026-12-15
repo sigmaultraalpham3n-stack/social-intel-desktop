@@ -13,6 +13,7 @@ import { ResetCard } from "./ResetCard";
 import { DiscordSetupCard } from "./DiscordSetupCard";
 import { ThemePicker } from "./ThemePicker";
 import { Paused } from "../lib/downtime";
+import { HandleForm } from "./ProfileEditor";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
@@ -37,6 +38,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
           <div><div>Signed in as</div><div className="faint small">{email ?? "Not available"}{` · ${ROLE_LABEL[role]}`}</div></div>
           <button className="btn" onClick={() => void window.desktop.auth.signOut().then(onSignedOut)}><Icon name="logout" size={14} />Sign out</button>
         </div>
+        <HandleForm />
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
       <Paused feature="vip.buy" compact span={5}><VipCard /></Paused>

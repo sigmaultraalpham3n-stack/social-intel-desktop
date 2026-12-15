@@ -74,6 +74,7 @@ export const DOWNTIME_FEATURES: DowntimeFeature[] = [
 
   // Profile
   { id: "profile.username", label: "Changing usernames", area: "Profile", page: "lifetime", what: "Picking or changing a username" },
+  { id: "profile.handle", label: "Changing @ handles", area: "Profile", page: "settings", what: "Changing your @ in Settings" },
   { id: "profile.picture", label: "Profile pictures", area: "Profile", page: "lifetime", what: "Uploading or removing a profile picture" },
   { id: "profile.banner", label: "Banners", area: "Profile", page: "lifetime", what: "Picking a banner (earned reward banners still arrive)" },
   { id: "profile.theme", label: "Themes", area: "Profile", what: "Picking and unlocking themes" },
@@ -128,6 +129,7 @@ export const CHANNEL_FEATURES: Record<string, string> = {
 /** profile:act actions go to their own features. */
 export const PROFILE_ACTION_FEATURES: Record<string, string> = {
   username: "profile.username",
+  handle: "profile.handle",
   avatar: "profile.picture",
   banner: "profile.banner",
   theme: "profile.theme",
