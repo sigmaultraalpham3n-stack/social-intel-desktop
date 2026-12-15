@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-15
+- Pruning tuned to the measured database (migration 20261215130000): live DB was 147 MB, item_scores 71 MB and creator_scores 32 MB (14 days of hourly creator scores, but only the latest run is read). creator_scores now kept 2 days, hourly item scores 12 h before thinning, prune-storage runs hourly at :55, index on creator_scores.computed_at.
 - App 0.3.4: scan much more content, stay under 500 MB (migration 20261215120000, Edge Function collect-youtube-feeds, branch claude/project-thread-bm29jw).
   - YouTube wide scan (new job, every 30 min): a pool of North American channels (every channel seen in the US/CA charts, grown through the channels they feature via channelSections.list, capped at 15,000). Each channel's country is read once a month (channels.list, 1 unit per 50); non-US/CA channels are dropped. Each run reads up to 400 free channel upload feeds (busy channels every 2 h, others every 8 h, quiet ones daily), and videos uploaded in the last 48 h get stats from videos.list (1 unit per 50) and go through the same North America / English filter. No search.list anywhere. Brakes: stops spending quota at 8,500 units in 24 h, stops growing the pool at 7,000; reads fewer feeds above 380 MB and none above 450 MB.
   - YouTube charts read to the end: the overall chart 4 pages (200 videos), category charts 2 pages, US and Canada; default every 2 h (was 3 h) unless an interval was already picked in Settings. Countries already known from the pool aren't looked up again.
