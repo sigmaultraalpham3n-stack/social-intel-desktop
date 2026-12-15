@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createLogger } from "@sid/shared";
-import { YoutubeAdapter, extractHashtags, fetchYoutubeChannelStats, metric, parseIsoDuration, type YtVideoListResponse } from "./adapter";
+import { YoutubeAdapter, chartPages, extractHashtags, fetchYoutubeChannelStats, knownCountries, metric, parseIsoDuration, videoIds, type YtVideoListResponse } from "./adapter";
 import type { AdapterContext } from "../sdk/adapter";
 
 const fixture = JSON.parse(readFileSync(join(__dirname, "__fixtures__/TEST_DATA_videos_mostPopular.json"), "utf8")) as YtVideoListResponse;
@@ -134,5 +134,59 @@ describe("YoutubeAdapter US / English focus (TEST DATA)", () => {
     const batch = adapter.normalize({ kind: "charts", data: { items: [v("TEST2", "UCes", "Test", "es")] } }, job, "2026-01-02T00:00:00Z");
     expect(batch.items).toHaveLength(1);
     expect(batch.filteredOut).toBeUndefined();
+  });
+});
+
+describe("YoutubeAdapter wide scan (TEST DATA)", () => {
+  const adapter = new YoutubeAdapter();
+  const UC = (n: number) => "UC" + String(n).padStart(22, "0");
+  const vid = (id: string, channelId: string, title: string) => ({
+    id, snippet: { channelId, title, defaultAudioLanguage: "en", description: "x".repeat(900) }, statistics: { viewCount: "7" }, contentDetails: { duration: "PT9M" },
+  });
+
+  it("reads a chart page by page up to the asked number of pages", async () => {
+    let call = 0;
+    const f = vi.fn(async () => {
+      call++;
+      return new Response(JSON.stringify({ items: [vid(`TESTpage000${call}`, UC(1), "Test Video")], ...(call < 9 ? { nextPageToken: `p${call}` } : {}) }), { status: 200 });
+    });
+    const j = { platform: "youtube" as const, kind: "charts", params: { regionCode: "US", pages: 3 } };
+    const raw = await adapter.collect(j, ctx(f as unknown as typeof fetch));
+    expect(f).toHaveBeenCalledTimes(3);
+    expect(new URL(String((f.mock.calls as unknown[][])[2]![0])).searchParams.get("pageToken")).toBe("p2");
+    expect(adapter.normalize(raw, j, "t").items).toHaveLength(3);
+    expect(adapter.estimateCost(j).units).toBe(3);
+    expect(adapter.estimateCost({ ...j, params: { ...j.params, pages: 9, focus: "na-en" } }).units).toBe(8);
+    expect(chartPages({ ...j, params: { pages: "x" } })).toBe(1);
+  });
+
+  it("looks up videos by id (1 unit per 50), skipping countries it already knows", async () => {
+    const f = vi.fn(async (url: string | URL) => {
+      const u = new URL(String(url));
+      if (u.pathname.endsWith("/videos")) {
+        expect(u.searchParams.get("id")).toBe("TESTvideo01,TESTvideo02,TESTvideo03");
+        return new Response(JSON.stringify({ items: [vid("TESTvideo01", UC(1), "Known US Test Video"), vid("TESTvideo02", UC(2), "Test Video From Brazil"), vid("TESTvideo03", UC(3), "Looked Up Test Video")] }), { status: 200 });
+      }
+      expect(u.searchParams.get("id")).toBe(UC(3));
+      return new Response(JSON.stringify({ items: [{ id: UC(3), snippet: { country: "CA" } }] }), { status: 200 });
+    });
+    const j = { platform: "youtube" as const, kind: "videos", params: { ids: ["TESTvideo01", "TESTvideo02", "TESTvideo03", "bad id", "TESTvideo01"], focus: "na-en", knownCountries: [`${UC(1)}=US`, `${UC(2)}=br`, "junk=US"] } };
+    expect(videoIds(j)).toHaveLength(3);
+    expect(knownCountries(j)).toEqual({ [UC(1)]: "US", [UC(2)]: "BR" });
+    const raw = await adapter.collect(j, ctx(f as unknown as typeof fetch));
+    expect(f).toHaveBeenCalledTimes(2);
+    const batch = adapter.normalize(raw, j, "t");
+    expect(batch.endpoint).toBe("videos.list:feeds");
+    expect(batch.items.map((i) => [i.externalId, i.region, i.rankPosition])).toEqual([["TESTvideo01", "US", null], ["TESTvideo03", "CA", null]]);
+    expect(batch.items[0]!.description).toHaveLength(500);
+    expect(batch.filteredOut).toBe(1);
+    expect(adapter.estimateCost(j)).toEqual({ provider: "youtube", endpoint: "videos.list:ids", units: 2, usd: 0 });
+  });
+
+  it("makes no call for an empty id list", async () => {
+    const f = vi.fn();
+    const raw = await adapter.collect({ platform: "youtube", kind: "videos", params: { ids: [] } }, ctx(f));
+    expect(f).not.toHaveBeenCalled();
+    expect(raw).toEqual({ kind: "videos", data: { items: [] } });
   });
 });

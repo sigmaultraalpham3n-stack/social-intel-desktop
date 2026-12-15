@@ -1,5 +1,13 @@
 # Tasks
 
+## Scan more content (2026-12-15, thread "Scale up content scanning")
+- [x] YouTube wide scan via channel feeds + videos.list batches, charts paginated, Twitch 800 streams
+- [x] Automatic pruning + storage report, brakes on quota and database size
+- [x] Privacy page on the website and the quota request guide
+- [ ] Jackson: deploy the backend and release 0.3.4 (USER_ACTIONS A53)
+- [ ] Jackson (optional): send Google's quota form (A54)
+- [ ] After a day of running: check storage_report and job_runs for collect-youtube-feeds; tune feeds per run
+
 ## Owner lock, admin perks, bulk items, owner recovery (2026-12-15, thread "Protect owner account and expand admin perks")
 - [x] Owner in People and Records, locked server-side for everyone but the owner (admin checks + table trigger)
 - [x] Owner and co-owners get every cosmetic, VIP and Beta perk from their role, including future items

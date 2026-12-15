@@ -88,10 +88,11 @@ function BackgroundCard({ owner }: { owner: boolean }) {
     </Card>
   );
 }
-const JOB_NAME: Record<ScheduledJob, string> = { "collect-youtube": "YouTube trending", "collect-twitch": "Twitch streams and clips", "collect-own": "Your own accounts" };
+const JOB_NAME: Record<ScheduledJob, string> = { "collect-youtube": "YouTube trending", "collect-youtube-feeds": "YouTube wide scan", "collect-twitch": "Twitch streams and clips", "collect-own": "Your own accounts" };
 const JOB_NOTE: Record<ScheduledJob, string> = {
-  "collect-youtube": "Free. Even hourly uses about 5% of the daily YouTube quota.",
-  "collect-twitch": "Free. Clips are refreshed every 3 hours whatever you pick.",
+  "collect-youtube": "Free. Reads the US and Canada charts to the end. Hourly uses about 15% of the daily YouTube quota.",
+  "collect-youtube-feeds": "Free. Checks thousands of North American channels for new uploads. Slows itself down near the quota or the storage limit.",
+  "collect-twitch": "Free. The top 800 English streams; clips every 2 hours whatever you pick.",
   "collect-own": "Free. Public channel stats change slowly.",
 };
 const every = (m: number) => (m < 60 ? `Every ${m} min` : m === 60 ? "Every hour" : m === 1440 ? "Once a day" : `Every ${m / 60} hours`);

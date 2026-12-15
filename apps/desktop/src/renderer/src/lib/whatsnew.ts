@@ -1,6 +1,12 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.4",
+    items: [
+      { title: "Much more content", text: "Trendscope now checks thousands of North American YouTube channels for new uploads every half hour, reads the US and Canada charts to the end, and scans the top 800 English Twitch streams. Still free, and old low-scoring items are cleaned up automatically." },
+    ],
+  },
+  {
     version: "0.3.2",
     items: [
       { title: "Opens much faster", text: "Trendscope now opens straight to your last page with your last data, then refreshes it in the background. The app itself is a third of the size, and the busiest pages load faster from the server." },

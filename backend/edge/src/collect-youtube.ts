@@ -2,6 +2,7 @@ import { YoutubeAdapter, fetchYoutubeChannelStats, runCollection, type AdapterCo
 import { runJob, type JobSpec } from "@sid/jobs";
 import { supabaseBudgetGuard, supabaseCollectionStore, supabaseJobStore } from "@sid/store-supabase";
 import { authorize, env, json, logger, serve, serviceClient } from "./runtime";
+import { CONTENT_FOCUS } from "./scan-plan";
 
 /** YouTube video categories collected each run (in addition to the overall chart). Ids are YouTube's own. */
 export const YOUTUBE_CATEGORIES: Record<string, string> = {
@@ -10,13 +11,17 @@ export const YOUTUBE_CATEGORIES: Record<string, string> = {
   "2": "Autos & Vehicles", "15": "Pets & Animals", "19": "Travel & Events",
 };
 
-/** North American (US / Canada), English-language videos (see backend/integrations/src/focus/language.ts). */
-export const CONTENT_FOCUS = "na-en";
 
-/** Charts read each run: mostly North America (Jackson, 2026-12-15). About 30 of the free 10,000 daily quota units each. */
+/** Charts read each run: mostly North America (Jackson, 2026-12-15). */
 export const YOUTUBE_REGIONS = ["US", "CA"] as const;
 
-const SPEC: JobSpec = { name: "collect-youtube", platform: "youtube", everyMinutes: 180, respectsPause: true };
+/**
+ * Pages of 50 read per chart (2026-12-15, "scan more"): the overall chart to its end (200 videos), category charts 2 pages.
+ * About 64 quota units a run plus channel-country lookups for channels not already in the feed pool.
+ */
+export const CHART_PAGES = { all: 4, category: 2 } as const;
+
+const SPEC: JobSpec = { name: "collect-youtube", platform: "youtube", everyMinutes: 120, respectsPause: true };
 
 serve(async (req) => {
   const log = logger("edge:collect-youtube");
@@ -34,10 +39,15 @@ serve(async (req) => {
 
   const status = await runJob(SPEC, trigger, supabaseJobStore(db), log, async (runId) => {
     let itemsIn = 0, itemsNew = 0, failures = 0, attempts = 0;
+    // Channel countries already known from the feed pool are not looked up again (saves 1 unit per 50 channels).
+    const known = await db.rpc("svc_pool_countries");
+    const knownCountries = known.error ? [] : ((known.data ?? []) as string[]);
     for (const regionCode of regions) {
       const jobs: CollectJob[] = [
-        { platform: "youtube", kind: "charts", params: { regionCode, focus: CONTENT_FOCUS } },
-        ...Object.keys(YOUTUBE_CATEGORIES).map((videoCategoryId) => ({ platform: "youtube" as const, kind: "charts", params: { regionCode, videoCategoryId, focus: CONTENT_FOCUS } })),
+        { platform: "youtube", kind: "charts", params: { regionCode, focus: CONTENT_FOCUS, pages: CHART_PAGES.all, knownCountries } },
+        ...Object.keys(YOUTUBE_CATEGORIES).map((videoCategoryId) => ({
+          platform: "youtube" as const, kind: "charts", params: { regionCode, videoCategoryId, focus: CONTENT_FOCUS, pages: CHART_PAGES.category, knownCountries },
+        })),
       ];
       for (const job of jobs) {
         const r = await runCollection(adapter, job, ctx, budget, store, runId);
