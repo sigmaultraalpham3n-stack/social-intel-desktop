@@ -100,6 +100,10 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
 .icon-btn:hover { background: var(--surface-hover); color: var(--text); }
 .nav-group { margin-top: 12px; }
 .nav-group-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-3); padding: 4px 10px 6px; }
+.nav-group-toggle { display: flex; align-items: center; gap: 6px; width: 100%; background: none; border: 0; text-align: left; cursor: pointer; }
+.nav-group-toggle:hover { color: var(--text-2); }
+.nav-group-chev { display: inline-flex; transition: transform 160ms; transform: rotate(90deg); }
+.nav-group.folded .nav-group-chev { transform: rotate(0deg); }
 .nav-item { position: relative; display: flex; align-items: center; gap: 11px; width: 100%; height: 34px; padding: 0 10px; border-radius: 10px; color: var(--text-2); text-align: left; white-space: nowrap; transition: background 120ms, color 120ms; }
 .nav-item:hover { background: var(--surface-hover); color: var(--text); }
 .nav-item.active { background: var(--accent-soft); color: var(--text); }
@@ -148,6 +152,11 @@ code { background: var(--surface-2); padding: 1px 5px; border-radius: 5px; }
 .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
 .card-title { font-size: 13px; font-weight: 600; color: var(--text); display: flex; align-items: center; gap: 8px; }
 .card-title .ico { color: var(--text-3); }
+.card-fold { display: flex; align-items: flex-start; gap: 8px; text-align: left; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.card-fold-chev { color: var(--text-3); margin-top: 1px; transition: transform 160ms; transform: rotate(90deg); display: inline-flex; }
+.card.folded .card-fold-chev { transform: rotate(0deg); }
+.card.folded .card-head { margin-bottom: 0; }
+.card-fold:hover .card-title { color: var(--accent); }
 .card-sub { font-size: 11.5px; color: var(--text-3); margin-top: 2px; }
 .kpi-value { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .kpi-value .unit { font-size: 15px; font-weight: 600; color: var(--text-2); margin-left: 3px; }
