@@ -72,12 +72,24 @@ const api: DesktopApi = {
   sendFeedback: (kind, message, name) => ipcRenderer.invoke("feedback:send", name ? { kind, message, name } : { kind, message }) as Promise<IpcResponses["feedback:send"]>,
   viewer: {
     list: () => ipcRenderer.invoke("viewer:list") as Promise<IpcResponses["viewer:list"]>,
-    create: (email, password, name, role) => ipcRenderer.invoke("viewer:create", { email, password, ...(name ? { name } : {}), ...(role ? { role } : {}) }) as Promise<IpcResponses["viewer:create"]>,
+    create: (email, password, name, role, flags) => ipcRenderer.invoke("viewer:create", {
+      email, password, ...(name ? { name } : {}), ...(role ? { role } : {}), ...(flags?.beta ? { beta: true } : {}), ...(flags?.vip ? { vip: true } : {}),
+    }) as Promise<IpcResponses["viewer:create"]>,
     setRole: (userId, role) => ipcRenderer.invoke("viewer:set-role", { userId, role }) as Promise<IpcResponses["viewer:set-role"]>,
     remove: (userId) => ipcRenderer.invoke("viewer:remove", { userId }) as Promise<IpcResponses["viewer:remove"]>,
     setPassword: (userId, password) => ipcRenderer.invoke("viewer:set-password", { userId, password }) as Promise<IpcResponses["viewer:set-password"]>,
     details: (userId) => ipcRenderer.invoke("viewer:details", { userId }) as Promise<IpcResponses["viewer:details"]>,
   },
+  admin: {
+    records: () => ipcRenderer.invoke("admin:records") as Promise<IpcResponses["admin:records"]>,
+    log: (userId, limit) => ipcRenderer.invoke("admin:log", { ...(userId ? { userId } : {}), ...(limit ? { limit } : {}) }) as Promise<IpcResponses["admin:log"]>,
+    setFlags: (userId, flags) => ipcRenderer.invoke("admin:set-flags", {
+      userId, ...(flags.vip !== undefined ? { vip: flags.vip } : {}), ...(flags.beta !== undefined ? { beta: flags.beta } : {}),
+    }) as Promise<IpcResponses["admin:set-flags"]>,
+    strike: (userId, delta, reason) => ipcRenderer.invoke("admin:strike", { userId, delta, ...(reason ? { reason } : {}) }) as Promise<IpcResponses["admin:strike"]>,
+    setNote: (userId, note) => ipcRenderer.invoke("admin:set-note", { userId, note }) as Promise<IpcResponses["admin:set-note"]>,
+  },
+  myStatus: () => ipcRenderer.invoke("me:status") as Promise<IpcResponses["me:status"]>,
   usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,
   lifetime: () => ipcRenderer.invoke("lifetime:get") as Promise<IpcResponses["lifetime:get"]>,
   on: (event, cb) => {

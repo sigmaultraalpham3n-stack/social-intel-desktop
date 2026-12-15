@@ -2,6 +2,12 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Admin records (2026-12-15, branch claude/admin-records)
+- Migration 000050: app.account_status (VIP, vip_pending "+", paid / granted / cancelled dates, beta, strikes, note), app.is_vip(uuid) / app.is_beta(uuid) (the only way other features read them; the profiles migration 000040 stubs them), app.role_of / app.may_manage (owner: anyone, co-owner: members and requests), public.admin_log (+ app.log_admin, svc_admin_log for Edge Functions), RPCs get_records, get_admin_log, admin_set_flags, admin_strike, admin_set_note, my_status, svc_set_flags. get_records reads usernames from public.profiles / username_history with dynamic SQL, so it works before and after that migration.
+- manage-viewer: create takes beta / vip; every action is logged (remove is logged before the delete so the email is kept).
+- App: Records tab (System group, adminOnly sections hidden from members), validation/admin.ts + main/admin.ts + preload `admin.*` and `myStatus()`; People rows show marks and Grant VIP. Styles in renderer/styles/admin.css.
+- Tests: admin.integration.test.ts (4), validation, records helpers. Screens (sample data): /mnt/project-files/pc-app/screens/admin/; mock-patch-admin.js + shoot-admin.cjs in showcase/scripts.
+
 ## Trendscope rename + website 0.2.1 (2026-12-14, branch claude/project-thread-ed9ivz)
 - App renamed "Social Intel" -> "Trendscope" everywhere people see it (window, tray, sign-in, sidebar, Guide, installer Trendscope-Setup-<v>.exe, Trendscope.exe, desktop/Start shortcuts, uninstall entry). Kept on purpose: appId app.socialintel.desktop, data folder %APPDATA%\Social Intel (index.ts sets userData), Supabase names, feedback/access email subject tags, repo name social-intel-desktop.
 - Installer: build/installer.nsh deletes leftover "Social Intel.lnk" (desktop + Start) and rewrites the Start link; electron-builder renames a kept old desktop link. Test-built in the cloud (fake wine) OK.

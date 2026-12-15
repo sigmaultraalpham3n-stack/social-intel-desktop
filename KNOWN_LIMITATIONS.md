@@ -1,5 +1,11 @@
 # Known Limitations
 
+
+## Records (2026-12-15)
+- Passwords can't be shown: Supabase stores only a scrambled hash, which is the safe and legal way. Records offers Reset password.
+- A removed person keeps only their email and the log of what happened; their usage and saves are deleted with the login.
+- Usernames show once the profiles update (banners, themes, levels) is deployed; before that Records shows the nickname or email.
+
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
 - The old name stays where nobody sees it: appId, the data folder %APPDATA%\Social Intel, repository social-intel-desktop, Supabase, and the email subject tags.

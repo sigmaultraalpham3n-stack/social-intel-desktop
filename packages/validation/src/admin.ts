@@ -1,0 +1,95 @@
+import { z } from "zod";
+
+/**
+ * Owner and co-owner tools: Records tab, strikes, VIP and beta (migration 000050). These channels are merged into
+ * ipcSchemas / IpcResponses in ipc.ts. The database checks every call again; these types only shape the data.
+ */
+
+/** One person in the Records tab. Null values are shown as "Not available". Passwords are never included. */
+export interface PersonRecord {
+  userId: string;
+  email: string;
+  role: "owner" | "co_owner" | "member" | "pending";
+  name: string | null;
+  /** Current username and every username they have had (oldest first); null / [] before profiles exist. */
+  username: string | null;
+  usernames: string[];
+  joinedAt: string;
+  approvedAt: string | null;
+  addedBy: string | null;
+  lastSignInAt: string | null;
+  lastUsedAt: string | null;
+  activeMinutes: number;
+  daysUsed: number;
+  requestNote: string | null;
+  isVip: boolean;
+  /** Paid, VIP not granted yet: show a "+" next to them. */
+  vipPending: boolean;
+  vipPaidAt: string | null;
+  vipGrantedAt: string | null;
+  vipGrantedBy: string | null;
+  vipCancelledAt: string | null;
+  isBeta: boolean;
+  strikes: number;
+  note: string | null;
+  /** May the signed-in admin change this person (owner: anyone; co-owner: members and requests). */
+  canManage: boolean;
+  trackedAccounts: number;
+  youtube: string | null;
+  saved: number;
+  feedback: number;
+  logCount: number;
+}
+export interface RemovedRecord { userId: string; email: string | null; removedAt: string; removedBy: string | null; action: "remove" | "deny" }
+export interface Records { people: PersonRecord[]; removed: RemovedRecord[] }
+export interface AdminLogEntry { id: number; at: string; actor: string | null; targetId: string | null; target: string | null; action: string; detail: Record<string, unknown> }
+/** The signed-in person's own VIP / beta state. */
+export interface MyStatus { isVip: boolean; vipPending: boolean; isBeta: boolean; vipPaidAt: string | null; vipCancelledAt: string | null }
+
+const userId = z.string().uuid();
+
+export const adminIpcSchemas = {
+  "admin:records": z.undefined(),
+  "admin:log": z.object({ userId: userId.optional(), limit: z.number().int().min(1).max(1000).optional() }).strict(),
+  "admin:set-flags": z.object({ userId, vip: z.boolean().optional(), beta: z.boolean().optional() }).strict()
+    .refine((x) => x.vip !== undefined || x.beta !== undefined, { message: "Nothing to change" }),
+  "admin:strike": z.object({ userId, delta: z.number().int().min(-10).max(10).refine((n) => n !== 0), reason: z.string().trim().max(300).optional() }).strict(),
+  "admin:set-note": z.object({ userId, note: z.string().max(1000) }).strict(),
+  "me:status": z.undefined(),
+} as const;
+
+export interface AdminIpcResponses {
+  "admin:records": Records;
+  "admin:log": AdminLogEntry[];
+  "admin:set-flags": Records;
+  "admin:strike": { strikes: number };
+  "admin:set-note": { saved: boolean };
+  "me:status": MyStatus | null;
+}
+
+/** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */
+export const ADMIN_ACTION_LABEL: Record<string, string> = {
+  create: "Created their login",
+  approve: "Approved their request",
+  deny: "Denied their request",
+  remove: "Removed their access",
+  remove_failed: "Tried to remove them (failed)",
+  set_role: "Changed their role",
+  reset_password: "Reset their password",
+  strike_add: "Added a strike",
+  strike_remove: "Removed a strike",
+  set_vip: "Gave VIP",
+  grant_vip: "Granted paid VIP",
+  remove_vip: "Took VIP away",
+  set_beta: "Marked as beta tester",
+  remove_beta: "Unmarked beta tester",
+  note: "Changed the private note",
+  vip_paid: "Paid for VIP",
+  vip_cancelled: "Cancelled VIP",
+  rename: "Changed their username",
+  inventory_add: "Gave an item",
+  inventory_remove: "Took an item away",
+  message: "Sent them a message",
+  broadcast: "Sent a message to everyone",
+  broadcast_end: "Ended a message to everyone",
+};

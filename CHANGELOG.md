@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-15
+- Records tab (migration 000050, owner and co-owners only, hidden from members): everyone with a login, waiting requests and removed people. Per person: every username they've had, email, role, joined / approved dates and by whom, last sign-in and use, time in app, VIP (paid, granted, by whom, cancelled), beta tester, strike tally, private note, tracked accounts, YouTube link, saves, feedback, and their full history. Filters for "+ Paid", VIP, Beta and Strikes, and an Activity log of every admin action. Passwords are never stored or shown (Supabase keeps only a hash): Reset password instead.
+- Strikes (+1 / -1 with an optional reason), VIP and Beta switches, Grant VIP for people who paid (the "+" next to their name in People and Records), private notes. Co-owners can change members only; the owner anyone. Every change is logged (`public.admin_log`, read only through `get_admin_log`).
+- Settings > People > Add a person: Beta tester and VIP switches. People rows show the username, "+", VIP, Beta and strike marks; a "Paid for VIP" box with Grant VIP.
+- manage-viewer logs create, approve, deny, remove, role changes and password resets (never the password).
+
 ## 2026-12-14
 - App 0.2.1: renamed to Trendscope (installer, exe, shortcuts, window, Guide, What's new). Existing installs update in place: same appId, same data folder, old shortcuts replaced. Release workflow also publishes SocialIntel-named copies for 0.2.0 updaters and old links. Updater accepts the download repo under its new name (trendscope). Discord setup renamed. Website (GitHub Pages) in the download repo's docs/.
 - Discord server setup tool (`scripts/discord-setup`): one command creates the Social Intel server layout (name, icon, 6 roles, 4 categories, 12 channels, permissions, safety settings) and every info post (welcome, rules, announcements, download, instructions, help, feedback, giveaways, beta, staff guide). Re-runnable: edits its own posts instead of duplicating. No dependencies, $0.

@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -67,12 +67,22 @@ export interface DesktopApi {
   sendFeedback(kind: FeedbackKind, message: string, name?: string): Promise<FeedbackResult>;
   viewer: {
     list(): Promise<ViewerSummary[]>;
-    create(email: string, password: string, name?: string, role?: PersonRole): Promise<ViewerSummary[]>;
+    create(email: string, password: string, name?: string, role?: PersonRole, flags?: { beta?: boolean; vip?: boolean }): Promise<ViewerSummary[]>;
     setRole(userId: string, role: PersonRole): Promise<ViewerSummary[]>;
     remove(userId: string): Promise<ViewerSummary[]>;
     setPassword(userId: string, password: string): Promise<{ changed: boolean }>;
     details(userId: string): Promise<ViewerDetails | null>;
   };
+  /** Owner and co-owners only (the database refuses everyone else): Records tab, strikes, VIP, beta, notes. */
+  admin: {
+    records(): Promise<Records>;
+    log(userId?: string, limit?: number): Promise<AdminLogEntry[]>;
+    setFlags(userId: string, flags: { vip?: boolean; beta?: boolean }): Promise<Records>;
+    strike(userId: string, delta: number, reason?: string): Promise<{ strikes: number }>;
+    setNote(userId: string, note: string): Promise<{ saved: boolean }>;
+  };
+  /** The signed-in person's VIP / beta state; null before the backend update. */
+  myStatus(): Promise<MyStatus | null>;
   /** Sends this login's usage counters (and the time per page) to the cloud so they count toward Lifetime and the owner can see viewers' use. */
   usageSync(pages: Record<string, number>): Promise<{ synced: boolean }>;
   /** This login's lifetime numbers kept in the cloud; null before the backend update or when offline. */

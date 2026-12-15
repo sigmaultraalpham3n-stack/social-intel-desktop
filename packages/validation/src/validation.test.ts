@@ -25,7 +25,18 @@ describe("ipc validation", () => {
       "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect",
+      "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
     ].sort());
+  });
+  it("admin tools take only sane values", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    expect(parseIpcRequest("admin:strike", { userId: id, delta: 1, reason: "spam" })).toEqual({ userId: id, delta: 1, reason: "spam" });
+    expect(() => parseIpcRequest("admin:strike", { userId: id, delta: 0 })).toThrow();
+    expect(() => parseIpcRequest("admin:strike", { userId: id, delta: 11 })).toThrow();
+    expect(() => parseIpcRequest("admin:set-flags", { userId: id })).toThrow();
+    expect(parseIpcRequest("admin:set-flags", { userId: id, vip: true })).toEqual({ userId: id, vip: true });
+    expect(() => parseIpcRequest("admin:set-note", { userId: "nope", note: "" })).toThrow();
+    expect(parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), beta: true, vip: true })).toBeTruthy();
   });
   it("people management and access requests take only known roles and sane values", () => {
     const id = "00000000-0000-4000-8000-000000000003";

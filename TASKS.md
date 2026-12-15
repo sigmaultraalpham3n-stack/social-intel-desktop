@@ -1,5 +1,12 @@
 # Tasks
 
+
+## Admin records and VIP (2026-12-15, thread "Add VIP payments and admin records")
+- [x] Records tab, strikes, notes, VIP / Beta flags, admin log, Beta / VIP at account creation (branch claude/admin-records)
+- [ ] Messages: to everyone (shown on every Overview) and to one person
+- [ ] Username change by an admin with a message to the person; inventory editor (needs the profiles branch)
+- [ ] VIP payments ($2.99/month): built with the Buy button hidden until Jackson signs up for a provider
+
 ## Trendscope rename + website (2026-12-14)
 - [x] Rename app, installer, shortcuts, Guide; keep appId, data folder and update feed (tests)
 - [x] Discord setup + posts renamed; website built (docs/ in the download repo)

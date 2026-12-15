@@ -1,0 +1,38 @@
+/* Owner and co-owner tools: Records tab, VIP "+", strike tallies, messages. */
+.vip-plus { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; border-radius: 50%; font-weight: 800; font-size: 13px; line-height: 1; color: #1a1300; background: linear-gradient(135deg, #fde68a, #f59e0b); box-shadow: 0 0 10px rgba(245, 158, 11, 0.55); }
+.vip-badge { margin-left: 6px; color: #f59e0b; background: color-mix(in srgb, #f59e0b 16%, transparent); }
+.beta-badge { margin-left: 6px; color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 14%, transparent); }
+.strike-tally { margin-left: 6px; font-family: ui-monospace, Consolas, monospace; font-weight: 700; letter-spacing: 1px; color: var(--bad); }
+
+.rec-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.rec-stat { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); }
+.rec-stat b { font-size: 22px; }
+.rec-stat.hot { border-color: #f59e0b; box-shadow: 0 0 0 1px color-mix(in srgb, #f59e0b 40%, transparent) inset; }
+.rec-tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.rec-tools .people-filter { flex: 1; min-width: 220px; margin: 0; }
+.rec-list { display: flex; flex-direction: column; gap: 6px; }
+.rec { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); overflow: hidden; }
+.rec.paid { border-color: color-mix(in srgb, #f59e0b 55%, var(--border)); }
+.rec-head { width: 100%; display: grid; grid-template-columns: minmax(180px, 1.4fr) minmax(160px, 1.2fr) 130px 130px 20px; gap: 10px; align-items: center; padding: 10px 14px; text-align: left; }
+.rec-head:hover { background: var(--surface-hover); }
+.rec-name { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
+.rec-name .badge { margin-left: 6px; }
+.rec-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rec-panel { padding: 4px 14px 14px; border-top: 1px solid var(--border); }
+.rec-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px 16px; margin: 12px 0; }
+.rec-fact { display: flex; flex-direction: column; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.rec-actions { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.rec-action-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.rec-log { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 280px; overflow: auto; }
+.rec-log.wide { max-height: none; }
+.rec-log li { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.rec-removed { margin-top: 14px; }
+.rec-removed summary { cursor: pointer; }
+.rec-removed-row { display: flex; justify-content: space-between; padding: 4px 10px; }
+.person-flags { display: flex; gap: 18px; flex-wrap: wrap; }
+.vip-waiting { display: flex; align-items: center; gap: 10px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, #f59e0b 55%, var(--border)); background: color-mix(in srgb, #f59e0b 8%, transparent); }
+.vip-waiting .vip-plus { margin-left: 0; }
+.vip-waiting .small { flex: 1; }
+.rec-actions textarea, .admin-textarea { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 8px 12px; outline: none; resize: vertical; }
+.rec-actions textarea:focus, .admin-textarea:focus { border-color: var(--accent); }
+.rec-actions input { background: var(--surface); }
