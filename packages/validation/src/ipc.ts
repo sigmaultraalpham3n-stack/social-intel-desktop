@@ -147,6 +147,8 @@ export interface UsageLifetime { since: string; openMinutes: number; activeMinut
 export interface UsageInfo {
   days: UsageDay[];
   lifetime: UsageLifetime;
+  /** Focused seconds not yet counted as a whole active minute (0-59). Optional for older main processes. */
+  pendingActiveSeconds?: number;
   /** Live resource use of every Trendscope process together. Null when Electron can't report it. */
   memoryMb: number | null;
   cpuPercent: number | null;

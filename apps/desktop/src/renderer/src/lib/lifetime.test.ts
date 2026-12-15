@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { achievements, dayFacts, favoriteWeekday, fmtDuration, heatmap, level, mergeDays, mergePages, streaks } from "./lifetime";
+import { achievements, boostTotal, dayFacts, favoriteWeekday, fmtDuration, heatmap, level, levelStart, mergeDays, mergePages, progression, streaks, timeLevel } from "./lifetime";
 
 const day = (date: string, activeMinutes: number, openMinutes = activeMinutes, launches = 1) => ({ date, openMinutes, activeMinutes, launches });
 
@@ -16,25 +16,48 @@ describe("lifetime helpers", () => {
     expect(streaks(days, "2026-12-14")).toEqual({ longest: 3, current: 0 });
     expect(streaks([], "2026-12-14")).toEqual({ longest: 0, current: 0 });
   });
-  it("levels up with hours in use", () => {
-    expect(level(0)).toMatchObject({ level: 1, title: "Scout", progress: 0, nextAtHours: 5 });
-    expect(level(5 * 60)).toMatchObject({ level: 2, nextAtHours: 20 });
-    expect(level(80 * 60).level).toBe(5);
-    expect(level(10_000 * 60).title).toBe("Oracle");
+  it("levels up quickly for short sessions", () => {
+    expect(level(0)).toMatchObject({ level: 1, title: "Scout", progress: 0, minutesToNext: 1.5 });
+    expect(level(1.5).level).toBe(2); // 90 seconds
+    expect(levelStart(3)).toBe(3.5); // +2 minutes
+    expect(levelStart(4)).toBe(8.5); // +5 minutes
+    expect(level(3.5)).toMatchObject({ level: 3, minutesToNext: 5 });
+    expect(level(10).level).toBe(4);
+    // Gentle: no level ever takes more than an hour; level 10 in about 2 hours, level 20 in under 11 hours.
+    for (let n = 1; n < 100; n++) expect(levelStart(n + 1) - levelStart(n)).toBeLessThanOrEqual(60);
+    expect(levelStart(10)).toBeLessThan(120);
+    expect(levelStart(20)).toBeLessThan(11 * 60);
+    expect(timeLevel(levelStart(7) + 10)).toBeCloseTo(7 + 10 / 20);
+    expect(level(10_000).title).toBe("Trendscope Elite");
+  });
+  it("adds achievement boosts on top of time", () => {
+    expect(level(0, 1.5)).toMatchObject({ level: 2, progress: 0.5, bonus: 1.5 });
+    // Boosts add exactly that many levels; the time still needed is counted at your own time pace (half of level 1's 90 s).
+    expect(level(0, 1.5).minutesToNext).toBeCloseTo(0.75);
+    const base = { activeMinutes: 61, daysUsed: 2, longestStreak: 2, launches: 3, saved: null, pagesVisited: 4, feedback: 0 };
+    const list = achievements(base);
+    expect(boostTotal(list)).toBe(2); // first, quick, fifteen, hour: half a level each
+    const p = progression(base);
+    expect(p.level.bonus).toBe(2);
+    expect(p.level.level).toBe(Math.floor(timeLevel(61) + 2));
+    expect(p.achievements.find((x) => x.id === "level5")!.done).toBe(p.level.level >= 5);
+    expect(list.filter((x) => x.id.startsWith("level")).every((x) => x.boost === 0)).toBe(true);
+    expect(list.filter((x) => x.tier === "legendary" && !x.id.startsWith("level")).every((x) => x.boost === 1)).toBe(true);
   });
   it("unlocks achievements only from real counts", () => {
     const list = achievements({ activeMinutes: 61, daysUsed: 2, longestStreak: 2, launches: 3, saved: null, pagesVisited: 4, feedback: 0 });
-    expect(list.filter((a) => a.done).map((a) => a.id)).toEqual(["first", "hour"]);
+    expect(list.filter((a) => a.done).map((a) => a.id)).toEqual(["first", "quick", "fifteen", "hour"]);
     expect(list.find((a) => a.id === "collector")!.progress).toBe(0);
-    expect(list.length).toBeGreaterThanOrEqual(40);
+    expect(list.length).toBeGreaterThanOrEqual(50);
     expect(new Set(list.map((a) => a.id)).size).toBe(list.length);
     const more = achievements({
       activeMinutes: 200, daysUsed: 7, longestStreak: 3, launches: 30, saved: 1, pagesVisited: 5, feedback: 1,
-      tracked: 1, linked: 2, watchlist: 0, alerts: 12, pages: { emerging: 600, performance: 599 }, bestDayMinutes: 180, weekendDays: 2, level: 1,
+      tracked: 1, linked: 2, watchlist: 0, alerts: 12, pages: { emerging: 600, performance: 599 }, bestDayMinutes: 60, weekendDays: 2, level: 3,
     }).filter((a) => a.done).map((a) => a.id);
-    expect(more).toEqual(expect.arrayContaining(["streak3", "days7", "marathon", "opens25", "explorer5", "early", "save1", "track1", "alerts10", "link1", "link2", "voice"]));
+    expect(more).toEqual(expect.arrayContaining(["streak3", "days7", "focused", "marathon", "opens25", "explorer5", "early", "save1", "track1", "alerts10", "link1", "link2", "voice", "level3"]));
     expect(more).not.toContain("perf"); // 599 s is 9 minutes
     expect(more).not.toContain("weekend");
+    expect(more).not.toContain("level5");
   });
   it("counts weekend days, days since the start and the biggest day", () => {
     expect(dayFacts([day("2026-12-12", 5), day("2026-12-13", 0), day("2026-12-14", 90)], "2026-12-20")).toEqual({ weekendDays: 1, daysSinceStart: 8, bestDayMinutes: 90 });
