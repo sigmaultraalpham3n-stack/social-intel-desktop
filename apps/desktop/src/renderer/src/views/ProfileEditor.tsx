@@ -3,9 +3,10 @@ import { HANDLE_CHANGE_DAYS, HANDLE_MAX, USERNAME_CHANGE_DAYS, USERNAME_MAX, han
 import { Modal } from "../components/Overlays";
 import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icons";
-import { displayName, shrinkPicture, useProfile } from "../lib/profile";
+import { displayName, useProfile } from "../lib/profile";
+import { AVATAR_CROP, CropModal, checkImageFile } from "../components/Cropper";
 import { play } from "../lib/sound";
-import { Paused } from "../lib/downtime";
+import { Paused, useDowntime } from "../lib/downtime";
 
 export type EditorTab = "name" | "picture" | "banner";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric" });
@@ -77,38 +78,62 @@ function UsernameForm({ email }: { email: string | null }) {
 
 function PictureForm({ email }: { email: string | null }) {
   const { profile, act } = useProfile();
-  const input = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [busy, setBusy] = useState(false);
   if (!profile) return null;
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
-    setBusy(true); setMsg(null);
-    try {
-      const data = await shrinkPicture(file);
-      const err = await act({ action: "avatar", data });
-      setMsg(err ? { ok: false, text: err } : { ok: true, text: "Saved. Looking good!" });
-      play(err ? "error" : "success");
-    } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : "Couldn't use that picture." });
-    } finally {
-      setBusy(false);
-      if (input.current) input.current.value = "";
-    }
-  };
   return (
     <div className="profile-form profile-picture">
-      <Avatar src={profile.avatar} name={displayName(profile, email)} size={112} />
+      <PictureButton email={email} size={112} onDone={(t) => setMsg({ ok: true, text: t })} />
       <div>
-        <p className="muted small" style={{ marginTop: 0 }}>Pick any picture on your PC. It's cropped to a square and shrunk to 160 x 160 before it's saved.</p>
-        <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden onChange={(e) => void pick(e.target.files?.[0])} />
+        <p className="muted small" style={{ marginTop: 0 }}>Click your picture or Change photo, pick any photo on your PC, then drag and zoom it into the circle.</p>
         <span className="profile-row">
-          <button className="btn primary" disabled={busy} onClick={() => input.current?.click()}><Icon name="download" size={14} />{busy ? "Saving…" : "Choose a picture"}</button>
-          {profile.avatar && <button className="btn" disabled={busy} onClick={() => void act({ action: "avatar", data: null }).then((err) => setMsg(err ? { ok: false, text: err } : { ok: true, text: "Picture removed." }))}>Remove</button>}
+          <PictureButton email={email} label="Change photo" onDone={(t) => setMsg({ ok: true, text: t })} />
+          {profile.avatar && <button className="btn" onClick={() => void act({ action: "avatar", data: null }).then((err) => setMsg(err ? { ok: false, text: err } : { ok: true, text: "Picture removed." }))}>Remove</button>}
         </span>
         {msg && <div className={`profile-msg ${msg.ok ? "good" : "bad"}`}>{msg.text}</div>}
       </div>
     </div>
+  );
+}
+
+/**
+ * TikTok-style picture change: the avatar itself (or a "Change photo" button) opens the file picker, then the crop
+ * circle. Used on Lifetime, in Edit profile and in Settings.
+ */
+export function PictureButton({ email, size, label, onDone }: { email: string | null; size?: number; label?: string; onDone?(text: string): void }) {
+  const { profile, act } = useProfile();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const { paused } = useDowntime();
+  if (!profile) return null;
+  const off = paused.has("profile.picture") || paused.has("all");
+  const pick = (f: File | undefined) => {
+    if (input.current) input.current.value = "";
+    if (!f) return;
+    const problem = checkImageFile(f);
+    if (problem) { setErr(problem); play("error"); return; }
+    setErr(null); setFile(f);
+  };
+  return (
+    <>
+      <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden onChange={(e) => pick(e.target.files?.[0])} />
+      {label
+        ? <button className="btn primary" disabled={off} title={off ? "Being fixed: back soon" : undefined} onClick={() => input.current?.click()}><Icon name="download" size={14} />{label}</button>
+        : <button className="avatar-btn avatar-change" disabled={off} onClick={() => input.current?.click()} title={off ? "Being fixed: back soon" : "Change your picture"}>
+            <Avatar src={profile.avatar} name={displayName(profile, email)} size={size ?? 52} />
+            {!off && <span className="avatar-cam" aria-hidden><Icon name="plus" size={Math.max(10, Math.round((size ?? 52) / 5))} /></span>}
+          </button>}
+      {err && <span className="profile-msg bad">{err}</span>}
+      {file && (
+        <CropModal file={file} spec={AVATAR_CROP} onClose={() => setFile(null)}
+          onSave={async (data) => {
+            const e = await act({ action: "avatar", data });
+            play(e ? "error" : "success");
+            if (!e) onDone?.("Saved. Looking good!");
+            return e;
+          }} />
+      )}
+    </>
   );
 }
 
