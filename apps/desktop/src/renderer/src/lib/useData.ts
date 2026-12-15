@@ -9,56 +9,94 @@ interface State<T> { data: T | null; error: string | null; loadedKey: string | n
  * cached rows are earlier real results, and `stale` tells the page they are being refreshed.
  */
 const memory = new Map<string, { data: DataResult; at: number }>();
-const DISK_PREFIX = "cache.v1:";
-const DISK_MAX_CHARS = 600_000; // localStorage is ~5 MB; keep each entry modest
 const DISK_MAX_AGE_MS = 3 * 86400_000;
+const OLD_DISK_PREFIX = "cache.v1:"; // before 0.3.2 the cache was in localStorage, which was too small for the Overview
+const DB_NAME = "trendscope-cache";
+const STORE = "queries";
 
-function fromDisk(key: string): DataResult | null {
-  try {
-    const raw = localStorage.getItem(DISK_PREFIX + key);
-    if (!raw) return null;
-    const v = JSON.parse(raw) as { at: number; data: DataResult };
-    if (Date.now() - v.at > DISK_MAX_AGE_MS) return null;
-    return v.data;
-  } catch {
-    return null;
-  }
+/**
+ * The disk copy lives in IndexedDB (no 5 MB localStorage limit, so the Overview's 500 rows fit and show instantly
+ * after a restart). It is read once into memory before the first render, so pages still read it synchronously.
+ */
+let dbPromise: Promise<IDBDatabase | null> | null = null;
+function openDb(): Promise<IDBDatabase | null> {
+  dbPromise ??= new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = () => { req.result.createObjectStore(STORE); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+      req.onblocked = () => resolve(null);
+    } catch {
+      resolve(null);
+    }
+  });
+  return dbPromise;
 }
 
 function toDisk(key: string, data: DataResult): void {
-  try {
-    const raw = JSON.stringify({ at: Date.now(), data });
-    if (raw.length > DISK_MAX_CHARS) return;
-    localStorage.setItem(DISK_PREFIX + key, raw);
-  } catch {
-    // Storage full: drop the cache and carry on without it.
-    clearDataCache();
+  void openDb().then((db) => {
+    if (!db) return;
+    try {
+      db.transaction(STORE, "readwrite").objectStore(STORE).put({ at: Date.now(), data }, key);
+    } catch {
+      // Disk full or the database went away: carry on with the memory cache.
+    }
+  });
+}
+
+/** Loads the saved results into memory. Call once before the first render; gives up after `timeoutMs`. */
+export function hydrateDataCache(timeoutMs = 800): Promise<void> {
+  for (let i = localStorage.length - 1; i >= 0; i--) {
+    const k = localStorage.key(i);
+    if (k?.startsWith(OLD_DISK_PREFIX)) localStorage.removeItem(k);
   }
+  const read = openDb().then((db) => new Promise<void>((resolve) => {
+    if (!db) { resolve(); return; }
+    try {
+      const store = db.transaction(STORE, "readonly").objectStore(STORE);
+      const req = store.openCursor();
+      req.onsuccess = () => {
+        const cur = req.result;
+        if (!cur) { resolve(); return; }
+        const v = cur.value as { at?: number; data?: DataResult } | undefined;
+        if (v?.data && typeof v.at === "number" && Date.now() - v.at <= DISK_MAX_AGE_MS && !memory.has(String(cur.key))) {
+          memory.set(String(cur.key), { data: v.data, at: 0 }); // at 0: shown at once, but always refreshed
+        }
+        cur.continue();
+      };
+      req.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  }));
+  return Promise.race([read, new Promise<void>((r) => setTimeout(r, timeoutMs))]);
 }
 
 export function cached(key: string): DataResult | null {
-  const m = memory.get(key);
-  if (m) return m.data;
-  const d = fromDisk(key);
-  if (d) memory.set(key, { data: d, at: 0 });
-  return d;
+  return memory.get(key)?.data ?? null;
 }
 
-/** Forgets every cached result (sign-out, or storage full). */
+/** Forgets every cached result (sign-out). */
 export function clearDataCache(): void {
   memory.clear();
-  for (let i = localStorage.length - 1; i >= 0; i--) {
-    const k = localStorage.key(i);
-    if (k?.startsWith(DISK_PREFIX)) localStorage.removeItem(k);
-  }
+  void openDb().then((db) => {
+    try { db?.transaction(STORE, "readwrite").objectStore(STORE).clear(); } catch { /* nothing saved */ }
+  });
+}
+
+/** Queries running right now from pages (not prefetches), so background warm-up can wait for the first screen. */
+let pageLoads = 0;
+export function pageLoadsInFlight(): number {
+  return pageLoads;
 }
 
 /** Fetches a query into the cache without rendering anything (used to warm the next likely pages). */
-export function prefetch(q: DataQuery): void {
+export function prefetch(q: DataQuery): Promise<void> {
   const key = JSON.stringify(q);
   const m = memory.get(key);
-  if (m && Date.now() - m.at < 60_000) return;
-  void window.desktop.query(q).then((r) => { memory.set(key, { data: r, at: Date.now() }); toDisk(key, r); }).catch(() => undefined);
+  if (m && Date.now() - m.at < 60_000) return Promise.resolve();
+  return window.desktop.query(q).then((r) => { memory.set(key, { data: r, at: Date.now() }); toDisk(key, r); }).catch(() => undefined);
 }
 
 /** Loads a named query through the main process. `loading` is derived, so no state is set synchronously in effects. */
@@ -72,8 +110,10 @@ export function useData<T extends DataResult>(query: DataQuery) {
   const runKey = `${key}#${nonce}`;
   useEffect(() => {
     let cancelled = false;
+    pageLoads++;
     window.desktop
       .query(JSON.parse(key) as DataQuery)
+      .finally(() => { pageLoads--; })
       .then((r) => {
         memory.set(key, { data: r, at: Date.now() });
         toDisk(key, r);

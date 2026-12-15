@@ -1,6 +1,12 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.2",
+    items: [
+      { title: "Opens much faster", text: "Trendscope now opens straight to your last page with your last data, then refreshes it in the background. The app itself is a third of the size, and the busiest pages load faster from the server." },
+    ],
+  },
+  {
     version: "0.3.1",
     items: [
       { title: "Discord", text: "Once the Trendscope Discord is open, a small Join Discord card shows at the bottom of the Overview, and reporting a Problem in Feedback points you there for a quicker answer." },

@@ -7,6 +7,7 @@ import { applyStoredTheme } from "./lib/theme";
 import { applyStoredPrefs } from "./lib/prefs";
 import { installVisitTracking } from "./lib/visit";
 import { installTabTiming } from "./lib/tabtime";
+import { hydrateDataCache } from "./lib/useData";
 
 applyStoredTheme();
 applyStoredPrefs();
@@ -15,8 +16,11 @@ installTabTiming();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element missing");
-createRoot(root).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-);
+// Saved results first (a few milliseconds), so the first page draws with real data instead of "Loading…".
+void hydrateDataCache().finally(() => {
+  createRoot(root).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  );
+});

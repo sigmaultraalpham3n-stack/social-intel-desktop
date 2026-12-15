@@ -92,13 +92,14 @@ export function trayTop(rows: Record<string, unknown>[]): { tooltip: string; ite
   return { tooltip, items };
 }
 
-async function rebuildTrayMenu(): Promise<void> {
+/** `quick`: build the menu without asking the backend (at start-up, so the tray doesn't compete with the window's first load). */
+async function rebuildTrayMenu(quick = false): Promise<void> {
   if (!tray) return;
   let paused: boolean | null = null;
   let isOwner = true;
   let top: Record<string, unknown>[] = [];
   try {
-    if (await isSignedIn()) {
+    if (!quick && await isSignedIn()) {
       const role = await currentRole();
       isOwner = role === "owner" || role === "co_owner"; // co-owners can pause collection too (000026)
       if (isOwner) paused = !(await monitoring()).enabled;
@@ -283,7 +284,10 @@ export function startBackground(logger: Logger, windowGetter: () => BrowserWindo
   tray = new Tray(nativeImage.createFromPath(trayIconPath));
   tray.setToolTip("Trendscope");
   tray.on("click", () => showWindow());
-  void rebuildTrayMenu();
+  // A plain menu now; its top trends and pause state once the window has had its first data (the backend is small,
+  // so start-up queries go first).
+  void rebuildTrayMenu(true);
+  setTimeout(() => void rebuildTrayMenu(), 12_000);
 
   app.on("before-quit", () => { quitting = true; });
   setTimeout(() => { void pollAlerts(); void maybeDigest(); void maybeWeekly(); void checkLive(); }, 15_000);

@@ -22,6 +22,9 @@ It prints a one-time password for the owner account and signs the owner out ever
 
 ## Deploy everything merged on 2026-12-15 (start here)
 
+## Faster loading (2026-12-15)
+The "Speed up app loading" pull request makes the app 0.3.2 and adds database indexes. Once it's merged, A48 (update the backend) puts the indexes live and A49 (publish, pick the newest version) sends 0.3.2 to everyone. To try it on your own PC first, follow the saved guide /mnt/project-files/pc-app/docs/INSTALL_UPDATE_PRIVATELY.md.
+
 ## Discord invite in the app (2026-12-15)
 Merge the pull request "Discord invite: Join card and Problem note" **before** A48/A49 below, so the backend update and the release include it (the release becomes 0.3.1). Nothing Discord-related shows in the app until you do A50.
 

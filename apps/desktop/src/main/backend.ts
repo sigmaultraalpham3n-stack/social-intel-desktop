@@ -223,16 +223,17 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
       return { view: "highlights", rows: data ?? [] };
     }
     case "status": {
-      const [jobs, counts, budget] = await Promise.all([
+      // All four at once (the flags used to wait for the others). Data-quality flags are optional: the view arrives with
+      // migration 000016, so a missing view means "no flags yet".
+      const [jobs, counts, budget, flags] = await Promise.all([
         d.from("v_job_status").select("*"),
         d.from("v_platform_counts").select("*"),
         d.rpc("budget_status"),
+        d.from("v_data_quality").select("*").order("created_at", { ascending: false }).limit(100),
       ]);
       fail("jobs", jobs.error);
       fail("counts", counts.error);
       fail("budget", budget.error);
-      // Data-quality flags are optional: the view arrives with migration 000016, so a missing view means "no flags yet".
-      const flags = await d.from("v_data_quality").select("*").order("created_at", { ascending: false }).limit(100);
       return { view: "status", jobs: jobs.data ?? [], counts: counts.data ?? [], budget: budget.data ?? [], flags: flags.error ? [] : (flags.data ?? []) };
     }
   }

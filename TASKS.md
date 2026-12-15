@@ -7,6 +7,10 @@
 - [x] scripts/owner-recovery.mjs (no in-app backdoor)
 - [ ] Jackson: merge, deploy, release 0.3.3 (USER_ACTIONS A51)
 
+## Faster loading (2026-12-15, thread "Speed up app loading")
+- [x] Smaller first-screen code, instant start with remembered sign-in, IndexedDB data cache, calmer start-up, database indexes (app 0.3.2, migration 20261215090000)
+- [ ] Jackson: deploy the backend (A48) and release (A49) so the indexes and 0.3.2 go live
+
 ## Discord invite (2026-12-15, thread "Add Discord invite to the app")
 - [x] Owner-set Discord invite (migration 000070), Join Discord strip on the Overview, Discord note on Feedback > Problem, setup card in Settings (app 0.3.1)
 - [ ] Jackson: merge, then A48/A49, then paste a never-expiring invite (USER_ACTIONS A50)

@@ -8,6 +8,12 @@
 
 **Current phase:** 2026-12-15 (later): every open PR merged into main via claude/project-thread-q1s8aq; app 0.3.0; waiting for Jackson to deploy (USER_ACTIONS A48) and release 0.3.0 to everyone (A49). Before that: 2026-12-15: profiles, banners, themes and faster levels built (4 PRs), waiting for merge + deploy. Earlier: YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
 
+## Faster loading (2026-12-15, thread "Speed up app loading", app 0.3.2)
+- Renderer: electron.vite.config.ts renderer build.minify; lib/errors.ts holds clean() (ViewersCard re-exports it); views/DiscordSetupCard.tsx split out of CommunityViews so the main chunk has no zod. Main chunk 1,035 kB -> 329 kB. Keep first-screen imports (App, Overview, Messages, Sidebar, LevelChip, CommunityViews) free of admin views and of value imports from @sid/validation.
+- App.tsx: remembered auth (localStorage ui.lastAuth, only owner/co_owner/viewer), warmUp waits for pageLoadsInFlight()==0 then 2 workers. lib/useData.ts: IndexedDB "trendscope-cache" store "queries", hydrateDataCache() before render in main.tsx (800 ms cap), old cache.v1: localStorage keys removed.
+- Main: tray menu built without backend calls at start, full one after 12 s; status query fully parallel.
+- Migration 20261215090000_faster_loading.sql: indexes only + analyze. Needs Jackson's deploy (A48) and a release.
+
 ## Discord invite (2026-12-15, branch claude/project-thread-ctyhtz, app 0.3.1)
 - Migration 20261215000070_community_links.sql: app.community_config (one row, discord_invite with a discord.gg / discord.com/invite check), public.community_links() (owner + approved viewers), public.admin_set_discord_invite(text) (owner only, logs set_discord_invite).
 - IPC community:links, community:open-discord (main opens only a checked invite), admin:discord-invite. Validation: DISCORD_INVITE_RE, normalizeDiscordInvite.
