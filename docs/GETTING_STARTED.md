@@ -93,6 +93,7 @@ Tips:
 
 - Click any video, stream or creator to open it on its own website.
 - Click the **star** next to anything to save it. Find it later under **Saved**.
+- **English only**: Trending Now, Emerging Trends, Trending Videos, Trending Topics and Highlights have an **English only** tick box in the filter bar (on by default). It hides videos, streams, hashtags and highlights that aren't in English. If one still slips through, click the small **✕** next to it to hide it; **Show again** in the filter bar brings back everything you hid. Both are remembered on your PC.
 - Click the **Refresh** button (top right) or press **Ctrl+R** to reload a page.
 - Press **?** to see every keyboard shortcut.
 - Press **F11** for full screen, **Esc** to leave it.

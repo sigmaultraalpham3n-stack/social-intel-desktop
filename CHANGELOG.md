@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-15
+- "English only" filter on Trending Now, Emerging Trends, Trending Videos, Trending Topics and Highlights: a tick box in the filter bar (on by default, remembered on the PC) hides items whose language code or title isn't English and hashtags that aren't, using the same rules as the collectors; it says how many it hid. A small ✕ hides any single video, stream, hashtag or highlight by hand; "Show again" undoes those. (`lib/english.ts`, `components/LanguageFilter.tsx`.)
 - North America focus (stricter, Jackson still saw too much foreign content): YouTube reads the US and Canada charts; a channel must be based in the US or Canada when YouTube says where, and when it doesn't, the video needs English evidence (English language code, or English words in its title or description). Foreign descriptions, any run of 3+ non-Latin letters, heavy accents, and Hinglish / Indonesian / Turkish / Dutch / Polish / more Spanish words now count as foreign. Twitch reads 300 English streams (was 200) and drops streams tagged with another language or region (Español, Brasil, UK…). Foreign hashtags and tags are no longer stored, so Trending Topics stays English. The rules live in `packages/shared/src/language.ts` so the app can reuse them.
 
 ## 2026-12-14
