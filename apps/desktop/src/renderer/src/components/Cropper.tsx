@@ -11,6 +11,9 @@ export interface CropSpec { aspect: number; round: boolean; outW: number; outH: 
 
 export const AVATAR_CROP: CropSpec = { aspect: 1, round: true, outW: 240, outH: 240, maxChars: 150_000, title: "Crop your picture" };
 
+/** VIP photo banner: a wide strip like the Lifetime profile header. */
+export const BANNER_CROP: CropSpec = { aspect: 3.6, round: false, outW: 1440, outH: 400, maxChars: 400_000, title: "Position your banner" };
+
 export function checkImageFile(file: File): string | null {
   if (!/^image\/(png|jpeg|webp|gif|bmp)$/.test(file.type)) return "Pick a PNG, JPEG, WebP, GIF or BMP picture.";
   if (file.size > 15 * 1024 * 1024) return "That picture is over 15 MB. Pick a smaller one.";

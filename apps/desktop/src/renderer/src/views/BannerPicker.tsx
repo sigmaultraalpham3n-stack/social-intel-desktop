@@ -1,4 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { BANNER_CROP, CropModal, checkImageFile } from "../components/Cropper";
+import { Paused } from "../lib/downtime";
 import { BANNERS, BANNER_BY_ID, DROP_DAYS, DROP_SIZE, type BannerDef } from "@sid/shared";
 import { BannerArt } from "../components/Banner";
 import { useProfile } from "../lib/profile";
@@ -35,6 +37,7 @@ export function BannerPicker() {
   };
   return (
     <div className="banner-picker">
+      <Paused feature="profile.photo-banner" compact><PhotoBanner /></Paused>
       <section className="banner-drop">
         <div className="banner-drop-head">
           <b>This drop: {DROP_SIZE} free banners</b>
@@ -48,7 +51,7 @@ export function BannerPicker() {
       {msg && <div className="profile-msg bad">{msg}</div>}
       <div className="banner-section-head"><b>Your banners</b><span className="faint tiny">{mine.length} of {BANNERS.length} · click one to wear it</span></div>
       <div className="banner-grid">
-        <button className={`banner-tile none${profile.bannerId ? "" : " on"}`} onClick={() => void wear(null)}><span>No banner</span></button>
+        <button className={`banner-tile none${profile.bannerId || profile.customBannerOn ? "" : " on"}`} onClick={() => void wear(null)}><span>No banner</span></button>
         {mine.map((b) => <Tile key={b.id} b={b} on={profile.bannerId === b.id} onPick={() => void wear(b.id)} />)}
       </div>
       <button className="btn" style={{ marginTop: 12 }} onClick={() => setShowLocked((v) => !v)}>{showLocked ? "Hide" : "Show"} banners still to find ({locked.length})</button>
@@ -71,5 +74,55 @@ function Tile({ b, on = false, locked = false, fresh = false, onPick }: { b: Ban
       {fresh && <span className="banner-new">NEW</span>}
       {on && <span className="banner-on">Wearing</span>}
     </button>
+  );
+}
+
+/** VIP: use your own photo as your banner. Pick a photo, then drag and zoom it into the strip, like TikTok. */
+function PhotoBanner() {
+  const { profile, act } = useProfile();
+  const input = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  if (!profile) return null;
+  const vip = profile.isVip;
+  const send = async (mode: "wear" | "off" | "remove") => {
+    setMsg(null);
+    const err = await act({ action: "custom-banner", mode });
+    if (err) setMsg(err);
+    play(err ? "error" : "toggle");
+  };
+  const pick = (f: File | undefined) => {
+    if (input.current) input.current.value = "";
+    if (!f) return;
+    const problem = checkImageFile(f);
+    if (problem) { setMsg(problem); play("error"); return; }
+    setMsg(null); setFile(f);
+  };
+  return (
+    <section className={`photo-banner${vip ? "" : " locked"}`}>
+      <div className="banner-drop-head">
+        <b>Your photo as your banner <span className="ptag ptag-vip">VIP</span></b>
+        <span className="faint tiny">{vip ? "Pick any photo, then drag and zoom it into place." : "VIP members can use any photo of their own as their banner."}</span>
+      </div>
+      <div className="photo-banner-row">
+        <button className={`photo-banner-preview${profile.customBannerOn ? " on" : ""}`} disabled={!vip || !profile.customBanner}
+          onClick={() => void send(profile.customBannerOn ? "off" : "wear")} title={profile.customBannerOn ? "Wearing. Click to take it off." : "Click to wear it"}>
+          {profile.customBanner ? <img src={profile.customBanner} alt="" /> : <span className="faint small">{vip ? "No photo yet" : "VIP perk"}</span>}
+          {profile.customBannerOn && <span className="banner-on">Wearing</span>}
+        </button>
+        {vip && (
+          <span className="photo-banner-actions">
+            <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/bmp" hidden onChange={(e) => pick(e.target.files?.[0])} />
+            <button className="btn primary" onClick={() => input.current?.click()}>{profile.customBanner ? "Change photo" : "Pick a photo"}</button>
+            {profile.customBanner && <button className="btn" onClick={() => void send("remove")}>Remove</button>}
+          </span>
+        )}
+      </div>
+      {msg && <div className="profile-msg bad">{msg}</div>}
+      {file && (
+        <CropModal file={file} spec={BANNER_CROP} onClose={() => setFile(null)}
+          onSave={async (data) => { const e = await act({ action: "custom-banner", mode: "upload", data }); play(e ? "error" : "success"); return e; }} />
+      )}
+    </section>
   );
 }

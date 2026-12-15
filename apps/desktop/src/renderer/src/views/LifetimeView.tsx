@@ -56,7 +56,8 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
   const { profile } = useProfile();
   const name = displayName(profile, email);
   const [editing, setEditing] = useState<EditorTab | null>(null);
-  const worn = profile?.bannerId ? BANNER_BY_ID.get(profile.bannerId) : undefined;
+  const photo = profile?.customBannerOn ? profile.customBanner : null;
+  const worn = !photo && profile?.bannerId ? BANNER_BY_ID.get(profile.bannerId) : undefined;
   const fav = favoriteWeekday(s.days);
   const topPages = Object.entries(s.pages).sort((a, b) => b[1] - a[1]).filter(([, v]) => v >= 30);
   const slices = topPages.slice(0, 6).map(([id, sec], i) => ({ label: SECTIONS.find((x) => x.id === id)?.label ?? id, value: Math.round(sec / 60), color: seriesColor(i) }));
@@ -65,9 +66,9 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
 
   return (
     <div className="bento life">
-      <section className={`card span-12 life-hero${worn ? " has-banner" : ""}`} style={{ ["--i" as string]: 0 }}>
-        {worn && <span className="life-hero-banner"><BannerArt banner={worn} /></span>}
-        {profile && <button className="btn life-banner-edit" onClick={() => setEditing("banner")} title="Pick a banner">{worn ? worn.name : "Add a banner"}</button>}
+      <section className={`card span-12 life-hero${worn || photo ? " has-banner" : ""}`} style={{ ["--i" as string]: 0 }}>
+        {photo ? <span className="life-hero-banner photo"><img src={photo} alt="" /></span> : worn && <span className="life-hero-banner"><BannerArt banner={worn} /></span>}
+        {profile && <button className="btn life-banner-edit" onClick={() => setEditing("banner")} title="Pick a banner">{photo ? "Your photo" : worn ? worn.name : "Add a banner"}</button>}
         <span className="life-aurora" aria-hidden />
         <span className="life-grid" aria-hidden />
         <div className="life-hero-main">

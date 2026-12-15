@@ -923,6 +923,25 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(await call("public.set_my_tags(array['tag.completionist'])")).toBeNull(); // co-owners own every tag
     });
 
+    it("lets VIP wear a photo banner; wearing a normal banner takes it off", async () => {
+      const pic = "data:image/webp;base64,UklGRg==";
+      await asUser(VIEWER);
+      expect(await call("public.set_my_custom_banner('upload', $1)", [pic])).toMatch(/VIP perk/);
+      await asUser(CO); // co-owners have VIP through their role
+      expect(await call("public.set_my_custom_banner('upload', 'not a picture')")).toMatch(/can't be used/);
+      expect(await call("public.set_my_custom_banner('upload', $1)", [pic])).toBeNull();
+      let p = await profile();
+      expect(p).toMatchObject({ customBanner: pic, customBannerOn: true, bannerId: null });
+      expect(await call("public.equip_banner('banner.coowner')")).toBeNull();
+      p = await profile();
+      expect(p).toMatchObject({ customBanner: pic, customBannerOn: false, bannerId: "banner.coowner" });
+      expect(await call("public.set_my_custom_banner('wear')")).toBeNull();
+      expect(await profile()).toMatchObject({ customBannerOn: true, bannerId: null });
+      expect(await call("public.set_my_custom_banner('remove')")).toBeNull();
+      expect(await profile()).toMatchObject({ customBanner: null, customBannerOn: false });
+      expect(await call("public.set_my_custom_banner('wear')")).toMatch(/Pick a photo first/);
+    });
+
     it("admin helpers change usernames without the 14-day rule and add or take away items", async () => {
       await asUser(VIEWER);
       await call("public.set_my_username('first1')");
