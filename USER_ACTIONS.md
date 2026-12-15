@@ -2,6 +2,18 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Profile upgrades, part 2 (2026-12-15, app 0.3.7)
+
+### ☐ A58. Update the backend for photo banners, borders and follower achievements, then release 0.3.7 — free, about 5 minutes
+After the pull request "Follower achievements with varied rewards" is merged, open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+It ends with "Done" and no red errors. If you haven't done A57 (or A55) yet, this one covers them too: skip straight here. Then GitHub > social-intel-desktop > **Actions** > **Release** > **Run workflow** (leave "held") > **Run workflow**, wait for the green tick, and send it from the app's **Updates** page. If you already released 0.3.6, 0.3.7 simply replaces it.
+
 ## Profile upgrades (2026-12-15, app 0.3.6)
 
 ### ☐ A57. Update the backend for @ handles and tags, then release 0.3.6 — free, about 5 minutes

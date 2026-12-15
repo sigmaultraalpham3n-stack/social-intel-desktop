@@ -122,6 +122,9 @@ export interface AchievementStats {
   alerts?: number | null;
   tracked?: number | null;
   linked?: number | null;
+  /** Your own linked channels' follower counts (YouTube subscribers, TikTok followers); null when not linked. */
+  ytFollowers?: number | null;
+  ttFollowers?: number | null;
   watchlist?: number | null;
   /** Seconds per page id (Lifetime page map). */
   pages?: Record<string, number>;
@@ -205,12 +208,25 @@ export function achievements(s: AchievementStats): Achievement[] {
   a("Your channels", "common", "link1", "Connected", "Link one of your accounts in Performance", n(s.linked), 1);
   a("Your channels", "rare", "link2", "Multi-platform", "Link YouTube and TikTok", n(s.linked), 2);
   a("Your channels", "common", "perf", "Self-check", "10 minutes on Performance", pageMin("performance"), 10);
+  // Follower milestones on your own linked channels (2026-12-15). Start at one, so the first is reachable.
+  for (const [p, label, who, have] of [["yt", "YouTube", "subscriber", s.ytFollowers], ["tt", "TikTok", "follower", s.ttFollowers]] as const) {
+    for (const [need, tier, name] of FOLLOWER_STEPS) {
+      const id = `${p}${need >= 1000 ? `${need / 1000}k` : need}`;
+      a("Your channels", tier, id, `${label}: ${name}`, need === 1 ? `Get your first ${label} ${who}` : `Reach ${need.toLocaleString("en-US")} ${label} ${who}s`, n(have), need);
+    }
+  }
 
   // Community
   a("Community", "common", "voice", "Voice", "Send feedback", n(s.feedback), 1);
   a("Community", "rare", "voice5", "Insider", "Send 5 pieces of feedback", n(s.feedback), 5);
   return out;
 }
+
+/** Follower milestones for each linked platform: count, tier, title. */
+export const FOLLOWER_STEPS: [number, AchievementTier, string][] = [
+  [1, "common", "First fan"], [10, "common", "Ten strong"], [50, "common", "Fifty up"], [100, "rare", "Triple digits"],
+  [500, "rare", "Crowd"], [1000, "epic", "One thousand"], [10000, "epic", "Ten thousand"], [100000, "legendary", "Hundred thousand"],
+];
 
 /** Levels added by every unlocked achievement together. */
 export const boostTotal = (list: Achievement[]) => list.reduce((t, x) => t + (x.done ? x.boost : 0), 0);

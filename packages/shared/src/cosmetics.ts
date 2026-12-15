@@ -65,6 +65,15 @@ export const SPECIAL_BANNERS: BannerDef[] = [
   { id: "banner.lifer", name: "Lifer", rarity: "legendary", source: "reward", pattern: "waves", colors: ["#f472b6", "#fb923c", "#1a0510"], unlock: "fivehundred", note: "150 hours in the app." },
   { id: "banner.curator", name: "Curator", rarity: "rare", source: "reward", pattern: "grid", colors: ["#34d399", "#fbbf24", "#071a10"], unlock: "curator", note: "Save 100 things." },
   { id: "banner.voice", name: "Insider", rarity: "rare", source: "reward", pattern: "rays", colors: ["#60a5fa", "#34d399", "#04121f"], unlock: "voice5", note: "Send 5 pieces of feedback." },
+  // Follower milestones on your own linked channels (2026-12-15). Achievement ids in apps/desktop lib/lifetime.ts.
+  { id: "banner.yt-first", name: "First Subscriber", rarity: "common", source: "reward", pattern: "rays", colors: ["#ef4444", "#fca5a5", "#1a0505"], unlock: "yt1", note: "Get your first YouTube subscriber." },
+  { id: "banner.yt-100", name: "Triple Digits", rarity: "rare", source: "reward", pattern: "peaks", colors: ["#f87171", "#fbbf24", "#140606"], unlock: "yt100", note: "Reach 100 YouTube subscribers." },
+  { id: "banner.yt-1k", name: "One Thousand", rarity: "epic", source: "reward", pattern: "orbs", colors: ["#e5e7eb", "#ef4444", "#0b0b0f"], unlock: "yt1k", note: "Reach 1,000 YouTube subscribers." },
+  { id: "banner.yt-100k", name: "Hundred K", rarity: "legendary", source: "reward", pattern: "crown", colors: ["#fde047", "#ef4444", "#120a00"], unlock: "yt100k", note: "Reach 100,000 YouTube subscribers." },
+  { id: "banner.tt-ten", name: "Ten Fans", rarity: "common", source: "reward", pattern: "waves", colors: ["#25f4ee", "#fe2c55", "#05060a"], unlock: "tt10", note: "Reach 10 TikTok followers." },
+  { id: "banner.tt-100", name: "Hundred Fans", rarity: "rare", source: "reward", pattern: "grid", colors: ["#fe2c55", "#25f4ee", "#0a0408"], unlock: "tt100", note: "Reach 100 TikTok followers." },
+  { id: "banner.tt-10k", name: "Fan Favorite", rarity: "epic", source: "reward", pattern: "star", colors: ["#25f4ee", "#f0abfc", "#03080a"], unlock: "tt10k", note: "Reach 10,000 TikTok followers." },
+  { id: "banner.tt-100k", name: "Icon", rarity: "legendary", source: "reward", pattern: "crown", colors: ["#fe2c55", "#fde047", "#0f0306"], unlock: "tt100k", note: "Reach 100,000 TikTok followers." },
   { id: "banner.complete", name: "Completionist", rarity: "legendary", source: "reward", pattern: "star", colors: ["#ffffff", "#8b7bff", "#08060f"], unlock: "all", note: "Unlock every other achievement." },
 ];
 export const BANNERS: BannerDef[] = [...DROP_BANNERS, ...SPECIAL_BANNERS];
@@ -153,6 +162,18 @@ export const TAGS: TagDef[] = [
   TG("unstoppable", "Unstoppable", "epic", "#ef4444", "streak30", "Keep a 30-day streak."),
   TG("legend", "Legend", "legendary", "#fde047", "level20", "Reach level 20."),
   TG("completionist", "Completionist", "legendary", "#ffffff", "all", "Unlock every other achievement."),
+  // Follower milestones (2026-12-15)
+  TG("youtuber", "YouTuber", "common", "#ef4444", "yt1", "Get your first YouTube subscriber."),
+  TG("rising", "Rising", "common", "#fb923c", "yt50", "Reach 50 YouTube subscribers."),
+  TG("crowd-pleaser", "Crowd Pleaser", "rare", "#f472b6", "yt500", "Reach 500 YouTube subscribers."),
+  TG("1k-club", "1K Club", "epic", "#e5e7eb", "yt1k", "Reach 1,000 YouTube subscribers."),
+  TG("headliner", "Headliner", "epic", "#facc15", "yt10k", "Reach 10,000 YouTube subscribers."),
+  TG("superstar", "Superstar", "legendary", "#fde047", "yt100k", "Reach 100,000 YouTube subscribers."),
+  TG("tiktoker", "TikToker", "common", "#25f4ee", "tt1", "Get your first TikTok follower."),
+  TG("trending", "Trending", "rare", "#fe2c55", "tt100", "Reach 100 TikTok followers."),
+  TG("viral", "Viral", "epic", "#a855f7", "tt1k", "Reach 1,000 TikTok followers."),
+  TG("fan-favorite", "Fan Favorite", "epic", "#f0abfc", "tt10k", "Reach 10,000 TikTok followers."),
+  TG("icon", "Icon", "legendary", "#fe2c55", "tt100k", "Reach 100,000 TikTok followers."),
 ];
 export const TAG_BY_ID = new Map(TAGS.map((t) => [t.id, t]));
 
@@ -162,7 +183,7 @@ export const TAG_BY_ID = new Map(TAGS.map((t) => [t.id, t]));
  * Styles are CSS animations in the app (styles/global.css .bframe-*); colours match banners and themes by name.
  */
 export type BorderStyle = "spin" | "pulse" | "shimmer" | "dash" | "neon" | "rainbow" | "breathe" | "comet";
-export interface BorderDef { id: string; name: string; rarity: Rarity; source: "drop" | "reward"; style: BorderStyle; colors: [string, string, string]; note?: string }
+export interface BorderDef { id: string; name: string; rarity: Rarity; source: "drop" | "reward"; style: BorderStyle; colors: [string, string, string]; note?: string; unlock?: string }
 export const BORDER_DROP_SIZE = 4;
 export const BORDER_DROP_DAYS = 7;
 const BD = (slug: string, name: string, rarity: Rarity, style: BorderStyle, c1: string, c2: string, c3: string): BorderDef =>
@@ -189,7 +210,21 @@ export const DROP_BORDERS: BorderDef[] = [
   BD("sakura", "Sakura", "rare", "spin", "#f9a8d4", "#fbcfe8", "#f472b6"),
   BD("glitch", "Glitch", "epic", "rainbow", "#22d3ee", "#f472b6", "#a3e635"),
 ];
-export const BORDERS: BorderDef[] = [...DROP_BORDERS];
+/** Reward borders from follower milestones (2026-12-15); `unlock` is the achievement id. Not in the weekly drop. */
+const RB = (slug: string, name: string, rarity: Rarity, style: BorderStyle, c1: string, c2: string, c3: string, unlock: string, note: string): BorderDef =>
+  ({ id: `border.${slug}`, name, rarity, source: "reward", style, colors: [c1, c2, c3], unlock, note });
+export const REWARD_BORDERS: BorderDef[] = [
+  RB("yt-ten", "Ten Subs", "common", "pulse", "#ef4444", "#fca5a5", "#7f1d1d", "yt10", "Reach 10 YouTube subscribers."),
+  RB("yt-100", "Century Ring", "rare", "comet", "#ffffff", "#ef4444", "#fca5a5", "yt100", "Reach 100 YouTube subscribers."),
+  RB("yt-10k", "Headliner", "epic", "rainbow", "#ef4444", "#facc15", "#f472b6", "yt10k", "Reach 10,000 YouTube subscribers."),
+  RB("yt-100k", "Superstar", "legendary", "spin", "#fde047", "#ef4444", "#ffffff", "yt100k", "Reach 100,000 YouTube subscribers."),
+  RB("tt-first", "First Wave", "common", "shimmer", "#25f4ee", "#fe2c55", "#ffffff", "tt1", "Get your first TikTok follower."),
+  RB("tt-50", "Echo", "common", "breathe", "#25f4ee", "#fe2c55", "#a855f7", "tt50", "Reach 50 TikTok followers."),
+  RB("tt-500", "Spotlight", "rare", "comet", "#fe2c55", "#25f4ee", "#ffffff", "tt500", "Reach 500 TikTok followers."),
+  RB("tt-1k", "Viral Ring", "epic", "neon", "#fe2c55", "#25f4ee", "#fe2c55", "tt1k", "Reach 1,000 TikTok followers."),
+  RB("tt-100k", "Icon Halo", "legendary", "rainbow", "#25f4ee", "#fe2c55", "#fde047", "tt100k", "Reach 100,000 TikTok followers."),
+];
+export const BORDERS: BorderDef[] = [...DROP_BORDERS, ...REWARD_BORDERS];
 export const BORDER_BY_ID = new Map<string, BorderDef>(BORDERS.map((b) => [b.id, b]));
 
 export function cosmeticRows(): { id: string; kind: CosmeticKind; name: string; rarity: Rarity; source: CosmeticSource }[] {

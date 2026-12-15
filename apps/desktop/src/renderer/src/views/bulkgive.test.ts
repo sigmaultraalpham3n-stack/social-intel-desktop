@@ -12,7 +12,7 @@ const person = (x: Partial<PersonRecord>): PersonRecord => ({
 
 describe("bulk give", () => {
   it("lists every banner and every non-free theme", () => {
-    expect(BULK_ITEMS.filter((i) => i.kind === "banner").length).toBe(63);
+    expect(BULK_ITEMS.filter((i) => i.kind === "banner").length).toBe(71); // 63 + 8 follower-milestone banners
     expect(BULK_ITEMS.some((i) => i.id === "theme.dark" || i.id === "theme.light")).toBe(false);
     expect(BULK_ITEMS.find((i) => i.id === "banner.vip")).toMatchObject({ group: "special" });
   });

@@ -1,6 +1,14 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.7",
+    items: [
+      { title: "Banner borders", text: "20 animated borders for your profile header. Every Monday you get 4 free ones, never last week's. Pick one in Lifetime > Edit profile > Border." },
+      { title: "Follower achievements", text: "Link your YouTube or TikTok in Performance and earn achievements from your very first follower up to 100K, each with its own mix of banners, tags and borders." },
+      { title: "Your photo as your banner (VIP)", text: "VIP members can use any photo as their banner: pick it, then drag and zoom it into place." },
+    ],
+  },
+  {
     version: "0.3.6",
     items: [
       { title: "Your own @", text: "Everyone now has a unique @ under their name. Change it in Settings > Account, once a month. Display names no longer have to be unique." },
