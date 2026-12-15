@@ -2,6 +2,21 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Scan more content (2026-12-15, app 0.3.4)
+
+### ☐ A53. Update the backend so the wider scan starts — free, about 5 minutes
+After the pull request "Scan much more content, stay under 500 MB" is merged, open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+It ends with "Done" and no red errors. The wide YouTube scan then runs every 30 minutes by itself. Release 0.3.4 the usual way (Actions > Release) so Settings shows the new "YouTube wide scan" schedule.
+
+### ☐ A54. (Optional) Ask Google for more YouTube quota — free, about 30 minutes
+Follow docs/integrations/YOUTUBE_QUOTA_REQUEST.md (also saved as /mnt/project-files/pc-app/docs/YOUTUBE_QUOTA_REQUEST.md). Needs the website privacy page to be live first.
+
 ## Owner lock, admin perks, bulk items, owner recovery (2026-12-15, app 0.3.3)
 
 ### ☐ A51. Merge "Owner lock, admin perks and bulk item grants", then update the backend — free, about 5 minutes

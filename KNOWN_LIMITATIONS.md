@@ -1,5 +1,12 @@
 # Known Limitations
 
+## Wide scan and storage (2026-12-15)
+- YouTube discovery without search.list can only find channels that appear in the US/CA charts or are featured by those channels; brand-new channels show up once they chart or get featured.
+- Channel feeds list a channel's latest 15 uploads; very busy channels can post more than 15 between reads (busy channels are read every 2 hours).
+- View counts of feed-found videos are refreshed only when the channel's feed is read again (every 2-8 hours), so growth rates for them are coarser than for chart videos.
+- Pruning keeps the database from growing, but Postgres reuses freed space instead of shrinking the file, so the size shown can stay near its peak.
+- Older score history is thinned: after a day only one score per item per day is kept, and only on days it scored 40 or more.
+
 
 ## Update rollout (2026-12-15)
 - Copies before the Updates page (0.2.2 and older) only see versions that are out for everyone; the first release with rollout controls has to go to everyone (USER_ACTIONS A43).

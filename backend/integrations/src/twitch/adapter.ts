@@ -8,7 +8,7 @@ import { focusOn, northAmericaFocus, tagLooksEnglish } from "../focus/language";
 /**
  * Twitch Helix adapter (official, free; app access token via client credentials; 800 points/min).
  * Job kinds:
- *   top_streams  GET /helix/streams (sorted by viewers)          params: pages? (1-5, 100 per page), language?
+ *   top_streams  GET /helix/streams (sorted by viewers)          params: pages? (1-10, 100 per page), language?
  *   top_clips    GET /helix/games/top, then GET /helix/clips per game, created in the last `hours`
  *                                                                 params: games? (1-20), clipsPerGame? (1-100), hours? (1-168)
  * With params.focus = "na-en": streams are requested with language=en, clips are kept only when Twitch tags them English,
@@ -91,7 +91,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
   }
 
   estimateCost(job: CollectJob): CostEstimate {
-    const units = job.kind === "top_clips" ? 1 + clamp(job.params["games"], 1, 20, 10) : clamp(job.params["pages"], 1, 5, 2);
+    const units = job.kind === "top_clips" ? 1 + clamp(job.params["games"], 1, 20, 10) : clamp(job.params["pages"], 1, 10, 2);
     return { provider: "twitch", endpoint: job.kind === "top_clips" ? "helix:games/top+clips" : "helix:streams", units, usd: 0 };
   }
 
@@ -139,7 +139,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
     const get = <T>(path: string, params: URLSearchParams) => this.helixGet<T>(ctx, path, params);
 
     if (job.kind === "top_streams") {
-      const pages = clamp(job.params["pages"], 1, 5, 2);
+      const pages = clamp(job.params["pages"], 1, 10, 2);
       const streams: TwStream[] = [];
       let cursor: string | undefined;
       for (let i = 0; i < pages; i++) {

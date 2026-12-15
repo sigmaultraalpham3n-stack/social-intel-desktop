@@ -662,7 +662,7 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       await asUser(CO);
       expect((await client.query("select scope from public.budget_limits")).rowCount).toBe(5);
       expect((await client.query("select * from public.budget_status()")).rowCount).toBe(5);
-      expect((await client.query("select count(*)::int as n from public.get_collection_schedules()")).rows[0].n).toBe(3);
+      expect((await client.query("select count(*)::int as n from public.get_collection_schedules()")).rows[0].n).toBe(4);
       await client.query("select public.set_collection_schedule('collect-twitch', 120)");
       await client.query("select public.set_budget_cap('x', 3)");
       await client.query("select public.set_monitoring(false)");
@@ -934,6 +934,100 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(await call("public.set_my_avatar('data:image/png;base64,iVBORw0KGgo=')")).toBeNull();
       expect(await call("public.set_my_avatar('https://example.test/a.png')")).toMatch(/too big or not/);
       expect(await call("public.set_my_avatar(null)")).toBeNull();
+    });
+  });
+  describe("wide scan and storage pruning (TEST DATA)", () => {
+    const UC = (n: number) => "UC" + String(n).padStart(22, "0");
+    const item = async (ext: string, lastSeenDaysAgo: number, creatorId: string | null = null, retention = "youtube_30d") =>
+      (await client.query<{ id: string }>(
+        `insert into public.content_items (platform_id, content_type, external_id, url, retention_class, last_seen_at, creator_id)
+         values ('youtube', 'video', $1, 'https://example.test/' || $1, $2, now() - make_interval(days => $3), $4) returning id`,
+        [ext, retention, lastSeenDaysAgo, creatorId],
+      )).rows[0]!.id;
+    const score = (id: string, hoursAgo: number, value: number) => client.query(
+      `insert into public.item_scores (item_id, computed_at, score, confidence, components) values ($1, now() - make_interval(hours => $2), $3, 'low', '{}')`,
+      [id, hoursAgo, value],
+    );
+
+    it("keeps a pool of North American channels and hands out feeds that are due", async () => {
+      await asService();
+      await client.query("insert into public.creators (platform_id, external_id, last_seen_at) values ('youtube', $1, now()), ('youtube', $2, now()), ('youtube', $3, now()), ('youtube', 'not-a-channel', now())", [UC(1), UC(2), UC(3)]);
+      expect((await client.query("select public.svc_pool_seed() as n")).rows[0].n).toBe(3);
+      expect((await client.query("select public.svc_pool_add($1, 'featured') as n", [[UC(3), UC(4), "bad"]])).rows[0].n).toBe(1);
+      expect((await client.query("select public.svc_pool_unknown(10) as ids")).rows[0].ids).toHaveLength(4);
+      // UC1 US, UC2 doesn't say, UC3 Brazil (dropped), UC4 no longer exists (dropped).
+      await client.query("select public.svc_pool_set_countries($1::jsonb, $2)", [
+        JSON.stringify([{ id: UC(1), country: "us", subscribers: 900 }, { id: UC(2), country: null, subscribers: 5 }, { id: UC(3), country: "BR", subscribers: 1 }]), [UC(4)],
+      ]);
+      expect((await client.query("select channel_id, country, na_ok from public.youtube_channel_pool order by 1")).rows).toEqual([
+        { channel_id: UC(1), country: "US", na_ok: true }, { channel_id: UC(2), country: null, na_ok: true },
+      ]);
+      expect((await client.query("select public.svc_pool_countries() as c")).rows[0].c.sort()).toEqual([`${UC(1)}=US`, `${UC(2)}=`]);
+      expect((await client.query("select public.svc_pool_expand_batch(1) as ids")).rows[0].ids).toEqual([UC(1)]);
+      expect((await client.query("select public.svc_pool_expand_batch(5) as ids")).rows[0].ids).toEqual([UC(2)]);
+      const due = (await client.query("select channel_id from public.svc_pool_feed_batch(10) order by 1")).rows.map((r) => r.channel_id);
+      expect(due).toEqual([UC(1), UC(2)]);
+      expect((await client.query("select count(*)::int as n from public.svc_pool_feed_batch(10)")).rows[0].n).toBe(0); // just read
+      await client.query("select public.svc_pool_feed_results($1::jsonb)", [JSON.stringify([{ id: UC(1), latest: "2026-12-14T10:00:00Z", gone: false }, { id: UC(2), latest: null, gone: true }])]);
+      expect((await client.query("select channel_id, last_upload_at is not null as up from public.youtube_channel_pool")).rows).toEqual([{ channel_id: UC(1), up: true }]);
+      const guard = (await client.query("select public.svc_scan_guard() as g")).rows[0].g;
+      expect(guard).toMatchObject({ pool_size: 1, youtube_units_24h: 0 });
+      expect(guard.db_mb).toBeGreaterThan(0);
+    });
+
+    it("the pool and its helpers are for the collectors only", async () => {
+      await asUser(OWNER);
+      await expectFail("select * from public.youtube_channel_pool", [], /permission denied/);
+      await expectFail("select public.svc_scan_guard()", [], /permission denied/);
+      await expectFail("select app.prune_storage()", [], /permission denied/);
+    });
+
+    it("prunes old low-scoring items and thins history, but never saved or tracked items", async () => {
+      await asService();
+      const tracked = (await client.query<{ id: string }>("insert into public.creators (platform_id, external_id, last_seen_at) values ('youtube', $1, now()) returning id", [UC(9)])).rows[0]!.id;
+      await client.query("insert into public.tracked_accounts (owner_id, platform_id, input, creator_id) values ($1, 'youtube', '@tracked-test', $2)", [OWNER, tracked]);
+      const lowOld = await item("TEST-low-old", 5);
+      const highOld = await item("TEST-high-old", 5);
+      const savedOld = await item("TEST-saved-old", 25);
+      const trackedOld = await item("TEST-tracked-old", 25, tracked);
+      const veryOld = await item("TEST-very-old", 25);
+      const fresh = await item("TEST-fresh", 0);
+      const own = await item("TEST-own", 25, null, "own");
+      await client.query("insert into public.saved_items (owner_id, entity_type, entity_id) values ($1, 'item', $2)", [OWNER, savedOld]);
+      await score(lowOld, 100, 30);
+      await score(highOld, 100, 80);
+      await score(veryOld, 100, 95);
+      // Fresh item: hourly scores today stay; yesterday's (2 days ago) are thinned to the day's last one; a low day is dropped.
+      for (const h of [1, 2, 3]) await score(fresh, h, 50);
+      for (const h of [48, 49, 50]) await score(fresh, h, 60);
+      for (const h of [96, 97]) await score(fresh, h, 10);
+      for (const h of [1, 2, 60, 61, 62]) {
+        await client.query("insert into public.content_observations (item_id, observed_at, views, source_provider, source_endpoint) values ($1, now() - make_interval(hours => $2), 1, 'test', 'test')", [fresh, h]);
+      }
+      const r = (await client.query("select app.prune_storage() as r")).rows[0].r;
+      expect(r.tight).toBe(false);
+      const left = (await client.query("select external_id from public.content_items order by 1")).rows.map((x) => x.external_id);
+      expect(left).toEqual(["TEST-fresh", "TEST-high-old", "TEST-own", "TEST-saved-old", "TEST-tracked-old"]);
+      const freshScores = (await client.query("select score from public.item_scores where item_id = $1 order by computed_at", [fresh])).rows.map((x) => x.score);
+      expect(freshScores.filter((x) => x === 10)).toHaveLength(0);
+      expect(freshScores.filter((x) => x === 50)).toHaveLength(3);
+      expect(freshScores.filter((x) => x === 60).length).toBeGreaterThanOrEqual(1);
+      expect(freshScores.filter((x) => x === 60).length).toBeLessThanOrEqual(2);
+      const obs = (await client.query("select count(*)::int as n from public.content_observations where item_id = $1", [fresh])).rows[0].n;
+      expect(obs).toBeGreaterThanOrEqual(3);
+      expect(obs).toBeLessThanOrEqual(4);
+      expect((await client.query("select value->'removed'->>'items' as n from public.app_state where key = 'storage'")).rows[0].n).toBe("2");
+      void own; void trackedOld; void veryOld;
+    });
+
+    it("storage report is for the owner and co-owners only", async () => {
+      await asUser(OWNER);
+      const rep = (await client.query("select public.storage_report() as r")).rows[0].r;
+      expect(rep.limit_mb).toBe(500);
+      expect(Array.isArray(rep.tables)).toBe(true);
+      await client.query("reset role");
+      await asUser(INTRUDER);
+      expect((await client.query("select public.storage_report() as r")).rows[0].r).toBeNull();
     });
   });
 });

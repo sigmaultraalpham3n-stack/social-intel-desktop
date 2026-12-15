@@ -161,7 +161,7 @@ export const localSettingsSchema = z.object({
   weeklyRecap: z.boolean(),
 }).strict();
 export type LocalSettings = z.infer<typeof localSettingsSchema>;
-export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
+export const SCHEDULED_JOBS = ["collect-youtube", "collect-youtube-feeds", "collect-twitch", "collect-own"] as const;
 export type ScheduledJob = (typeof SCHEDULED_JOBS)[number];
 export interface JobSchedule { job: ScheduledJob; everyMinutes: number; options: number[]; cron: string | null }
 /** `early`: this version isn't out for everyone yet (beta testers, hand-picked people, owner and co-owners). */

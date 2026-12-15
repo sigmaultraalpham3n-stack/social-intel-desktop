@@ -1,16 +1,19 @@
 import type { CapabilityReport } from "@sid/types";
 import type { AdapterContext, CollectJob, CostEstimate, NormalizedBatch, NormalizedCreator, NormalizedItem, PlatformAdapter } from "../sdk/adapter";
 import { AdapterError } from "../sdk/errors";
-import { requestJson } from "../sdk/http";
+import { requestJson, type HttpOptions } from "../sdk/http";
 import { TokenBucket } from "../sdk/rate-limiter";
 import { focusOn, northAmericaFocus, tagLooksEnglish } from "../focus/language";
 
 /**
  * YouTube Data API v3 adapter (official, free: 10,000 units/day).
  * Job kinds:
- *   charts     videos.list chart=mostPopular  params: regionCode, videoCategoryId?, maxResults? (1 unit)
+ *   charts     videos.list chart=mostPopular  params: regionCode, videoCategoryId?, maxResults?, pages? (1 unit per page of 50, up to 4 pages = 200)
+ *   videos     videos.list id=…               params: ids (up to 50)                            (1 unit)
  *   categories videoCategories.list           params: regionCode                               (1 unit)
- * With params.focus = "na-en" a charts job also reads the creators' channel country (channels.list, +1 unit) and keeps
+ * Never search.list (100 units per call).
+ * With params.focus = "na-en" a charts/videos job also reads the creators' channel country (channels.list, +1 unit per 50
+ * channels; countries already known are passed in params.knownCountries as "UC…=US" / "UC…=" and not looked up again) and keeps
  * only English-language items from channels based in the US or Canada; when a channel doesn't say where it is, the video
  * needs an English language code or English words in its title or description (see focus/language.ts).
  * Policy notes: statistics of channels we don't own are kept at most 30 days (retention_class youtube_30d);
@@ -42,7 +45,7 @@ export interface YtVideoListResponse { items?: YtVideo[] }
 export interface YtCategoryListResponse { items?: { id: string; snippet?: { title?: string; assignable?: boolean } }[] }
 
 export type YoutubeRaw =
-  | { kind: "charts"; data: YtVideoListResponse; /** channel id → country (null = not set); only with focus */ channelCountries?: Record<string, string | null> }
+  | { kind: "charts" | "videos"; data: YtVideoListResponse; /** channel id → country (null = not set); only with focus */ channelCountries?: Record<string, string | null> }
   | { kind: "categories"; data: YtCategoryListResponse };
 
 /** ISO-8601 duration (PT#H#M#S) to seconds; null if absent or unparsable. */
@@ -72,6 +75,35 @@ function bestThumbnail(t: NonNullable<YtVideo["snippet"]>["thumbnails"]): string
   return (t["maxres"] ?? t["high"] ?? t["medium"] ?? t["default"])?.url ?? null;
 }
 
+/** Pages of 50 read from a chart (1-4; YouTube charts stop at 200 videos). */
+export function chartPages(job: CollectJob): number {
+  const n = Math.floor(Number(job.params["pages"] ?? 1));
+  return Number.isFinite(n) ? Math.min(4, Math.max(1, n)) : 1;
+}
+
+const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
+const CHANNEL_ID = /^UC[A-Za-z0-9_-]{22}$/;
+
+/** params.ids for a videos job: valid ids only, at most 50. */
+export function videoIds(job: CollectJob): string[] {
+  const raw = job.params["ids"];
+  const list = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
+  return [...new Set(list.map((x) => x.trim()).filter((x) => VIDEO_ID.test(x)))].slice(0, 50);
+}
+
+/** params.knownCountries ("UC…=US", "UC…=" for a channel that doesn't say) as a lookup table. */
+export function knownCountries(job: CollectJob): Record<string, string | null> {
+  const raw = job.params["knownCountries"];
+  const out: Record<string, string | null> = {};
+  if (!Array.isArray(raw)) return out;
+  for (const entry of raw) {
+    const [id, cc] = entry.split("=");
+    if (!id || !CHANNEL_ID.test(id)) continue;
+    out[id] = cc && /^[A-Za-z]{2}$/.test(cc) ? cc.toUpperCase() : null;
+  }
+  return out;
+}
+
 export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
   readonly platform = "youtube" as const;
   // Stay well under Google's per-100-second limits.
@@ -98,7 +130,9 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
 
   estimateCost(job: CollectJob): CostEstimate {
     if (job.kind === "categories") return { provider: "youtube", endpoint: "videoCategories.list", units: 1, usd: 0 };
-    return { provider: "youtube", endpoint: "videos.list:mostPopular", units: focusOn(job) ? 2 : 1, usd: 0 };
+    if (job.kind === "videos") return { provider: "youtube", endpoint: "videos.list:ids", units: focusOn(job) ? 2 : 1, usd: 0 };
+    const pages = chartPages(job);
+    return { provider: "youtube", endpoint: "videos.list:mostPopular", units: focusOn(job) ? pages * 2 : pages, usd: 0 };
   }
 
   async collect(job: CollectJob, ctx: AdapterContext): Promise<YoutubeRaw> {
@@ -112,6 +146,14 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
       const url = `${API}/videoCategories?part=snippet&regionCode=${region}&key=${encodeURIComponent(key)}`;
       return { kind: "categories", data: (await requestJson<YtCategoryListResponse>(url, {}, opts)).data };
     }
+    if (job.kind === "videos") {
+      const ids = videoIds(job);
+      if (!ids.length) return { kind: "videos", data: { items: [] }, ...(focusOn(job) ? { channelCountries: {} } : {}) };
+      const params = new URLSearchParams({ part: "snippet,statistics,contentDetails,liveStreamingDetails", id: ids.join(","), maxResults: "50", key });
+      const data = (await requestJson<YtVideoListResponse>(`${API}/videos?${params}`, {}, opts)).data;
+      if (!focusOn(job)) return { kind: "videos", data };
+      return { kind: "videos", data, channelCountries: await this.countries(data, job, key, opts) };
+    }
     if (job.kind !== "charts") throw new AdapterError(`Unknown YouTube job kind ${job.kind}`, "not_available", false);
     const params = new URLSearchParams({
       part: "snippet,statistics,contentDetails,liveStreamingDetails",
@@ -122,24 +164,39 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
     const cat = job.params["videoCategoryId"];
     if (cat !== undefined && cat !== "") params.set("videoCategoryId", String(cat));
     params.set("key", key);
-    const data = (await requestJson<YtVideoListResponse>(`${API}/videos?${params}`, {}, opts)).data;
-    if (!focusOn(job)) return { kind: "charts", data };
-    const ids = [...new Set((data.items ?? []).map((v) => v.snippet?.channelId).filter((x): x is string => Boolean(x)))].slice(0, 50);
-    const channelCountries: Record<string, string | null> = {};
-    if (ids.length) {
-      const url = `${API}/channels?part=snippet&maxResults=50&id=${ids.join(",")}&key=${encodeURIComponent(key)}`;
-      const ch = (await requestJson<{ items?: { id: string; snippet?: { country?: string } }[] }>(url, {}, opts)).data;
-      for (const c of ch.items ?? []) if (c.id) channelCountries[c.id] = c.snippet?.country ?? null;
+    // A chart holds up to 200 videos; read it page by page (1 unit each) until it ends.
+    const data: YtVideoListResponse = { items: [] };
+    let pageToken: string | undefined;
+    for (let page = 0; page < chartPages(job); page++) {
+      if (pageToken) params.set("pageToken", pageToken);
+      const res = (await requestJson<YtVideoListResponse & { nextPageToken?: string }>(`${API}/videos?${params}`, {}, opts)).data;
+      data.items!.push(...(res.items ?? []));
+      pageToken = res.nextPageToken;
+      if (!pageToken) break;
     }
-    return { kind: "charts", data, channelCountries };
+    if (!focusOn(job)) return { kind: "charts", data };
+    return { kind: "charts", data, channelCountries: await this.countries(data, job, key, opts) };
+  }
+
+  /** Channel country for every channel in the response: known ones from params.knownCountries, the rest from channels.list. */
+  private async countries(data: YtVideoListResponse, job: CollectJob, key: string, opts: HttpOptions): Promise<Record<string, string | null>> {
+    const out = knownCountries(job);
+    const ids = [...new Set((data.items ?? []).map((v) => v.snippet?.channelId).filter((x): x is string => Boolean(x)))].filter((id) => !(id in out));
+    for (let i = 0; i < ids.length; i += 50) {
+      const url = `${API}/channels?part=snippet&maxResults=50&id=${ids.slice(i, i + 50).join(",")}&key=${encodeURIComponent(key)}`;
+      const ch = (await requestJson<{ items?: { id: string; snippet?: { country?: string } }[] }>(url, {}, opts)).data;
+      for (const c of ch.items ?? []) if (c.id) out[c.id] = c.snippet?.country ?? null;
+    }
+    return out;
   }
 
   normalize(raw: YoutubeRaw, job: CollectJob, observedAt: string): NormalizedBatch {
     const base = { platform: "youtube" as const, provider: "youtube", observedAt };
     if (raw.kind === "categories") return { ...base, endpoint: "videoCategories.list", items: [], creators: [] };
+    const fromIds = raw.kind === "videos";
     if (!raw.data || !Array.isArray(raw.data.items)) throw new Error("videos.list response has no items array");
 
-    const region = String(job.params["regionCode"] ?? "US");
+    const region = fromIds ? null : String(job.params["regionCode"] ?? "US");
     const focus = focusOn(job);
     const creators = new Map<string, NormalizedCreator>();
     const items: NormalizedItem[] = [];
@@ -177,13 +234,14 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
         contentType,
         url: contentType === "short" ? `https://www.youtube.com/shorts/${v.id}` : `https://www.youtube.com/watch?v=${v.id}`,
         title: sn.title ?? null,
-        description: sn.description ? sn.description.slice(0, 2000) : null,
+        // Shorter descriptions for videos found through channel feeds: there are many more of them (storage).
+        description: sn.description ? sn.description.slice(0, fromIds ? 500 : 2000) : null,
         thumbnailUrl: bestThumbnail(sn.thumbnails),
         creatorExternalId: sn.channelId ?? null,
         publishedAt: sn.publishedAt ?? null,
         durationS: duration,
         language: sn.defaultAudioLanguage ?? sn.defaultLanguage ?? null,
-        region,
+        region: region ?? (sn.channelId ? raw.channelCountries?.[sn.channelId] ?? null : null),
         hashtags: focus ? extractHashtags(sn.title, sn.description).filter((h) => tagLooksEnglish(h)) : extractHashtags(sn.title, sn.description),
         metrics: {
           views: metric(v.statistics?.viewCount),
@@ -193,11 +251,11 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
           saves: null,
           liveViewers: live ? metric(v.liveStreamingDetails?.concurrentViewers) : null,
         },
-        rankPosition: index + 1,
+        rankPosition: fromIds ? null : index + 1,
         categoryHint: sn.categoryId ?? null,
       });
     });
-    return { ...base, endpoint: "videos.list:mostPopular", items, creators: [...creators.values()], ...(focus ? { filteredOut } : {}) };
+    return { ...base, endpoint: fromIds ? "videos.list:feeds" : "videos.list:mostPopular", items, creators: [...creators.values()], ...(focus ? { filteredOut } : {}) };
   }
 }
 
@@ -206,6 +264,8 @@ export interface YtChannelStats {
   title: string | null;
   avatarUrl: string | null;
   handle: string | null;
+  /** Where the channel says it is based (ISO 3166 alpha-2), null when it doesn't say. */
+  country: string | null;
   subscribers: number | null; // null when hidden by the channel
   views: number | null;
   videoCount: number | null;
@@ -220,7 +280,7 @@ export async function fetchYoutubeChannelStats(ids: string[], ctx: AdapterContex
   for (let i = 0; i < unique.length; i += 50) {
     const chunk = unique.slice(i, i + 50);
     const url = `${API}/channels?part=snippet,statistics&maxResults=50&id=${chunk.join(",")}&key=${encodeURIComponent(key)}`;
-    const { data } = await requestJson<{ items?: { id: string; snippet?: { title?: string; customUrl?: string; thumbnails?: Record<string, { url: string }> }; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean; viewCount?: string; videoCount?: string } }[] }>(url, {}, { fetch: ctx.fetch });
+    const { data } = await requestJson<{ items?: { id: string; snippet?: { title?: string; customUrl?: string; country?: string; thumbnails?: Record<string, { url: string }> }; statistics?: { subscriberCount?: string; hiddenSubscriberCount?: boolean; viewCount?: string; videoCount?: string } }[] }>(url, {}, { fetch: ctx.fetch });
     for (const c of data.items ?? []) {
       if (!c.id) continue;
       out.push({
@@ -228,6 +288,7 @@ export async function fetchYoutubeChannelStats(ids: string[], ctx: AdapterContex
         title: c.snippet?.title ?? null,
         avatarUrl: (c.snippet?.thumbnails?.["default"] ?? c.snippet?.thumbnails?.["medium"])?.url ?? null,
         handle: c.snippet?.customUrl ?? null,
+        country: c.snippet?.country ? c.snippet.country.toUpperCase() : null,
         subscribers: c.statistics?.hiddenSubscriberCount ? null : metric(c.statistics?.subscriberCount),
         views: metric(c.statistics?.viewCount),
         videoCount: metric(c.statistics?.videoCount),
