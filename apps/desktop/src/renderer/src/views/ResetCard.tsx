@@ -48,7 +48,7 @@ export function ResetCard() {
           <div className="small"><b>Wipe all Discover tabs for everyone?</b><div className="faint tiny">This can't be undone. It can be used once every 10 minutes.</div></div>
           <span style={{ display: "flex", gap: 8 }}>
             <button className="btn" onClick={() => setConfirming(false)} disabled={busy}>Cancel</button>
-            <button className="btn danger" onClick={reset} disabled={busy}>{busy ? "Resetting…" : "Yes, start fresh"}</button>
+            <button className="btn danger" style={{ whiteSpace: "nowrap" }} onClick={reset} disabled={busy}>{busy ? "Resetting…" : "Yes, start fresh"}</button>
           </span>
         </div>
       )}
