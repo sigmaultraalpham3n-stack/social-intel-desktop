@@ -4,6 +4,7 @@ import type { FeedbackKind, FeedbackResult } from "@sid/validation";
 import { Card } from "../components/ui";
 import { Icon } from "../components/Icons";
 import { play } from "../lib/sound";
+import { DiscordProblemNote } from "./CommunityViews";
 
 const FEEDBACK_KINDS: FeedbackKind[] = ["idea", "bug", "other"];
 
@@ -46,6 +47,7 @@ export function FeedbackView() {
             </button>
           ))}
         </div>
+        {kind === "bug" && <DiscordProblemNote />}
         <div className="faint small" style={{ marginBottom: 8 }}>{KIND[kind].hint}</div>
         <textarea className="feedback-text" aria-label="Your message" placeholder="Write your message here…" value={message} maxLength={4000}
           onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey && valid && !busy) send(); }} />

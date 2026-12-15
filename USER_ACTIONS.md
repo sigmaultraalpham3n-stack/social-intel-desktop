@@ -2,7 +2,13 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
-## Deploy everything merged on 2026-12-15 (start here)
+## Discord invite in the app (2026-12-15)
+Merge the pull request "Discord invite: Join card and Problem note" **before** A48/A49 below, so the backend update and the release include it (the release becomes 0.3.1). Nothing Discord-related shows in the app until you do A50.
+
+### ☐ A50. Paste a never-expiring Discord invite in the app — free, 2 minutes
+1. Get a link that never expires. Either: the Discord setup script (scripts/discord-setup, /mnt/project-files/discord/DISCORD_SETUP.md) prints one at the end ("Your invite link (never expires)"); or, in Discord: right-click the server name (or click it at the top left) > **Invite People** > **Edit invite link** at the bottom > **Expire After: Never** > **Max Number of Uses: No limit** > **Generate a New Link** > **Copy**. Invite links are on #welcome by default; pick #welcome if Discord asks.
+2. In Trendscope (signed in as the owner): **Settings** > **Discord invite** > paste the link > **Save**. The card and the Problem note appear for everyone within a minute; no app update needed. Clear the box and Save to hide them again.
+
 Every open pull request is merged into main (profiles, banners, themes, levels, Records, messages, VIP, update rollout, per-video analytics, website links, Google steps). The app version is now 0.3.0. A39, A43 and the deploy in A46 are all covered by A48 below.
 
 ### ☐ A48. Update the cloud backend — free, about 5 minutes

@@ -67,6 +67,19 @@ export interface VipPayment {
   id: number; at: string; userId: string | null; email: string | null; username: string | null;
   kind: "paid" | "renewed" | "cancelled" | "refunded"; amountCents: number | null; currency: string | null; matched: boolean; provider: string;
 }
+/** Discord card and Feedback note: null discordInvite = nothing Discord-related is shown (the server isn't set up yet). */
+export interface CommunityLinks { discordInvite: string | null }
+/** A Discord invite link (discord.gg/... or discord.com/invite/...), or "" to clear it. Matches the database check. */
+export const DISCORD_INVITE_RE = /^https:\/\/(discord\.gg|(www\.)?discord\.com\/invite)\/[A-Za-z0-9-]{2,40}$/;
+/** Accepts what people paste ("discord.gg/abc", "http://discord.gg/abc/") and returns the https form, or null if it isn't an invite. */
+export function normalizeDiscordInvite(raw: string): string | null {
+  let v = raw.trim().replace(/\/+$/, "");
+  if (v === "") return "";
+  if (!/^https?:\/\//i.test(v)) v = `https://${v}`;
+  v = v.replace(/^http:\/\//i, "https://").replace(/^https:\/\/(www\.)?(discord\.gg|discord\.com)/i, (_m, w: string | undefined, host: string) => `https://${w ? "www." : ""}${host.toLowerCase()}`);
+  return DISCORD_INVITE_RE.test(v) ? v : null;
+}
+const discordInvite = z.string().trim().max(100).refine((v) => v === "" || DISCORD_INVITE_RE.test(v), { message: "Paste a Discord invite link, like https://discord.gg/AbC123" });
 const httpsLink = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9/_.?=&%-]*$/.test(v), { message: "Paste the full https:// link" });
 
 const userId = z.string().uuid();
@@ -94,6 +107,9 @@ export const adminIpcSchemas = {
   "vip:manage": z.undefined(),
   "admin:vip-links": z.object({ paymentLink: httpsLink, manageLink: httpsLink }).strict(),
   "admin:vip-payments": z.object({ userId: userId.optional() }).strict(),
+  "community:links": z.undefined(),
+  "community:open-discord": z.undefined(),
+  "admin:discord-invite": z.object({ link: discordInvite }).strict(),
 } as const;
 
 export interface AdminIpcResponses {
@@ -117,6 +133,9 @@ export interface AdminIpcResponses {
   "vip:manage": { opened: boolean };
   "admin:vip-links": VipOffer | null;
   "admin:vip-payments": VipPayment[];
+  "community:links": CommunityLinks | null;
+  "community:open-discord": { opened: boolean };
+  "admin:discord-invite": CommunityLinks | null;
 }
 
 /** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */
@@ -148,4 +167,5 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   rollout: "Changed an update rollout",
   rollout_person_add: "Sent them an update early",
   rollout_person_remove: "Took them off an early update",
+  set_discord_invite: "Changed the Discord invite link",
 };

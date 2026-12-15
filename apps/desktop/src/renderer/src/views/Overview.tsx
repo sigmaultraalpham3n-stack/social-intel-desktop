@@ -8,6 +8,7 @@ import { CountUp } from "../components/charts/base";
 import { BarList, Donut, Gauge, Histogram, RadialBars, ScoreRing, Sparkline, StreamGraph, type Series } from "../components/charts/Charts";
 import { Status, open } from "./common";
 import { SinceLastVisit } from "../components/SinceLastVisit";
+import { DiscordStrip } from "./CommunityViews";
 
 type Items = { view: "items"; rows: Row[] };
 type Genres = { view: "genres"; rows: Row[] };
@@ -221,6 +222,7 @@ export function Overview({ go, unread = 0 }: { go(section: string): void; unread
           )}
         </Card>
       </div>
+      <DiscordStrip />
       <p className="faint tiny" style={{ marginTop: 14 }}>Scores last computed {timeAgo(rows[0]?.["computed_at"])}. All figures come from your own collected data; nothing is estimated or filled in.</p>
     </div>
   );

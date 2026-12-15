@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isSafeExternalUrl } from "./url";
 import { IPC_CHANNELS, parseIpcRequest } from "./ipc";
+import { normalizeDiscordInvite } from "./admin";
 
 describe("isSafeExternalUrl", () => {
   it.each([
@@ -24,7 +25,7 @@ describe("ipc validation", () => {
       "budget:get", "budget:set", "data:query", "digest:now", "discover:reset", "discover:reset-info", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "own:connect-youtube", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
       "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
-      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act",
+      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act", "community:links", "community:open-discord", "admin:discord-invite",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
       "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item",
@@ -62,6 +63,21 @@ describe("ipc validation", () => {
     expect(parseIpcRequest("admin:vip-links", { paymentLink: "https://buy.stripe.com/test_abc", manageLink: "" })).toBeTruthy();
     expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "javascript:alert(1)", manageLink: "" })).toThrow();
     expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "http://buy.stripe.com/x", manageLink: "" })).toThrow();
+    expect(parseIpcRequest("admin:discord-invite", { link: "https://discord.gg/AbC123" })).toBeTruthy();
+    expect(parseIpcRequest("admin:discord-invite", { link: "https://discord.com/invite/AbC-123" })).toBeTruthy();
+    expect(parseIpcRequest("admin:discord-invite", { link: "" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:discord-invite", { link: "https://evil.test/discord.gg/x" })).toThrow();
+    expect(() => parseIpcRequest("admin:discord-invite", { link: "javascript:alert(1)" })).toThrow();
+    expect(() => parseIpcRequest("admin:discord-invite", { link: "http://discord.gg/AbC123" })).toThrow();
+  });
+  it("tidies pasted Discord invites and rejects anything else", () => {
+    expect(normalizeDiscordInvite("discord.gg/AbC123")).toBe("https://discord.gg/AbC123");
+    expect(normalizeDiscordInvite(" http://Discord.gg/AbC123/ ")).toBe("https://discord.gg/AbC123");
+    expect(normalizeDiscordInvite("https://www.discord.com/invite/AbC123")).toBe("https://www.discord.com/invite/AbC123");
+    expect(normalizeDiscordInvite("")).toBe("");
+    expect(normalizeDiscordInvite("https://discord.gg.evil.test/AbC123")).toBeNull();
+    expect(normalizeDiscordInvite("https://discord.gg/AbC123?x=1")).toBeNull();
+    expect(normalizeDiscordInvite("hello")).toBeNull();
   });
   it("profile changes take only well-formed values", () => {
     expect(parseIpcRequest("profile:act", { action: "username", name: "Trend.Fox" })).toBeTruthy();
