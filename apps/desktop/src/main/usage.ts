@@ -7,18 +7,23 @@ import { reportUsage } from "./backend";
 
 /**
  * App-usage counter for the Settings graph and the Lifetime page.
- * Once a minute: +1 "open" minute while the app runs (window or tray), +1 "active" minute while the window is focused.
+ * Once a minute: +1 "open" minute while the app runs (window or tray). The window's focus is sampled every 5 seconds
+ * and every 60 focused seconds add +1 "active" minute; the seconds not yet making a full minute are reported as
+ * `pendingActiveSeconds` so short-session levels (90 s to level 2) move in real time.
  * Keeps the last 60 days plus running lifetime totals. While signed in, the renderer asks for a sync every few
  * minutes (syncUsage) so the totals reach the cloud: they then count across PCs, last forever, and the owner can see
  * how each viewer uses the app.
  */
 const KEEP_DAYS = 60;
-const TICK_MS = 60_000;
+const SAMPLE_MS = 5_000;
+const SAMPLES_PER_MINUTE = 60_000 / SAMPLE_MS;
 const file = () => join(app.getPath("userData"), "usage.json");
 const startedAt = Date.now();
 let days: UsageDay[] = [];
 let lifetime: UsageLifetime | null = null;
 let timer: NodeJS.Timeout | null = null;
+let activeSeconds = 0;
+let samples = 0;
 
 /** Local calendar date as YYYY-MM-DD. */
 export function localDate(d = new Date()): string {
@@ -52,6 +57,17 @@ export function bump(list: UsageDay[], date: string, add: Partial<Omit<UsageDay,
   });
   out.sort((a, b) => a.date.localeCompare(b.date));
   return out.slice(-KEEP_DAYS);
+}
+
+/** One focus sample: carries focused seconds into whole active minutes and counts an open minute every full minute. Pure, for tests. */
+export function tick(state: { activeSeconds: number; samples: number }, active: boolean, step: number, perMinute: number):
+  { activeSeconds: number; samples: number; add: { openMinutes: number; activeMinutes: number } } {
+  let sec = state.activeSeconds + (active ? step : 0);
+  let samples = state.samples + 1;
+  let activeMinutes = 0, openMinutes = 0;
+  while (sec >= 60) { sec -= 60; activeMinutes++; }
+  if (samples >= perMinute) { samples = 0; openMinutes = 1; }
+  return { activeSeconds: sec, samples, add: { openMinutes, activeMinutes } };
 }
 
 function load(): void {
@@ -94,9 +110,14 @@ export function startUsageTracking(getWindow: () => BrowserWindow | null): void 
   timer = setInterval(() => {
     const win = getWindow();
     const active = Boolean(win && win.isVisible() && win.isFocused() && !win.isMinimized());
-    add({ openMinutes: 1, activeMinutes: active ? 1 : 0 });
-    save();
-  }, TICK_MS);
+    const t = tick({ activeSeconds, samples }, active, SAMPLE_MS / 1000, SAMPLES_PER_MINUTE);
+    activeSeconds = t.activeSeconds;
+    samples = t.samples;
+    if (t.add.openMinutes || t.add.activeMinutes) {
+      add(t.add);
+      save();
+    }
+  }, SAMPLE_MS);
   app.on("will-quit", () => { if (timer) clearInterval(timer); save(); });
 }
 
@@ -117,6 +138,7 @@ export function usageInfo(): UsageInfo {
   return {
     days,
     lifetime: life(),
+    pendingActiveSeconds: activeSeconds,
     memoryMb: ok && processes ? Math.round(memoryKb / 1024) : null,
     // Electron reports percent of one core; divide by the core count for a Task Manager style number.
     cpuPercent: ok && processes ? Math.round((cpu / Math.max(1, navigatorCores())) * 10) / 10 : null,

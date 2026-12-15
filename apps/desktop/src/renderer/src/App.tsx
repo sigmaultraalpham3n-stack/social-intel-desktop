@@ -8,6 +8,7 @@ import { Login } from "./views/Login";
 import { Overview } from "./views/Overview";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { LevelChip } from "./components/LevelChip";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RoleContext } from "./lib/role";
 import { CheatSheet, WhatsNew } from "./components/Overlays";
@@ -218,6 +219,7 @@ export function App() {
           </div>
           <div className="header-actions">
             {role === "co_owner" && <span className="badge" title="You have the owner's powers, except making or removing co-owners">Co-owner</span>}
+            <ErrorBoundary label="Level" compact><LevelChip onOpen={() => select("lifetime")} /></ErrorBoundary>
             <span className="live-pill"><span className="pulse" />Live data</span>
             <button className="icon-btn" onClick={() => setKeysOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><Icon name="keyboard" size={16} /></button>
             <button className="icon-btn" onClick={() => setFullscreen(!fullscreen)} title={fullscreen ? "Leave full screen (F11 or Esc)" : "Full screen (F11)"} aria-label="Toggle full screen"><Icon name="fullscreen" size={16} /></button>

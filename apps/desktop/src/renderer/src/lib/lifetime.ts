@@ -43,19 +43,72 @@ export function streaks(days: UsageDay[], today: string): { longest: number; cur
   return { longest, current: gap <= 1 ? run : 0 };
 }
 
-/** Levels grow with in-use hours: level n starts at 5·(n-1)² hours (L2 at 5 h, L3 at 20 h, L5 at 80 h, L10 at 405 h). */
-export const levelStart = (n: number) => 5 * (n - 1) * (n - 1);
-export function level(activeMinutes: number): { level: number; title: string; progress: number; nextAtHours: number } {
-  const hours = Math.max(0, activeMinutes / 60);
-  const n = Math.floor(Math.sqrt(hours / 5)) + 1;
-  const lo = levelStart(n), hi = levelStart(n + 1);
-  return { level: n, title: TITLES[Math.min(TITLES.length - 1, n - 1)]!, progress: (hours - lo) / (hi - lo), nextAtHours: hi };
+/**
+ * Levels (2026-12-15 retune for short sessions). Each level takes a little longer than the one before:
+ * L1 -> L2 takes 90 seconds, L2 -> L3 2 minutes, L3 -> L4 5 minutes, then 8, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55,
+ * 60 minutes, and after that 3 minutes more per level, never more than 3 hours (level 10 after about 2 hours in the app,
+ * 20 after about 11, 40 after about 46). Achievements add half or whole levels on top (see `boost`).
+ */
+const GAPS = [1.5, 2, 5, 8, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+const GAP_CAP = 180;
+/** Minutes of in-use time it takes to go from level n to n+1. */
+export const levelGap = (n: number) => (n >= 1 && n <= GAPS.length ? GAPS[n - 1]! : Math.min(GAP_CAP, 60 + 3 * (n - GAPS.length - 1)));
+/** In-use minutes at which level n starts (without achievement boosts). L1 = 0, L2 = 1.5, L3 = 3.5, L4 = 8.5. */
+export function levelStart(n: number): number {
+  let m = 0;
+  for (let i = 1; i < n; i++) m += levelGap(i);
+  return m;
 }
-const TITLES = ["Scout", "Spotter", "Tracker", "Analyst", "Trendsetter", "Strategist", "Insider", "Forecaster", "Visionary", "Oracle"];
+/** Level as a fractional number from time alone: 1 at the start, 2.5 halfway from level 2 to 3. */
+export function timeLevel(activeMinutes: number): number {
+  let n = 1, left = Math.max(0, activeMinutes);
+  while (left >= levelGap(n)) { left -= levelGap(n); n++; }
+  return n + left / levelGap(n);
+}
+/** In-use minutes needed to reach a fractional time level (inverse of timeLevel). */
+function minutesAt(points: number): number {
+  const n = Math.floor(points);
+  return levelStart(n) + (points - n) * levelGap(n);
+}
+
+export interface LevelInfo {
+  level: number;
+  title: string;
+  /** 0..1 towards the next level. */
+  progress: number;
+  /** In-use minutes still needed to reach the next level. */
+  minutesToNext: number;
+  /** Levels added by achievements (already included in `level`). */
+  bonus: number;
+}
+/** The level from in-use minutes plus achievement boosts (whole or half levels). */
+export function level(activeMinutes: number, bonus = 0): LevelInfo {
+  const fromTime = timeLevel(activeMinutes);
+  const points = fromTime + Math.max(0, bonus);
+  const n = Math.floor(points + 1e-9);
+  const progress = Math.min(1, Math.max(0, points - n));
+  const minutesToNext = Math.max(0, minutesAt(fromTime + (1 - progress)) - Math.max(0, activeMinutes));
+  return { level: n, title: levelTitle(n), progress, minutesToNext, bonus: Math.max(0, bonus) };
+}
+const TITLES: [number, string][] = [
+  [1, "Scout"], [2, "Spotter"], [3, "Tracker"], [4, "Analyst"], [5, "Trendsetter"], [6, "Strategist"], [7, "Insider"],
+  [8, "Forecaster"], [9, "Visionary"], [10, "Oracle"], [15, "Tastemaker"], [20, "Legend"], [30, "Mythic"], [40, "Icon"], [50, "Trendscope Elite"],
+];
+export function levelTitle(n: number): string {
+  let t = TITLES[0]![1];
+  for (const [at, name] of TITLES) if (n >= at) t = name;
+  return t;
+}
 
 export type AchievementTier = "common" | "rare" | "epic" | "legendary";
 export type AchievementGroup = "Time" | "Streaks" | "Explorer" | "Collector" | "Your channels" | "Community";
-export interface Achievement { id: string; label: string; detail: string; done: boolean; progress: number; group: AchievementGroup; tier: AchievementTier }
+export interface Achievement {
+  id: string; label: string; detail: string; done: boolean; progress: number; group: AchievementGroup; tier: AchievementTier;
+  /** Levels this achievement adds once unlocked: 0.5 for smaller ones, 1 for big milestones, 0 for the level ones. */
+  boost: number;
+}
+/** Smaller achievements give half a level, big milestones (epic and legendary) a whole one. */
+export const TIER_BOOST: Record<AchievementTier, number> = { common: 0.5, rare: 0.5, epic: 1, legendary: 1 };
 
 /** Everything the achievements look at. Cloud counts are null when they aren't available (then they count as 0). */
 export interface AchievementStats {
@@ -78,6 +131,7 @@ export interface AchievementStats {
   weekendDays?: number;
   /** Days since the first counted day. */
   daysSinceStart?: number;
+  /** The level shown, used only by the level achievements (which add no boost, so there is no loop). */
   level?: number;
 }
 
@@ -89,22 +143,30 @@ export function achievements(s: AchievementStats): Achievement[] {
   const n = (v: number | null | undefined) => v ?? 0;
   const pageMin = (id: string) => Math.floor(n(s.pages?.[id]) / 60);
   const out: Achievement[] = [];
-  const a = (group: AchievementGroup, tier: AchievementTier, id: string, label: string, detail: string, have: number, need: number) =>
-    out.push({ id, label, detail, group, tier, done: have >= need, progress: Math.min(1, need ? Math.max(0, have) / need : 1) });
+  const a = (group: AchievementGroup, tier: AchievementTier, id: string, label: string, detail: string, have: number, need: number, boost = TIER_BOOST[tier]) =>
+    out.push({ id, label, detail, group, tier, boost, done: have >= need, progress: Math.min(1, need ? Math.max(0, have) / need : 1) });
 
-  // Time in the app (window in use)
+  // Time in the app (window in use). Retuned 2026-12-15 for short sessions.
   a("Time", "common", "first", "First look", "Open the app", s.launches, 1);
+  a("Time", "common", "quick", "Quick look", "5 minutes in the app", s.activeMinutes, 5);
+  a("Time", "common", "fifteen", "Getting started", "15 minutes in the app", s.activeMinutes, 15);
   a("Time", "common", "hour", "Hour one", "1 hour in the app", s.activeMinutes, 60);
-  a("Time", "common", "five", "Settling in", "5 hours in the app", s.activeMinutes, 300);
+  a("Time", "rare", "five", "Settling in", "5 hours in the app", s.activeMinutes, 300);
   a("Time", "rare", "ten", "Regular", "10 hours in the app", s.activeMinutes, 600);
-  a("Time", "rare", "fifty", "Dedicated", "50 hours in the app", s.activeMinutes, 3000);
-  a("Time", "epic", "hundred", "Power user", "100 hours in the app", s.activeMinutes, 6000);
-  a("Time", "legendary", "fivehundred", "Lifer", "500 hours in the app", s.activeMinutes, 30000);
-  a("Time", "rare", "marathon", "Marathon", "3 hours in the app in one day", n(s.bestDayMinutes), 180);
+  a("Time", "epic", "fifty", "Dedicated", "25 hours in the app", s.activeMinutes, 1500);
+  a("Time", "epic", "hundred", "Power user", "50 hours in the app", s.activeMinutes, 3000);
+  a("Time", "legendary", "fivehundred", "Lifer", "150 hours in the app", s.activeMinutes, 9000);
+  a("Time", "common", "focused", "Focused", "20 minutes in the app in one day", n(s.bestDayMinutes), 20);
+  a("Time", "rare", "marathon", "Marathon", "1 hour in the app in one day", n(s.bestDayMinutes), 60);
   a("Time", "common", "opens25", "Habit", "Open the app 25 times", s.launches, 25);
   a("Time", "rare", "opens250", "Muscle memory", "Open the app 250 times", s.launches, 250);
-  a("Time", "rare", "level5", "Trendsetter", "Reach level 5", n(s.level), 5);
-  a("Time", "legendary", "level10", "Oracle", "Reach level 10", n(s.level), 10);
+  // Level milestones add no boost themselves (the level already counts every boost).
+  a("Time", "common", "level3", "Tracker", "Reach level 3", n(s.level), 3, 0);
+  a("Time", "rare", "level5", "Trendsetter", "Reach level 5", n(s.level), 5, 0);
+  a("Time", "epic", "level10", "Oracle", "Reach level 10", n(s.level), 10, 0);
+  a("Time", "epic", "level20", "Legend", "Reach level 20", n(s.level), 20, 0);
+  a("Time", "legendary", "level30", "Mythic", "Reach level 30", n(s.level), 30, 0);
+  a("Time", "legendary", "level50", "Trendscope Elite", "Reach level 50", n(s.level), 50, 0);
 
   // Streaks and showing up
   a("Streaks", "common", "streak3", "Warming up", "3-day streak", s.longestStreak, 3);
@@ -148,6 +210,19 @@ export function achievements(s: AchievementStats): Achievement[] {
   a("Community", "common", "voice", "Voice", "Send feedback", n(s.feedback), 1);
   a("Community", "rare", "voice5", "Insider", "Send 5 pieces of feedback", n(s.feedback), 5);
   return out;
+}
+
+/** Levels added by every unlocked achievement together. */
+export const boostTotal = (list: Achievement[]) => list.reduce((t, x) => t + (x.done ? x.boost : 0), 0);
+
+/**
+ * Level and achievements together: boosts come from every achievement except the level ones, then the level
+ * achievements are checked against the boosted level.
+ */
+export function progression(stats: Omit<AchievementStats, "level">): { level: LevelInfo; achievements: Achievement[] } {
+  const bonus = boostTotal(achievements({ ...stats, level: 0 }));
+  const lv = level(stats.activeMinutes, bonus);
+  return { level: lv, achievements: achievements({ ...stats, level: lv.level }) };
 }
 
 export const TIER_LABEL: Record<AchievementTier, string> = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary" };
