@@ -14,7 +14,7 @@ import { ProfileProvider } from "./lib/profile";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RoleContext } from "./lib/role";
 import { CheatSheet, WhatsNew } from "./components/Overlays";
-import { clearDataCache, prefetch } from "./lib/useData";
+import { clearDataCache, pageLoadsInFlight, prefetch } from "./lib/useData";
 import { installClickSounds, play } from "./lib/sound";
 import { enterTab, tabSeconds } from "./lib/tabtime";
 import { markWhatsNewSeen, pendingWhatsNew } from "./lib/whatsnew";
@@ -46,10 +46,14 @@ const RecordsView = lazy(() => import("./views/RecordsView").then((m) => ({ defa
 const UpdatesView = lazy(() => import("./views/UpdatesView").then((m) => ({ default: m.UpdatesView })));
 const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
-/** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
-function warmUp(): void {
+/**
+ * After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant.
+ * It waits until the open page's own queries are back and then asks two at a time, so it never slows the first screen
+ * (it used to fire nine queries at once 1.5 seconds after start, while the Overview was often still loading).
+ */
+function warmUp(isCancelled: () => boolean): void {
   void ItemsViews(); void OtherViews(); void PersonalViews();
-  for (const q of [
+  const queue: Parameters<typeof prefetch>[0][] = [
     { view: "items", limit: 200 },
     { view: "items", limit: 500 },
     { view: "items", limit: 200, contentTypes: ["video", "short", "clip"] },
@@ -59,7 +63,34 @@ function warmUp(): void {
     { view: "status" },
     { view: "tracked" },
     { view: "highlights" },
-  ] as const) prefetch(q as Parameters<typeof prefetch>[0]);
+  ];
+  const worker = async (): Promise<void> => {
+    for (let q = queue.shift(); q && !isCancelled(); q = queue.shift()) await prefetch(q);
+  };
+  const start = Date.now();
+  const tryStart = () => {
+    if (isCancelled()) return;
+    // Give the open page up to 15 seconds to finish its own loading first.
+    if (pageLoadsInFlight() > 0 && Date.now() - start < 15_000) { setTimeout(tryStart, 300); return; }
+    void worker(); void worker();
+  };
+  tryStart();
+}
+
+/**
+ * The last confirmed sign-in, so a returning person goes straight to their page (and its saved data) instead of a
+ * "Starting…" screen while the backend is asked. It's checked again right away; the database enforces every role,
+ * this only decides which screen shows first. Waiting or removed logins are never remembered.
+ */
+const AUTH_KEY = "ui.lastAuth";
+const REMEMBERED_ROLES = new Set(["owner", "co_owner", "viewer"]);
+function rememberedAuth(): AuthStatus | null {
+  try {
+    const a = JSON.parse(localStorage.getItem(AUTH_KEY) ?? "null") as AuthStatus | null;
+    return a && a.configured && a.signedIn && REMEMBERED_ROLES.has(String(a.role)) ? a : null;
+  } catch {
+    return null;
+  }
 }
 
 const LAST_SECTION_KEY = "ui.lastSection";
@@ -70,7 +101,12 @@ export function App() {
   const [active, setActive] = useState(() => localStorage.getItem(LAST_SECTION_KEY) ?? "guide");
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem(SIDEBAR_KEY) === "1");
   const [version, setVersion] = useState<string | null>(null);
-  const [auth, setAuth] = useState<AuthStatus | null>(null);
+  const [auth, setAuthState] = useState<AuthStatus | null>(rememberedAuth);
+  const setAuth = useCallback((a: AuthStatus) => {
+    setAuthState(a);
+    if (a.configured && a.signedIn && REMEMBERED_ROLES.has(String(a.role))) localStorage.setItem(AUTH_KEY, JSON.stringify(a));
+    else localStorage.removeItem(AUTH_KEY);
+  }, []);
   const [theme, setTheme] = useTheme();
   const [refreshKey, setRefreshKey] = useState(0);
   const [unread, setUnread] = useState(0);
@@ -87,8 +123,9 @@ export function App() {
   const notes = version && !firstLaunch && notesClosed !== version ? pendingWhatsNew(version) : null;
 
   useEffect(() => {
-    void window.desktop.auth.status().then(setAuth).catch(() => setAuth({ configured: false, signedIn: false, email: null, role: null }));
-  }, []);
+    // Offline with a remembered sign-in: keep showing the saved pages rather than the "not configured" screen.
+    void window.desktop.auth.status().then(setAuth).catch(() => { if (!rememberedAuth()) setAuth({ configured: false, signedIn: false, email: null, role: null }); });
+  }, [setAuth]);
 
   useEffect(() => {
     void window.desktop?.getAppInfo().then((i) => setVersion(i.version));
@@ -155,13 +192,16 @@ export function App() {
     return () => { clearTimeout(first); clearInterval(t); };
   }, [signedIn]);
 
+  // Keyed on signed-in (not the whole status), so confirming a remembered sign-in doesn't play the sound twice.
+  const authKnown = auth !== null;
   useEffect(() => {
-    if (!auth) return;
-    if (!auth.signedIn) { clearDataCache(); return; }
+    if (!authKnown) return;
+    if (!signedIn) { clearDataCache(); return; }
     play("open");
-    const t = setTimeout(warmUp, 1500);
-    return () => clearTimeout(t);
-  }, [auth]);
+    let cancelled = false;
+    const t = setTimeout(() => warmUp(() => cancelled), 800);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [authKnown, signedIn]);
 
   const isAdmin = auth?.role === "owner" || auth?.role === "co_owner";
   const section = SECTIONS.find((s) => s.id === active && (!s.adminOnly || isAdmin)) ?? SECTIONS[0]!;

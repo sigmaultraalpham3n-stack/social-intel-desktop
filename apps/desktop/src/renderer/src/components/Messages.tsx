@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { InboxMessage, PersonRecord, SentMessage } from "@sid/validation";
 import { Icon } from "./Icons";
 import { timeAgo } from "../lib/format";
-import { clean } from "../views/ViewersCard";
+import { clean } from "../lib/errors";
 
 /**
  * Top of the Overview: messages from the owner and co-owners. Messages to everyone always show (until an admin ends

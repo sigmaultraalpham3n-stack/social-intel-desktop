@@ -11,17 +11,15 @@ import { seriesColor } from "../lib/colors";
 import { timeAgo } from "../lib/format";
 import { fmtDuration, mergeDays, streaks, ymd } from "../lib/lifetime";
 import { open } from "./common";
+import { clean } from "../lib/errors";
 
 const MAX_VIEWERS = 100;
 const AVATAR = ["#8b7bff", "#22d3ee", "#34d399", "#fbbf24", "#f472b6", "#60a5fa", "#fb923c", "#a3e635", "#e879f9", "#2dd4bf"];
 const initials = (v: ViewerSummary) => (v.name ?? v.email).replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
 const KIND: Record<string, string> = { item: "Video / stream", topic: "Topic", creator: "Creator" };
 
-/** Electron wraps IPC errors; show only the readable part. */
-export function clean(e: Error): string {
-  const m = e.message.replace(/^Error invoking remote method '[^']+': /, "").replace(/^Error: /, "").replace(/^Request failed: [a-z:-]+/, "").trim();
-  return m || "Something went wrong. Try again.";
-}
+// clean() lives in lib/errors so the first screen can use it without loading this admin page; re-exported for existing imports.
+export { clean };
 
 /** A strong random password (no look-alike characters) the owner can read out or text to the person. */
 function suggestPassword(): string {
