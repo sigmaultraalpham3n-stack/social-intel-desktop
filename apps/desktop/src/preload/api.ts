@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks, BulkGiveResult } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -96,6 +96,8 @@ export interface DesktopApi {
     inventory(userId: string): Promise<AdminInventory>;
     giveItem(userId: string, itemId: string): Promise<AdminInventory>;
     takeItem(userId: string, itemId: string): Promise<AdminInventory>;
+    /** Gives every item to every person (up to 500 people); the owner and co-owners are skipped (they have everything). */
+    bulkGive(userIds: string[], itemIds: string[]): Promise<BulkGiveResult>;
     /** Owner only: the payment page and the manage-subscription page ("" clears). */
     setVipLinks(paymentLink: string, manageLink: string): Promise<VipOffer | null>;
     vipPayments(userId?: string): Promise<VipPayment[]>;

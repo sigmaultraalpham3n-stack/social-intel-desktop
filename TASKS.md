@@ -1,5 +1,12 @@
 # Tasks
 
+## Owner lock, admin perks, bulk items, owner recovery (2026-12-15, thread "Protect owner account and expand admin perks")
+- [x] Owner in People and Records, locked server-side for everyone but the owner (admin checks + table trigger)
+- [x] Owner and co-owners get every cosmetic, VIP and Beta perk from their role, including future items
+- [x] Records > Give items: many people x many items, logged
+- [x] scripts/owner-recovery.mjs (no in-app backdoor)
+- [ ] Jackson: merge, deploy, release 0.3.3 (USER_ACTIONS A51)
+
 ## Faster loading (2026-12-15, thread "Speed up app loading")
 - [x] Smaller first-screen code, instant start with remembered sign-in, IndexedDB data cache, calmer start-up, database indexes (app 0.3.2, migration 20261215090000)
 - [ ] Jackson: deploy the backend (A48) and release (A49) so the indexes and 0.3.2 go live

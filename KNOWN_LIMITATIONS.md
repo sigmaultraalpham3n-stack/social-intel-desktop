@@ -120,3 +120,10 @@ See PROGRESS.md.
 - Feedback email uses Resend's shared test sender (onboarding@resend.dev), which can only deliver to the address the Resend account was made with. Sending to anyone else would need a verified domain.
 - The usage graph counts only while the app runs (window or tray); time before 0.1.7 was installed is not known.
 - "Since you were last here" looks at the top 500 trending items Overview already loads, not every collected item.
+
+## Owner lock and admin perks (2026-12-15)
+- The owner-lock trigger only stops writes made by a signed-in person. Server jobs, Edge Functions and the Supabase dashboard can still change the owner's rows (they have to, e.g. for VIP payments); manage-viewer checks the owner itself.
+- Co-owners can still send the owner a message (it doesn't change the account) and read the owner's Records entry and history.
+- Admin perks are worked out at check time, so they don't appear as rows in the owner's or a co-owner's inventory (Records says "Has everything"). The Founder banner is included for co-owners too, as asked ("every single cosmetic"); say if Founder should stay owner-only.
+- Owner recovery needs Jackson's PC with the Supabase CLI logged in and linked. If that's lost too, the fallback is the Supabase dashboard (Authentication > Users > the owner > Send password recovery or reset).
+

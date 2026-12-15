@@ -9,6 +9,7 @@ import { clean } from "./ViewersCard";
 import { Compose, MessagesAdmin } from "../components/Messages";
 import { InventoryEditor, RenameForm } from "./AdminProfileTools";
 import { PaymentsAdmin } from "./VipViews";
+import { BulkGive } from "./BulkGive";
 
 const ROLE: Record<PersonRecord["role"], string> = { owner: "Owner", co_owner: "Co-owner", member: "Member", pending: "Waiting" };
 const NA = "Not available";
@@ -28,6 +29,13 @@ export function describeLog(l: AdminLogEntry): string {
   if (l.action === "create" && d["vip"] === true) bits.push("VIP");
   if (typeof d["from"] === "string" && typeof d["to"] === "string" && l.action === "rename") bits.push(`${d["from"]} → ${d["to"]}`);
   if (typeof d["item"] === "string") bits.push(d["item"]);
+  if (l.action === "inventory_add_bulk" || l.action === "bulk_give") {
+    const names = Array.isArray(d["items"]) ? (d["items"] as unknown[]).filter((x): x is string => typeof x === "string") : [];
+    const more = typeof d["more"] === "number" && d["more"] > 0 ? ` and ${d["more"]} more` : "";
+    if (l.action === "bulk_give" && typeof d["people"] === "number") bits.push(`${d["given"] ?? 0} items to ${d["people"]} ${d["people"] === 1 ? "person" : "people"}`);
+    else if (typeof d["count"] === "number") bits.push(`${d["count"]} item${d["count"] === 1 ? "" : "s"}`);
+    if (names.length) bits.push(names.join(", ") + more);
+  }
   let s = bits.length ? `${base} (${bits.join(", ")})` : base;
   if (typeof d["reason"] === "string" && d["reason"]) s += `: "${d["reason"]}"`;
   return s;
@@ -41,7 +49,7 @@ export function RecordsView() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"people" | "messages" | "payments" | "activity">("people");
+  const [tab, setTab] = useState<"people" | "give" | "messages" | "payments" | "activity">("people");
   const load = () => void window.desktop.admin.records().then((r) => { setRec(r); setError(null); }).catch((e: Error) => setError(clean(e)));
   useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
@@ -70,6 +78,7 @@ export function RecordsView() {
         sub="Everyone who has a login, with every username they've used, their email, when they joined, VIP and beta status, strikes and everything done to their account. Only you and co-owners can see this page. Passwords are stored scrambled, so nobody can read them; use Reset password instead."
         right={<div className="seg" role="tablist">
           <button className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
+          <button className={tab === "give" ? "on" : ""} onClick={() => setTab("give")}>Give items</button>
           <button className={tab === "messages" ? "on" : ""} onClick={() => setTab("messages")}>Messages</button>
           <button className={tab === "payments" ? "on" : ""} onClick={() => setTab("payments")}>Payments</button>
           <button className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>Activity</button>
@@ -115,6 +124,7 @@ export function RecordsView() {
             )}
           </>
         )}
+        {tab === "give" && <BulkGive people={people} onDone={load} />}
         {tab === "messages" && <MessagesAdmin people={people} />}
         {tab === "payments" && <PaymentsAdmin />}
         {tab === "activity" && <ActivityLog />}
@@ -154,6 +164,7 @@ function RecordRow({ p, open, onToggle, onChanged }: { p: PersonRecord; open: bo
           <b>{display}</b>
           <PersonMarks vipPending={p.vipPending} isVip={p.isVip} isBeta={p.isBeta} strikes={p.strikes} />
           {p.role !== "member" && <span className="badge">{ROLE[p.role]}</span>}
+          {p.locked && <span className="badge lock-badge" title="Only the owner can change the owner's account.">🔒 Locked</span>}
         </span>
         <span className="faint small rec-email">{p.email}</span>
         <span className="faint small">joined {date(p.joinedAt)}</span>
@@ -197,10 +208,10 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
         <Fact k="Approved / added" v={p.approvedAt ? `${dateTime(p.approvedAt)}${p.addedBy ? ` by ${p.addedBy}` : ""}` : p.role === "owner" ? "Owner" : NA} />
         <Fact k="Last sign-in" v={dateTime(p.lastSignInAt)} />
         <Fact k="Time in app" v={`${fmtDuration(p.activeMinutes)} over ${p.daysUsed} day${p.daysUsed === 1 ? "" : "s"}`} />
-        <Fact k="VIP" v={p.isVip ? `Yes, since ${dateTime(p.vipGrantedAt)}${p.vipGrantedBy ? ` (by ${p.vipGrantedBy})` : ""}` : p.vipPending ? "Paid, waiting for you to grant it" : "No"} />
+        <Fact k="VIP" v={p.perksByRole ? "Yes, comes with their role" : p.isVip ? `Yes, since ${dateTime(p.vipGrantedAt)}${p.vipGrantedBy ? ` (by ${p.vipGrantedBy})` : ""}` : p.vipPending ? "Paid, waiting for you to grant it" : "No"} />
         <Fact k="Last VIP payment" v={dateTime(p.vipPaidAt)} />
         {p.vipCancelledAt && <Fact k="VIP cancelled" v={dateTime(p.vipCancelledAt)} />}
-        <Fact k="Beta tester" v={p.isBeta ? "Yes" : "No"} />
+        <Fact k="Beta tester" v={p.perksByRole ? "Yes, comes with their role" : p.isBeta ? "Yes" : "No"} />
         <Fact k="Strikes" v={p.strikes ? `${p.strikes} ${tally(p.strikes)}` : "None"} />
         <Fact k="Tracked accounts" v={String(p.trackedAccounts)} />
         <Fact k="YouTube linked" v={p.youtube ?? "No"} />
@@ -215,8 +226,12 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
             {p.vipPending
               ? <button className="btn primary" disabled={busy} onClick={() => flags({ vip: true }, "VIP granted. The + is gone and the grant is saved in their history.")}>Grant VIP</button>
               : null}
-            <span className="toggle-inline">VIP <Switch on={p.isVip} disabled={busy} label="VIP" onChange={(v) => flags({ vip: v }, v ? "VIP given." : "VIP taken away.")} /></span>
-            <span className="toggle-inline">Beta tester <Switch on={p.isBeta} disabled={busy} label="Beta tester" onChange={(v) => flags({ beta: v }, v ? "Marked as beta tester." : "No longer a beta tester.")} /></span>
+            {p.perksByRole
+              ? <span className="small faint">VIP, Beta Tester and every banner and theme come with being {p.role === "owner" ? "the owner" : "a co-owner"}.</span>
+              : <>
+                <span className="toggle-inline">VIP <Switch on={p.isVip} disabled={busy} label="VIP" onChange={(v) => flags({ vip: v }, v ? "VIP given." : "VIP taken away.")} /></span>
+                <span className="toggle-inline">Beta tester <Switch on={p.isBeta} disabled={busy} label="Beta tester" onChange={(v) => flags({ beta: v }, v ? "Marked as beta tester." : "No longer a beta tester.")} /></span>
+              </>}
           </div>
           <div className="rec-action-row">
             <span className="small">Strikes <b className="strike-tally">{p.strikes ? tally(p.strikes) : "0"}</b></span>
@@ -243,7 +258,9 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
             ))}
           </div>
         </div>
-      ) : <div className="faint small">{p.role === "owner" ? "This is the owner." : "Only the owner can change a co-owner."}</div>}
+      ) : p.locked
+        ? <div className="owner-lock small"><b>🔒 Owner account, locked.</b> Nobody but the owner can change anything about it: username, items, strikes, notes, password or access. The server refuses it, not just this screen.</div>
+        : <div className="faint small">Only the owner can change a co-owner.</div>}
 
       {p.role !== "pending" && (
         <>
@@ -274,7 +291,7 @@ function ActivityLog() {
     <ul className="rec-log wide">
       {log.map((l) => (
         <li key={l.id}>
-          <span><b>{l.target ?? "(removed)"}</b> · {describeLog(l)}</span>
+          <span><b>{l.target ?? (l.action === "bulk_give" ? "Many people" : "(removed)")}</b> · {describeLog(l)}</span>
           <span className="faint tiny">{dateTime(l.at)}{l.actor ? ` · by ${l.actor}` : ""}</span>
         </li>
       ))}

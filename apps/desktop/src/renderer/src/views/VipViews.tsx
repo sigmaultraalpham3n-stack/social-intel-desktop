@@ -26,7 +26,7 @@ export function VipCard() {
   const status = me?.isVip ? "vip" : me?.vipPending ? "pending" : "none";
   return (
     <Card span={5} i={2} title="VIP" icon="lifetime" className="vip-card"
-      sub={status === "vip" ? "You're VIP. Thank you for supporting Trendscope!" : `${price(cents)} a month. Cancel any time.`}>
+      sub={me?.byRole ? "VIP and Beta Tester come free with your role, along with every banner and theme." : status === "vip" ? "You're VIP. Thank you for supporting Trendscope!" : `${price(cents)} a month. Cancel any time.`}>
       <ul className="vip-perks">{VIP_PERKS.map((p) => <li key={p}><span className="vip-check">✓</span>{p}</li>)}</ul>
       {status === "pending" && (
         <div className="vip-waiting"><span className="vip-plus">+</span><span className="small">Payment received. The owner switches VIP on by hand, usually within a day.</span></div>
@@ -39,7 +39,7 @@ export function VipCard() {
           </button>
         )}
         {status === "none" && !offer?.paymentLink && <span className="faint small">VIP isn't for sale yet. Check back soon.</span>}
-        {status !== "none" && offer?.manageLink && <button className="btn" onClick={() => void window.desktop.vip.manage()}>Manage or cancel subscription</button>}
+        {status !== "none" && !me?.byRole && offer?.manageLink && <button className="btn" onClick={() => void window.desktop.vip.manage()}>Manage or cancel subscription</button>}
       </div>
       {note && <div className="small" style={{ color: "var(--good)", marginTop: 6 }}>{note}</div>}
       {offer?.paymentLink && status === "none" && (

@@ -110,6 +110,8 @@ export interface MyProfile {
   themeId: string | null;
   isVip: boolean;
   isBeta: boolean;
+  /** Owner or co-owner: every cosmetic and benefit comes with the role. */
+  perksByRole: boolean;
   inventory: { itemId: string; kind: "banner" | "theme"; source: string; grantedAt: string }[];
   drop: { bannerIds: string[]; startedAt: string; nextAt: string };
   /** Theme unlocks still free to use (null = VIP, all themes open). */

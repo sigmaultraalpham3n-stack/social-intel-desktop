@@ -1,6 +1,6 @@
 import { shell } from "electron";
 import { DISCORD_INVITE_RE } from "@sid/validation";
-import type { AdminInventory, AdminIpcResponses, CommunityLinks, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
+import type { AdminInventory, AdminIpcResponses, CommunityLinks, BulkGiveResult, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
 
 /**
@@ -17,7 +17,7 @@ const ROLES = ["owner", "co_owner", "member", "pending"] as const;
 
 /** Errors raised by the database are written for people ("Only the owner can …"); pass those through as-is. */
 function fail(what: string, message: string): never {
-  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Use at|Only letters|Include at least|That name|That username|Paste the full)/.test(message)) throw new Error(message);
+  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Pick at least|Pick up to|Use at|Only letters|Include at least|That name|That username|Paste the full)/.test(message)) throw new Error(message);
   throw new Error(friendlyRpcError(what, message));
 }
 
@@ -48,6 +48,8 @@ export function toPerson(r: Row): PersonRecord {
     strikes: num(r["strikes"]),
     note: str(r["note"]),
     canManage: r["canManage"] === true,
+    perksByRole: r["perksByRole"] === true,
+    locked: r["locked"] === true,
     trackedAccounts: num(r["trackedAccounts"]),
     youtube: str(r["youtube"]),
     saved: num(r["saved"]),
@@ -81,7 +83,7 @@ export async function myStatus(): Promise<MyStatus | null> {
   const { data, error } = await db().rpc("my_status");
   if (error || !data || typeof data !== "object") return null;
   const d = data as Row;
-  return { isVip: d["isVip"] === true, vipPending: d["vipPending"] === true, isBeta: d["isBeta"] === true, vipPaidAt: str(d["vipPaidAt"]), vipCancelledAt: str(d["vipCancelledAt"]) };
+  return { isVip: d["isVip"] === true, vipPending: d["vipPending"] === true, isBeta: d["isBeta"] === true, vipPaidAt: str(d["vipPaidAt"]), vipCancelledAt: str(d["vipCancelledAt"]), byRole: d["byRole"] === true };
 }
 
 const KINDS = ["broadcast", "direct", "rename"] as const;
@@ -116,6 +118,24 @@ export async function inventory(userId: string): Promise<AdminInventory> {
       rarity: String(i["rarity"] ?? ""), grantedAt: String(i["grantedAt"] ?? ""), grantedBy: str(i["grantedBy"]), revokedAt: str(i["revokedAt"]), revokedBy: str(i["revokedBy"]),
     })),
     bannerId: str(d["bannerId"]), themeId: str(d["themeId"]), canManage: d["canManage"] === true,
+    perksByRole: d["perksByRole"] === true, catalogSize: num(d["catalogSize"]),
+  };
+}
+
+const SKIP = ["owner", "has_everything", "not_allowed"] as const;
+/** Many items to many people in one database call (it checks and logs every person). */
+export async function bulkGive(userIds: string[], itemIds: string[]): Promise<BulkGiveResult> {
+  const { data, error } = await db().rpc("admin_bulk_give", { p_users: userIds, p_items: itemIds });
+  if (error) fail("items", error.message);
+  return parseBulkGive((data ?? {}) as Row);
+}
+/** Pure, for tests. */
+export function parseBulkGive(d: Row): BulkGiveResult {
+  return {
+    people: num(d["people"]), given: num(d["given"]), alreadyHad: num(d["alreadyHad"]),
+    skipped: (Array.isArray(d["skipped"]) ? (d["skipped"] as Row[]) : []).map((x) => ({
+      userId: String(x["userId"]), reason: SKIP.find((r) => r === x["reason"]) ?? "not_allowed",
+    })),
   };
 }
 
@@ -232,6 +252,7 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     if (error) fail("inventory", error.message);
     return inventory(userId);
   },
+  "admin:bulk-give": async ({ userIds, itemIds }) => bulkGive(userIds, itemIds),
   "admin:take-item": async ({ userId, itemId }) => {
     const { error } = await db().rpc("admin_take_item", { p_user: userId, p_item: itemId });
     if (error) fail("inventory", error.message);

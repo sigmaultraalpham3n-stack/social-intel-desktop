@@ -43,7 +43,7 @@ export function RenameForm({ userId, current, onDone }: { userId: string; curren
   );
 }
 
-function Swatch({ id }: { id: string }) {
+export function Swatch({ id }: { id: string }) {
   const b = BANNER_BY_ID.get(id);
   const t = THEME_BY_ID.get(id);
   const bg = b ? `linear-gradient(120deg, ${b.colors[0]}, ${b.colors[1]})` : t ? `linear-gradient(120deg, ${t.bg} 0 45%, ${t.accent} 45% 75%, ${t.accent2} 75%)` : "var(--surface-2)";
@@ -84,8 +84,10 @@ export function InventoryEditor({ userId }: { userId: string }) {
   return (
     <div className="inv">
       <div className="rec-action-row" style={{ justifyContent: "space-between" }}>
-        <span className="small"><b>{owned.length}</b> item{owned.length === 1 ? "" : "s"} ({owned.filter((i) => i.kind === "banner").length} banners, {owned.filter((i) => i.kind === "theme").length} themes). Free themes aren't listed.</span>
-        {inv.canManage && (
+        <span className="small">{inv.perksByRole
+          ? <><b>Has everything</b> ({inv.catalogSize} banners and themes, plus VIP and Beta Tester) through their role, including anything added later. Items listed below are ones they own on their own.</>
+          : <><b>{owned.length}</b> item{owned.length === 1 ? "" : "s"} ({owned.filter((i) => i.kind === "banner").length} banners, {owned.filter((i) => i.kind === "theme").length} themes). Free themes aren't listed.</>}</span>
+        {inv.canManage && !inv.perksByRole && (
           <span className="rec-action-row">
             <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Item to give" style={{ maxWidth: 300 }}>
               <option value="">Give an item…</option>

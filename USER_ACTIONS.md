@@ -2,6 +2,26 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Owner lock, admin perks, bulk items, owner recovery (2026-12-15, app 0.3.3)
+
+### ☐ A51. Merge "Owner lock, admin perks and bulk item grants", then update the backend — free, about 5 minutes
+Merge the pull request on GitHub (**Merge pull request** > **Confirm merge**). If the Discord pull request (0.3.1) merges first and GitHub shows a conflict, tell Claude. Then open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+Then release 0.3.3 the usual way (Actions > Release).
+
+### A52. Only if you're ever locked out of the owner account — free, about 2 minutes
+Works from your PC (the one where `deploy-backend.mjs` works). Open PowerShell and run:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `node scripts/owner-recovery.mjs --generate`
+It prints a one-time password for the owner account and signs the owner out everywhere else. Sign in to Trendscope with your owner email and that password, then run `node scripts/owner-recovery.mjs` (without `--generate`) to type your own (hidden, twice). If you no longer have the owner email, add `--email your-new@email.com` to step 2. You can also ask Claude in this project to "generate an owner login": it will run the same script on your PC (you approve it on screen). There is no backdoor in the app itself on purpose.
+
+## Deploy everything merged on 2026-12-15 (start here)
+
 ## Faster loading (2026-12-15)
 The "Speed up app loading" pull request makes the app 0.3.2 and adds database indexes. Once it's merged, A48 (update the backend) puts the indexes live and A49 (publish, pick the newest version) sends 0.3.2 to everyone. To try it on your own PC first, follow the saved guide /mnt/project-files/pc-app/docs/INSTALL_UPDATE_PRIVATELY.md.
 
