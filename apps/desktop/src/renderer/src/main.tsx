@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles/global.css";
+import "./styles/admin.css";
 import { applyStoredTheme } from "./lib/theme";
 import { applyStoredPrefs } from "./lib/prefs";
 import { installVisitTracking } from "./lib/visit";

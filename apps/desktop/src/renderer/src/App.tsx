@@ -6,6 +6,7 @@ import { Icon } from "./components/Icons";
 import { useTheme } from "./lib/theme";
 import { Login } from "./views/Login";
 import { Overview } from "./views/Overview";
+import { MessagesBoard } from "./components/Messages";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { LevelChip } from "./components/LevelChip";
@@ -41,6 +42,7 @@ const TrackedView = lazy(() => import("./views/TrackedView").then((m) => ({ defa
 const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default: m.RecapView })));
 const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
 const GuideView = lazy(() => import("./views/GuideView").then((m) => ({ default: m.GuideView })));
+const RecordsView = lazy(() => import("./views/RecordsView").then((m) => ({ default: m.RecordsView })));
 const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
 /** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
@@ -160,7 +162,8 @@ export function App() {
     return () => clearTimeout(t);
   }, [auth]);
 
-  const section = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0]!;
+  const isAdmin = auth?.role === "owner" || auth?.role === "co_owner";
+  const section = SECTIONS.find((s) => s.id === active && (!s.adminOnly || isAdmin)) ?? SECTIONS[0]!;
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
   if (!auth.signedIn) return <Login status={auth} onDone={setAuth} />;
@@ -184,7 +187,7 @@ export function App() {
   const role = auth.role ?? "owner";
 
   const views: Record<string, ReactNode> = {
-    overview: <Overview go={select} unread={unread} />,
+    overview: <><ErrorBoundary label="Messages" compact><MessagesBoard /></ErrorBoundary><Overview go={select} unread={unread} /></>,
     "trending-now": <TrendingNowView />,
     emerging: <EmergingView />,
     videos: <VideosView />,
@@ -202,6 +205,7 @@ export function App() {
     recap: <RecapView />,
     feedback: <FeedbackView />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
+    records: <RecordsView />,
     lifetime: <LifetimeView email={auth.email} go={select} />,
     guide: <GuideView go={select} />,
   };

@@ -2,6 +2,13 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Admin records, messages and VIP (2026-12-15)
+
+### ☐ A44. Merge the admin pull requests in order — free
+After A42 (the Profiles pull request must be merged first), merge oldest first: "Records tab", "Messages to everyone", "Admins change usernames", then "VIP payments". Each: open it > **Merge pull request** > **Confirm merge**. Then run A43 again (it deploys everything at once).
+
+### ☐ A45. Later, only when you want to sell VIP: set up Stripe — free to set up, Stripe keeps about $0.41 of each $2.99
+You decided not to set up payments yet (2026-12-15). Until you do, nobody sees a Buy button. When you're ready, tell Claude and you'll get click-by-click steps. The short version: make a free Stripe account (the account holder must be 18 or older), create a $2.99 monthly Payment Link, add a webhook pointing at the app's `vip-webhook` function, save its signing secret with `pnpm.cmd exec supabase secrets set`, and paste the Payment Link in **Records > Payments**.
 ## Per-video analytics in Performance (2026-12-15)
 
 ### ☐ A41. Switch on YouTube Analytics sign-in (Google) — free, about 10 minutes
@@ -60,6 +67,7 @@ Open a new PowerShell window and run these one at a time:
 4. `pnpm.cmd install`
 5. `node scripts/deploy-backend.mjs`
 Then rebuild the app the usual way (Actions > Release, or `pnpm.cmd release:win`).
+
 
 ## Trendscope rename and website (2026-12-14)
 

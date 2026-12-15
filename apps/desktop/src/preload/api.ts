@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -73,12 +73,47 @@ export interface DesktopApi {
   sendFeedback(kind: FeedbackKind, message: string, name?: string): Promise<FeedbackResult>;
   viewer: {
     list(): Promise<ViewerSummary[]>;
-    create(email: string, password: string, name?: string, role?: PersonRole): Promise<ViewerSummary[]>;
+    create(email: string, password: string, name?: string, role?: PersonRole, flags?: { beta?: boolean; vip?: boolean }): Promise<ViewerSummary[]>;
     setRole(userId: string, role: PersonRole): Promise<ViewerSummary[]>;
     remove(userId: string): Promise<ViewerSummary[]>;
     setPassword(userId: string, password: string): Promise<{ changed: boolean }>;
     details(userId: string): Promise<ViewerDetails | null>;
   };
+  /** Owner and co-owners only (the database refuses everyone else): Records tab, strikes, VIP, beta, notes. */
+  admin: {
+    records(): Promise<Records>;
+    log(userId?: string, limit?: number): Promise<AdminLogEntry[]>;
+    setFlags(userId: string, flags: { vip?: boolean; beta?: boolean }): Promise<Records>;
+    strike(userId: string, delta: number, reason?: string): Promise<{ strikes: number }>;
+    setNote(userId: string, note: string): Promise<{ saved: boolean }>;
+    /** Messages sent by admins, newest first, with how many have seen them. */
+    messages(): Promise<SentMessage[]>;
+    /** userId null = everyone (shown on every Overview until ended). */
+    sendMessage(userId: string | null, title: string, body: string): Promise<SentMessage[]>;
+    endMessage(id: number): Promise<SentMessage[]>;
+    /** Changes someone's username (no 14-day limit) and sends them `message` saying why. */
+    rename(userId: string, name: string, message: string): Promise<{ username: string }>;
+    inventory(userId: string): Promise<AdminInventory>;
+    giveItem(userId: string, itemId: string): Promise<AdminInventory>;
+    takeItem(userId: string, itemId: string): Promise<AdminInventory>;
+    /** Owner only: the payment page and the manage-subscription page ("" clears). */
+    setVipLinks(paymentLink: string, manageLink: string): Promise<VipOffer | null>;
+    vipPayments(userId?: string): Promise<VipPayment[]>;
+  };
+  vip: {
+    /** null before the backend update; paymentLink null = no Buy button yet. */
+    offer(): Promise<VipOffer | null>;
+    /** Opens the payment page in the browser with this login attached. */
+    checkout(): Promise<{ opened: boolean }>;
+    manage(): Promise<{ opened: boolean }>;
+  };
+  /** Messages to the signed-in person for the Overview. */
+  messages: {
+    mine(): Promise<InboxMessage[]>;
+    dismiss(id: number): Promise<InboxMessage[]>;
+  };
+  /** The signed-in person's VIP / beta state; null before the backend update. */
+  myStatus(): Promise<MyStatus | null>;
   /** Sends this login's usage counters (and the time per page) to the cloud so they count toward Lifetime and the owner can see viewers' use. */
   usageSync(pages: Record<string, number>): Promise<{ synced: boolean }>;
   /** This login's lifetime numbers kept in the cloud; null before the backend update or when offline. */

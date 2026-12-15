@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { isSafeExternalUrl } from "./url";
+import { adminIpcSchemas, type AdminIpcResponses } from "./admin";
 import { PLATFORM_IDS, CONTENT_TYPES, TRACKABLE_PLATFORMS, parseAccountInput } from "@sid/shared";
 
 export const dataQuerySchema = z.discriminatedUnion("view", [
@@ -226,6 +227,7 @@ export const ipcSchemas = {
   "viewer:create": z.object({
     email: z.string().email().max(254), password: z.string().min(10).max(72), name: z.string().trim().max(40).optional(),
     role: z.enum(["member", "co_owner"]).optional(),
+    beta: z.boolean().optional(), vip: z.boolean().optional(),
   }).strict(),
   "viewer:set-role": z.object({ userId: z.string().uuid(), role: z.enum(["member", "co_owner"]) }).strict(),
   "access:request": z.object({
@@ -270,6 +272,7 @@ export const ipcSchemas = {
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
+  ...adminIpcSchemas,
 } as const;
 
 export type IpcChannel = keyof typeof ipcSchemas;
@@ -281,7 +284,7 @@ export interface AppInfo {
   electron: string;
 }
 
-export interface IpcResponses {
+export interface IpcResponses extends AdminIpcResponses {
   "app:get-info": AppInfo;
   "shell:open-external": { opened: boolean };
   "auth:status": AuthStatus;

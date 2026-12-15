@@ -1,5 +1,12 @@
 # Known Limitations
 
+
+## Records (2026-12-15)
+- VIP payments need a payment provider; none is set up yet, so the Buy button is hidden. VIP isn't switched on automatically after a payment: an owner or co-owner presses Grant VIP, as asked. Cancelling doesn't switch VIP off by itself either; the admins get an alert and decide.
+- Sales tax isn't handled by the app. Stripe Tax or Stripe Managed Payments can do it later for a higher fee.
+- Passwords can't be shown: Supabase stores only a scrambled hash, which is the safe and legal way. Records offers Reset password.
+- A removed person keeps only their email and the log of what happened; their usage and saves are deleted with the login.
+- Usernames show once the profiles update (banners, themes, levels) is deployed; before that Records shows the nickname or email.
 ## Per-video analytics (2026-12-15)
 - Returning viewers are shown as "Not available": YouTube shows new / returning (now casual / regular) viewers only inside YouTube Studio, with no official API metric, and TikTok's Display API doesn't have it either. The app doesn't estimate it.
 - TikTok videos show views, likes, comments and shares only (and interactions / engagement computed from them). TikTok's Display API has no watch time, retention or audience data.
@@ -18,6 +25,7 @@
 - Profile pictures are stored in the database as small 160 x 160 images (about 10-30 KB each), so 100 people use about 3 MB. No other storage service is used.
 - The banner drop is handed out when the app opens (or every 30 minutes while it's open). Someone who doesn't open the app for 20 days gets one drop when they come back, not four.
 - VIP and beta status show once the admin-records update is deployed; until then everyone counts as free.
+
 
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.

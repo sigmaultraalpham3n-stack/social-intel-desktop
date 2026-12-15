@@ -4,6 +4,7 @@ import type { Logger } from "@sid/shared";
 import {
   alertRules, authStatus, budgetCaps, connectTikTok, connectYouTube, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, resetDiscover, discoverResetInfo, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback, myProfile, profileAct,
 } from "./backend";
+import { adminHandlers } from "./admin";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
 import { syncUsage, usageInfo } from "./usage";
 import { setFullscreen } from "./window-mode";
@@ -53,7 +54,7 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "update:check": async () => checkForUpdate(),
   "update:install": async () => installUpdate(),
   "viewer:list": async () => viewers(),
-  "viewer:create": async ({ email, password, name, role }) => { await manageViewer({ action: "create", email, password, name, role }); return viewers(); },
+  "viewer:create": async ({ email, password, name, role, beta, vip }) => { await manageViewer({ action: "create", email, password, name, role, beta, vip }); return viewers(); },
   "viewer:set-role": async ({ userId, role }) => { await manageViewer({ action: "set-role", userId, role }); return viewers(); },
   "access:request": async (req) => requestAccess(req),
   "access:list": async () => accessRequests(),
@@ -80,6 +81,7 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "feedback:send": async ({ kind, message, name }) => sendFeedback(kind, message, name, app.getVersion()),
   "budget:get": async () => budgetCaps(),
   "budget:set": async ({ scope, capUsd }) => setBudgetCap(scope, capUsd),
+  ...adminHandlers,
 };
 
 /** Registers only allow-listed channels; every payload is schema-validated before use. */
@@ -97,7 +99,7 @@ export function registerIpc(logger: Logger): void {
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
         // People management, access requests, Performance and tracked-account errors are written for people (no secrets), so pass them through.
-        if ((channel.startsWith("viewer:") || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
+        if ((channel.startsWith("viewer:") || channel.startsWith("admin:") || channel.startsWith("vip:") || channel === "me:dismiss-message" || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }
     });

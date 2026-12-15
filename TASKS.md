@@ -1,5 +1,12 @@
 # Tasks
 
+
+## Admin records and VIP (2026-12-15, thread "Add VIP payments and admin records")
+- [x] Records tab, strikes, notes, VIP / Beta flags, admin log, Beta / VIP at account creation (branch claude/admin-records)
+- [x] Messages: to everyone (shown on every Overview) and to one person (branch claude/admin-messages)
+- [x] Username change by an admin with a message to the person; inventory editor (branch claude/admin-usernames-inventory, includes the profiles branch)
+- [x] VIP payments ($2.99/month): built with the Buy button hidden until a payment link is set (branch claude/vip-payments)
+- [ ] Stripe account, Payment Link, webhook secret (Jackson, later: USER_ACTIONS A45)
 ## Per-video analytics in Performance (2026-12-15, branch claude/performance-video-analytics)
 - [x] YouTube Analytics client (per-video, channel 28 days, retention curve) + Google sign-in function, tests
 - [x] Migration: own_video_analytics, views, tokens removed with the account
@@ -17,6 +24,7 @@
 - [x] Banners: 50 generated + 13 special/reward banners, picker, 5-every-5-days drop UI, reward claims (branch claude/banners)
 - [x] Themes: 34 themes, compact expandable picker in Settings, 10 free unlocks, VIP all (branch claude/themes)
 - [ ] Merge PRs, deploy migration 000040, release (Jackson, USER_ACTIONS A42-A43)
+
 
 ## Trendscope rename + website (2026-12-14)
 - [x] Rename app, installer, shortcuts, Guide; keep appId, data folder and update feed (tests)

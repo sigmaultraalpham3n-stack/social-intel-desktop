@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
-import type { AccessRequest, PersonRole, ViewerDetails, ViewerSummary } from "@sid/validation";
+import type { AccessRequest, PersonRecord, PersonRole, ViewerDetails, ViewerSummary } from "@sid/validation";
 import { useRole } from "../lib/role";
-import { Card, PlatformTag } from "../components/ui";
+import { Card, PlatformTag, Switch } from "../components/ui";
+import { PersonMarks } from "./RecordsView";
+import { InventoryEditor, RenameForm } from "./AdminProfileTools";
 import { Icon } from "../components/Icons";
 import { BarList, Sparkline } from "../components/charts/Charts";
 import { SECTIONS } from "../sections";
@@ -42,9 +44,14 @@ export function ViewersCard() {
   const [adding, setAdding] = useState(false);
   const [filter, setFilter] = useState("");
   const [now] = useState(() => Date.now());
+  // VIP, beta, strikes and the paid "+" from Records (empty before the backend update).
+  const [status, setStatus] = useState<Record<string, PersonRecord>>({});
+  const loadStatus = () => void window.desktop.admin.records()
+    .then((r) => setStatus(Object.fromEntries(r.people.map((p) => [p.userId, p])))).catch(() => undefined);
   const load = () => {
     void window.desktop.viewer.list().then(setList).catch((e: Error) => { setList([]); setError(clean(e)); });
     void window.desktop.access.list().then(setRequests).catch(() => undefined);
+    loadStatus();
   };
   useEffect(load, []);
   const full = (list?.length ?? 0) >= MAX_VIEWERS;
@@ -61,7 +68,7 @@ export function ViewersCard() {
           onChanged={(r) => { setRequests(r); void window.desktop.viewer.list().then(setList).catch(() => undefined); }} />
       )}
       {list === null && <div className="faint small">Loading…</div>}
-      {adding && <AddViewer isOwner={isOwner} onCancel={() => setAdding(false)} onDone={(l) => { setList(l); setAdding(false); setError(null); }} />}
+      {adding && <AddViewer isOwner={isOwner} onCancel={() => setAdding(false)} onDone={(l) => { setList(l); setAdding(false); setError(null); loadStatus(); }} />}
       {list && list.length === 0 && !adding && (
         <div className="viewer-empty">
           <div className="faint small">Nobody else yet. People can press <b>Request access</b> on the app's sign-in screen and you approve them here, or press <b>Add a person</b>, choose their email and a password, and tell them both.</div>
@@ -72,9 +79,9 @@ export function ViewersCard() {
       )}
       <div className="viewer-list">
         {shown.map((v, i) => (
-          <ViewerRow key={v.userId} v={v} now={now} color={AVATAR[i % AVATAR.length]!} open={openId === v.userId} isOwner={isOwner}
+          <ViewerRow key={v.userId} v={v} st={status[v.userId]} now={now} color={AVATAR[i % AVATAR.length]!} open={openId === v.userId} isOwner={isOwner}
             onToggle={() => setOpenId(openId === v.userId ? null : v.userId)}
-            onChanged={(l) => { setList(l); setOpenId(null); }} />
+            onChanged={(l) => { setList(l); setOpenId(null); loadStatus(); }} onStatus={loadStatus} />
         ))}
       </div>
       {full && <div className="faint small" style={{ marginTop: 8 }}>You have {MAX_VIEWERS} people, the most allowed for now. Remove someone to add another.</div>}
@@ -113,6 +120,8 @@ function RequestList({ requests, isOwner, full, onChanged }: { requests: AccessR
 
 function AddViewer({ isOwner, onCancel, onDone }: { isOwner: boolean; onCancel(): void; onDone(list: ViewerSummary[]): void }) {
   const [role, setRole] = useState<PersonRole>("member");
+  const [beta, setBeta] = useState(false);
+  const [vip, setVip] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -122,7 +131,7 @@ function AddViewer({ isOwner, onCancel, onDone }: { isOwner: boolean; onCancel()
   const valid = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim()) && password.length >= 10 && password.length <= 72 && name.trim().length <= 40;
   const create = () => {
     setBusy(true); setError(null);
-    void window.desktop.viewer.create(email.trim(), password, name.trim() || undefined, role).then(onDone)
+    void window.desktop.viewer.create(email.trim(), password, name.trim() || undefined, role, { beta, vip }).then(onDone)
       .catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
   };
   return (
@@ -153,6 +162,13 @@ function AddViewer({ isOwner, onCancel, onDone }: { isOwner: boolean; onCancel()
           </div>
         </div>
       )}
+      <div className="setting">
+        <div><div>Extras</div><div className="faint small">Beta tester gets the Beta badge and banner. VIP gets everything VIP unlocks, without paying. Both are saved in Records.</div></div>
+        <span className="person-flags">
+          <span className="toggle-inline">Beta tester <Switch on={beta} label="Beta tester" onChange={setBeta} /></span>
+          <span className="toggle-inline">VIP <Switch on={vip} label="VIP" onChange={setVip} /></span>
+        </span>
+      </div>
       <div className="setting" style={{ borderBottom: 0 }}>
         <div className="faint small">You can remove a person or change their password at any time.</div>
         <span style={{ display: "flex", gap: 6 }}>
@@ -164,7 +180,7 @@ function AddViewer({ isOwner, onCancel, onDone }: { isOwner: boolean; onCancel()
   );
 }
 
-function ViewerRow({ v, now, color, open: isOpen, isOwner, onToggle, onChanged }: { v: ViewerSummary; now: number; color: string; open: boolean; isOwner: boolean; onToggle(): void; onChanged(list: ViewerSummary[]): void }) {
+function ViewerRow({ v, st, now, color, open: isOpen, isOwner, onToggle, onChanged, onStatus }: { v: ViewerSummary; st: PersonRecord | undefined; now: number; color: string; open: boolean; isOwner: boolean; onToggle(): void; onChanged(list: ViewerSummary[]): void; onStatus(): void }) {
   const status = v.lastUsedAt
     ? `Last used ${timeAgo(v.lastUsedAt)}`
     : v.lastSignInAt ? `Signed in ${timeAgo(v.lastSignInAt)}` : "Hasn't signed in yet";
@@ -174,7 +190,7 @@ function ViewerRow({ v, now, color, open: isOpen, isOwner, onToggle, onChanged }
       <button className="viewer-head" onClick={onToggle} aria-expanded={isOpen}>
         <span className="viewer-avatar" style={{ ["--c" as string]: color }}>{initials(v)}{recent && <i className="viewer-online" title="Using the app now" />}</span>
         <span className="viewer-id">
-          <span className="viewer-name">{v.name ?? v.email.replace(/@.*/, "")}{v.role === "co_owner" && <span className="badge" style={{ marginLeft: 8 }}>Co-owner</span>}</span>
+          <span className="viewer-name">{st?.username ?? v.name ?? v.email.replace(/@.*/, "")}{st && <PersonMarks vipPending={st.vipPending} isVip={st.isVip} isBeta={st.isBeta} strikes={st.strikes} />}{v.role === "co_owner" && <span className="badge" style={{ marginLeft: 8 }}>Co-owner</span>}</span>
           <span className="faint small">{v.email}</span>
         </span>
         <span className="viewer-chips">
@@ -185,12 +201,12 @@ function ViewerRow({ v, now, color, open: isOpen, isOwner, onToggle, onChanged }
         </span>
         <span className={`viewer-caret${isOpen ? " up" : ""}`} aria-hidden>▾</span>
       </button>
-      {isOpen && <ViewerPanel v={v} color={color} isOwner={isOwner} onChanged={onChanged} />}
+      {isOpen && <ViewerPanel v={v} st={st} color={color} isOwner={isOwner} onChanged={onChanged} onStatus={onStatus} />}
     </div>
   );
 }
 
-function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color: string; isOwner: boolean; onChanged(list: ViewerSummary[]): void }) {
+function ViewerPanel({ v, st, color, isOwner, onChanged, onStatus }: { v: ViewerSummary; st: PersonRecord | undefined; color: string; isOwner: boolean; onChanged(list: ViewerSummary[]): void; onStatus(): void }) {
   // Co-owners manage members only; the owner manages everyone.
   const canManage = isOwner || v.role === "member";
   const [d, setD] = useState<ViewerDetails | null | undefined>(undefined);
@@ -199,6 +215,7 @@ function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color
   const [pw, setPw] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showInv, setShowInv] = useState(false);
   useEffect(() => { void window.desktop.viewer.details(v.userId).then(setD).catch((e: Error) => { setD(null); setError(clean(e)); }); }, [v.userId]);
 
   const days = Array.from({ length: 30 }, (_, i) => {
@@ -207,7 +224,7 @@ function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color
     return d?.days.find((x) => x.date === ymd(dt))?.activeMinutes ?? 0;
   });
   const merged = mergeDays(d?.days ?? []);
-  const st = streaks(merged, ymd(new Date()));
+  const streak = streaks(merged, ymd(new Date()));
   const pages = (d?.pages ?? []).filter((p) => p.seconds >= 30).slice(0, 6).map((p, i) => ({
     key: p.page, label: SECTIONS.find((s) => s.id === p.page)?.label ?? p.page, value: Math.round(p.seconds / 60), color: seriesColor(i),
   }));
@@ -218,6 +235,11 @@ function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color
   const setRole = (r: PersonRole) => {
     setBusy(true); setError(null);
     void window.desktop.viewer.setRole(v.userId, r).then(onChanged).catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
+  };
+  const grantVip = () => {
+    setBusy(true); setError(null);
+    void window.desktop.admin.setFlags(v.userId, { vip: true }).then(() => { setNote("VIP granted. The + is gone and the grant is saved in Records."); onStatus(); })
+      .catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
   };
   const savePw = () => {
     if (!pw) return;
@@ -235,7 +257,7 @@ function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color
           <div className="viewer-stats">
             <Stat label="Time in app" value={fmtDuration(v.activeMinutes)} sub="window in use, all time" />
             <Stat label="Last used" value={v.lastUsedAt ? timeAgo(v.lastUsedAt) : "Not available"} sub={v.lastSignInAt ? `last sign-in ${timeAgo(v.lastSignInAt)}` : "never signed in"} />
-            <Stat label="Days used" value={v.daysUsed.toLocaleString()} sub={st.longest ? `best streak ${st.longest} day${st.longest === 1 ? "" : "s"}` : "no streak yet"} />
+            <Stat label="Days used" value={v.daysUsed.toLocaleString()} sub={streak.longest ? `best streak ${streak.longest} day${streak.longest === 1 ? "" : "s"}` : "no streak yet"} />
             <Stat label="App opens" value={v.launches.toLocaleString()} sub={d?.firstUsed ? `since ${new Date(d.firstUsed).toLocaleDateString()}` : "Not available"} />
             <Stat label="Alerts" value={d ? d.alertsTotal.toLocaleString() : "Not available"} sub={d ? `${d.alertsUnread.toLocaleString()} unread` : ""} />
           </div>
@@ -266,11 +288,20 @@ function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color
           </div>
         </>
       )}
+      {canManage && st?.vipPending && (
+        <div className="vip-waiting">
+          <span className="vip-plus">+</span>
+          <span className="small">Paid for VIP{st.vipPaidAt ? ` on ${new Date(st.vipPaidAt).toLocaleDateString()}` : ""}{st.username ? ` as ${st.username}` : ""} ({v.email}). Check it's them, then grant it.</span>
+          <button className="btn primary" disabled={busy} onClick={grantVip}>Grant VIP</button>
+        </div>
+      )}
       {canManage && <div className="viewer-actions">
         {note && <span className="small" style={{ color: "var(--good)" }}>{note}</span>}
         {isOwner && (v.role === "co_owner"
           ? <button className="btn" disabled={busy} onClick={() => setRole("member")}>Make member</button>
           : <button className="btn" disabled={busy} onClick={() => setRole("co_owner")}>Make co-owner</button>)}
+        <RenameForm userId={v.userId} current={st?.username ?? null} onDone={(n) => { setNote(`Username changed to ${n}. They'll see your message on their Overview.`); onStatus(); }} />
+        <button className="btn" onClick={() => setShowInv((x) => !x)}>{showInv ? "Hide inventory" : "Inventory"}</button>
         {pw !== null ? (
           <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input style={{ width: 180 }} aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password (10+)" />
@@ -283,6 +314,7 @@ function ViewerPanel({ v, color, isOwner, onChanged }: { v: ViewerSummary; color
           ? <span style={{ display: "flex", gap: 6 }}><button className="btn danger" disabled={busy} onClick={remove}>Yes, remove {v.name ?? "this login"}</button><button className="btn" onClick={() => setConfirm(false)}>Cancel</button></span>
           : <button className="btn" onClick={() => setConfirm(true)}>Remove access</button>}
       </div>}
+      {canManage && showInv && <div style={{ marginTop: 10 }}><InventoryEditor userId={v.userId} /></div>}
       {!canManage && <div className="faint small" style={{ marginTop: 10 }}>Only the owner can change or remove a co-owner.</div>}
     </div>
   );

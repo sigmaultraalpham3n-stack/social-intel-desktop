@@ -38,7 +38,7 @@ const encryptedStorage = {
 };
 
 let client: SupabaseClient | null = null;
-function db(): SupabaseClient {
+export function db(): SupabaseClient {
   if (!URL_ || !KEY) throw new Error("Backend is not configured");
   client ??= createClient(URL_, KEY, {
     auth: { storage: encryptedStorage, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
@@ -397,7 +397,7 @@ export async function setBudgetCap(scope: string, capUsd: number): Promise<Budge
 }
 
 /** A missing function means the backend update hasn't been deployed yet; say so plainly. */
-function friendlyRpcError(what: string, message: string): string {
+export function friendlyRpcError(what: string, message: string): string {
   if (/could not find the function|does not exist/i.test(message)) return `${what}: needs the latest backend update (run the deploy step)`;
   return `${what}: ${message}`;
 }
@@ -454,7 +454,7 @@ export async function viewerDetails(userId: string): Promise<ViewerDetails | nul
  * do what: the owner everything, co-owners only members and requests.
  */
 export async function manageViewer(body:
-  | { action: "create"; email: string; password: string; name?: string | undefined; role?: PersonRole | undefined }
+  | { action: "create"; email: string; password: string; name?: string | undefined; role?: PersonRole | undefined; beta?: boolean | undefined; vip?: boolean | undefined }
   | { action: "remove" | "deny"; userId: string }
   | { action: "set-password"; userId: string; password: string }
   | { action: "set-role"; userId: string; role: PersonRole }
