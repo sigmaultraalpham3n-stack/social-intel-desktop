@@ -28,6 +28,7 @@ export const DOWNTIME_FEATURES: DowntimeFeature[] = [
   { id: DOWNTIME_ALL, label: "Whole app", area: "Whole app", what: "Every page and feature at once (the Downtime menu itself stays open for you)" },
 
   // Pages (ids match the sidebar sections)
+  { id: "home", label: "Home screen", area: "Start", what: "The welcome screen shown when the app opens (update notice, Join Discord, Start app)" },
   { id: "guide", label: "Guide", area: "Start", what: "The Guide page" },
   { id: "overview", label: "Overview", area: "Discover", what: "The whole Overview page" },
   { id: "trending-now", label: "Trending Now", area: "Discover", what: "The Trending Now page" },
