@@ -2,16 +2,28 @@
 
 
 ## Update rollout (2026-12-15)
-- Copies before the Updates page (0.2.2 and older) only see versions that are out for everyone; the first release with rollout controls has to go to everyone (USER_ACTIONS A42).
+- Copies before the Updates page (0.2.2 and older) only see versions that are out for everyone; the first release with rollout controls has to go to everyone (USER_ACTIONS A43).
 - Taking a version back or pausing it stops new installs only; nobody is moved back to an older version (the installer can't downgrade).
 - Apps check for updates when they start and every hour (results kept 10 minutes), so a change can take up to an hour to reach everyone; the download page follows within 10 minutes.
 - "Who has which version" shows what each app last reported; people still on 0.2.2 or older show "Not available".
-- Publishing for everyone on the download page needs the GitHub token from A41 (it expires; GitHub allows at most a year). Without it the Updates page says "Download page not connected yet".
+- Publishing for everyone on the download page needs the GitHub token from A42 (it expires; GitHub allows at most a year). Without it the Updates page says "Download page not connected yet".
 
 ## Records (2026-12-15)
 - Passwords can't be shown: Supabase stores only a scrambled hash, which is the safe and legal way. Records offers Reset password.
 - A removed person keeps only their email and the log of what happened; their usage and saves are deleted with the login.
 - Usernames show once the profiles update (banners, themes, levels) is deployed; before that Records shows the nickname or email.
+## Per-video analytics (2026-12-15)
+- Returning viewers are shown as "Not available": YouTube shows new / returning (now casual / regular) viewers only inside YouTube Studio, with no official API metric, and TikTok's Display API doesn't have it either. The app doesn't estimate it.
+- TikTok videos show views, likes, comments and shares only (and interactions / engagement computed from them). TikTok's Display API has no watch time, retention or audience data.
+- YouTube Analytics numbers lag about 2 days behind (YouTube's processing). Retention curves need enough views; small or brand-new videos may show none.
+- Retention curves are refreshed for the 10 newest videos per check, each at most once a day.
+- The Google sign-in is an unverified app: each person sees Google's "hasn't verified this app" screen, and Google caps unverified apps at 100 users. If the app can't be published (stays in "Testing"), Google signs people out every 7 days. Passing Google's free verification removes both.
+
+## North America focus (2026-12-15)
+- "North America" means the US and Canada (Mexico left out because the goal is English content). YouTube only says where a channel is based when the creator fills it in; for the rest the video must show English words or an English language code, so some English videos with brand-name-only titles and no description are skipped.
+- Twitch has no country data at all: streams must be set to English and not carry another language's or region's tag. An English-speaking streamer from the UK or Australia without such a tag still shows up.
+- The language check is a free word-list heuristic, not real language detection; a few foreign items can still get through and a few English ones can be dropped.
+- Already collected foreign items drop out of the trend lists within about a day after the backend update, or straight away with the owner's "Start fresh" reset.
 
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
@@ -26,7 +38,7 @@
   - Resend Free: 100 emails a day, 3,000 a month, and the test sender only delivers to the Resend account's own address (fine, since only Jackson receives feedback and access emails).
   - GitHub Actions: 2,000 free minutes a month for private repos and Windows minutes count double, so one release costs about 20 of them. Downloads from the public repo are free.
 - Public videos of channels someone tracks join the shared trend pool (without saying who tracked them).
-- TikTok tokens stay in the vault after a person removes TikTok (they can no longer be used by the app). TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
+TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
 - Request access has no captcha: spam is limited to 5 requests per internet connection per hour and 200 waiting requests.
 - Manual "Check now" runs show up as job runs in data quality.
 - The installer is unsigned, so Windows SmartScreen shows "Windows protected your PC" (the guide explains More info > Run anyway).

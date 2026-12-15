@@ -2,7 +2,7 @@ import { app, ipcMain, shell } from "electron";
 import { IPC_CHANNELS, parseIpcRequest, type IpcChannel, type IpcResponses } from "@sid/validation";
 import type { Logger } from "@sid/shared";
 import {
-  alertRules, authStatus, budgetCaps, connectTikTok, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
+  alertRules, authStatus, budgetCaps, connectTikTok, connectYouTube, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, resetDiscover, discoverResetInfo, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback,
 } from "./backend";
 import { adminHandlers } from "./admin";
 import { myUpdateCheck, rolloutHandlers } from "./rollout";
@@ -34,6 +34,7 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "auth:sign-out": async () => signOut(),
   "data:query": async (q) => runQuery(q),
   "own:connect-tiktok": async () => connectTikTok(),
+  "own:connect-youtube": async () => connectYouTube(),
   "saved:set": async ({ entityType, entityId, saved }) => setSaved(entityType, entityId, saved),
   "saved:list-ids": async () => savedIds(),
   "alerts:mark-read": async ({ ids }) => markAlertsRead(ids),
@@ -47,6 +48,8 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
     checkAlertsNow();
     return r;
   },
+  "discover:reset-info": async () => discoverResetInfo(),
+  "discover:reset": async () => resetDiscover(),
   "schedule:get": async () => schedules(),
   "schedule:set": async ({ job, everyMinutes }) => setSchedule(job, everyMinutes),
   "update:check": async () => checkForUpdate(),

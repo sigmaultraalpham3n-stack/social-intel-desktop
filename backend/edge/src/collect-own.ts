@@ -2,6 +2,7 @@ import {
   fetchTikTokProfile, fetchTikTokVideos, fetchYoutubeChannel, refreshTikTokTokens, AdapterError,
   type AdapterContext, type TikTokTokens,
 } from "@sid/integrations";
+import { syncYoutubeAnalytics } from "./youtube-analytics-sync";
 import { runJob, type JobSpec } from "@sid/jobs";
 import { supabaseJobStore } from "@sid/store-supabase";
 import { authorize, caller, env, json, logger, serve, serviceClient } from "./runtime";
@@ -53,7 +54,14 @@ serve(async (req) => {
       const h = l.youtube_handle!;
       try {
         const ch = await fetchYoutubeChannel(h.startsWith("UC") ? { by: "id", value: h } : { by: "handle", value: h }, ctx);
-        const accountId = await upsertAccount(db, { owner_id: l.owner_id, platform_id: "youtube", external_id: ch.channelId, handle: ch.handle, scopes: ["public"] });
+        // A channel linked through Google sign-in keeps its scopes, tokens and status (expired stays expired).
+        const { data: prev } = await db.from("connected_accounts").select("scopes, status, vault_secret_name")
+          .eq("owner_id", l.owner_id).eq("platform_id", "youtube").eq("external_id", ch.channelId).maybeSingle();
+        const signedIn = Boolean(prev?.vault_secret_name);
+        const accountId = await upsertAccount(db, {
+          owner_id: l.owner_id, platform_id: "youtube", external_id: ch.channelId, handle: ch.handle,
+          scopes: signedIn ? (prev!.scopes as string[]) : ["public"], ...(signedIn ? { status: String(prev!.status) } : {}),
+        });
         check(await db.from("own_account_observations").insert({
           owner_id: l.owner_id, account_id: accountId, observed_at: now, followers: ch.subscribers, views: ch.views,
           extra: { video_count: ch.videoCount, title: ch.title, thumbnail_url: ch.thumbnailUrl },
@@ -69,6 +77,23 @@ serve(async (req) => {
         const msg = notFound ? `We couldn't find the YouTube channel ${h}. Check the handle on your channel page.` : "YouTube didn't answer this time. It will try again at the next refresh.";
         await db.from("performance_links").update({ youtube_error: msg }).eq("owner_id", l.owner_id);
         if (!notFound) errors.push(`youtube: ${err instanceof Error ? err.message : String(err)}`);
+      }
+    }
+
+    // YouTube Analytics (Google sign-in): watch time, retention and per-video analytics for signed-in channels.
+    const gid = env("GOOGLE_CLIENT_ID");
+    const gsecret = env("GOOGLE_CLIENT_SECRET");
+    let gq = db.from("connected_accounts").select("id, owner_id, vault_secret_name, status").eq("platform_id", "youtube").not("vault_secret_name", "is", null);
+    if (onlyUser) gq = gq.eq("owner_id", onlyUser);
+    const { data: gAccounts } = await gq;
+    for (const a of (gAccounts ?? []) as { id: string; owner_id: string; vault_secret_name: string; status: string }[]) {
+      if (a.status !== "active") continue;
+      if (!gid || !gsecret) { errors.push("youtube analytics: Google client id/secret not set"); break; }
+      try {
+        itemsIn += await syncYoutubeAnalytics(db, ctx, { clientId: gid, clientSecret: gsecret }, a, now);
+      } catch (err) {
+        if (err instanceof AdapterError && err.kind === "auth") await db.from("connected_accounts").update({ status: "expired" }).eq("id", a.id);
+        errors.push(`youtube analytics: ${err instanceof Error ? err.message : String(err)}`);
       }
     }
 

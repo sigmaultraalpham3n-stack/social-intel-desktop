@@ -113,7 +113,7 @@ export const rolloutHandlers: { [C in RolloutChannel]: Handler<C> } = {
     if (!res.ok && res.status !== 502) throw new Error(str(body["error"]) ?? `Sync failed (HTTP ${res.status})`);
     return {
       configured: body["configured"] !== false,
-      message: str(body["error"]) ?? (body["configured"] === false ? "The download page isn't connected yet (USER_ACTIONS A41)." : null),
+      message: str(body["error"]) ?? (body["configured"] === false ? "The download page isn't connected yet (USER_ACTIONS A42)." : null),
       overview: await rolloutOverview(),
     };
   },
