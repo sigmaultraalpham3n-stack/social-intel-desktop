@@ -3,7 +3,7 @@ import type { AdapterContext, CollectJob, CostEstimate, NormalizedBatch, Normali
 import { AdapterError } from "../sdk/errors";
 import { requestJson } from "../sdk/http";
 import { TokenBucket } from "../sdk/rate-limiter";
-import { focusOn, usEnglishFocus } from "../focus/language";
+import { focusOn, northAmericaFocus, tagLooksEnglish } from "../focus/language";
 
 /**
  * Twitch Helix adapter (official, free; app access token via client credentials; 800 points/min).
@@ -11,8 +11,9 @@ import { focusOn, usEnglishFocus } from "../focus/language";
  *   top_streams  GET /helix/streams (sorted by viewers)          params: pages? (1-5, 100 per page), language?
  *   top_clips    GET /helix/games/top, then GET /helix/clips per game, created in the last `hours`
  *                                                                 params: games? (1-20), clipsPerGame? (1-100), hours? (1-168)
- * With params.focus = "us-en": streams are requested with language=en, clips are kept only when Twitch tags them English,
- * and both need an English-looking title. Twitch doesn't say where a streamer is based, so there is no country check.
+ * With params.focus = "na-en": streams are requested with language=en, clips are kept only when Twitch tags them English,
+ * both need an English-looking title, and streams tagged with another language or region ("Español", "Brasil", "UK")
+ * are dropped. Twitch doesn't say where a streamer is based, so tags are the closest thing to a region check.
  * Metrics Twitch does not provide (likes, comments, shares, saves; follower counts here) stay null.
  */
 
@@ -176,8 +177,8 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
     const focus = focusOn(job);
     let filteredOut = 0;
     // Twitch tags every stream and clip with its broadcast language; null/"other" falls back to the title check.
-    const drop = (language: string | undefined, title: string | undefined) => {
-      if (!focus || usEnglishFocus({ languages: [language === "other" ? null : language], title }).keep) return false;
+    const drop = (language: string | undefined, title: string | undefined, tags?: string[] | null) => {
+      if (!focus || northAmericaFocus({ languages: [language === "other" ? null : language], title, tags }).keep) return false;
       filteredOut++;
       return true;
     };
@@ -187,7 +188,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
       if (!Array.isArray(raw.streams)) throw new Error("streams response has no data array");
       raw.streams.forEach((s, index) => {
         if (!s.id || !s.user_id || !s.user_login) return; // malformed: skip rather than guess
-        if (drop(s.language, s.title)) return;
+        if (drop(s.language, s.title, s.tags)) return;
         creators.set(s.user_id, {
           externalId: s.user_id, handle: s.user_login, displayName: s.user_name ?? null,
           profileUrl: `https://www.twitch.tv/${s.user_login}`, avatarUrl: null, followers: null, totalViews: null, videoCount: null,
@@ -204,7 +205,7 @@ export class TwitchAdapter implements PlatformAdapter<TwitchRaw> {
           durationS: null,
           language: s.language ?? null,
           region: null,
-          hashtags: [...new Set((s.tags ?? []).map((t) => t.toLowerCase()))],
+          hashtags: [...new Set((s.tags ?? []).map((t) => t.toLowerCase()).filter((t) => !focus || tagLooksEnglish(t)))],
           metrics: { ...emptyMetrics, liveViewers: num(s.viewer_count) },
           rankPosition: index + 1,
           categoryHint: s.game_name ?? null,
