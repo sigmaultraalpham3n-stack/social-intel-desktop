@@ -942,6 +942,29 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(await call("public.set_my_custom_banner('wear')")).toMatch(/Pick a photo first/);
     });
 
+    it("drops 4 borders a week, never last week's, and lets people wear ones they own", async () => {
+      await asUser(VIEWER);
+      const first = (await profile()).borderDrop as { borderIds: string[] };
+      expect(first.borderIds).toHaveLength(4);
+      expect((await profile()).borderDrop).toEqual(first); // same all week
+      for (let k = 1; k <= 4; k++) {
+        await asService();
+        await client.query("update public.border_drops set week = app.border_week() - 100 + $2 where user_id = $1 and week = app.border_week()", [VIEWER, k]);
+        await asUser(VIEWER);
+        const prev = (await client.query("select border_ids from public.border_drops where user_id = $1 order by week desc limit 1", [VIEWER])).rows[0].border_ids as string[];
+        const next = ((await profile()).borderDrop as { borderIds: string[] }).borderIds;
+        expect(next).toHaveLength(4);
+        expect(next.some((b) => prev.includes(b))).toBe(false);
+      }
+      const ownedBorders = (await profile()).inventory.filter((i) => i.itemId.startsWith("border.")).map((i) => i.itemId);
+      expect(ownedBorders.length).toBeGreaterThanOrEqual(12);
+      const notMine = (await client.query("select id from public.cosmetics where kind = 'border' and id <> all($1::text[]) limit 1", [ownedBorders])).rows[0]?.id as string | undefined;
+      if (notMine) expect(await call("public.equip_border($1)", [notMine])).toMatch(/don't own/);
+      expect(await call("public.equip_border($1)", [ownedBorders[0]])).toBeNull();
+      expect((await profile()).borderId).toBe(ownedBorders[0]);
+      expect(await call("public.equip_border(null)")).toBeNull();
+    });
+
     it("admin helpers change usernames without the 14-day rule and add or take away items", async () => {
       await asUser(VIEWER);
       await call("public.set_my_username('first1')");

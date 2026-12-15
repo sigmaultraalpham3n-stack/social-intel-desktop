@@ -789,3 +789,33 @@ button.guide-page:hover { background: var(--accent-soft); }
 .photo-banner-preview.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .photo-banner-preview img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .photo-banner-actions { display: flex; gap: 8px; }
+
+/* Animated banner borders: a ring inside the parent's rounded edge. --c1..--c3 come from the border's colours. */
+@property --bf-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.bframe { position: absolute; inset: 0; border-radius: inherit; padding: 3px; pointer-events: none; z-index: 4;
+  background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.life-hero.life-hero > .bframe.bframe, .border-tile > .bframe { position: absolute; inset: 0; z-index: 4; }
+.bframe-spin { background: conic-gradient(from var(--bf-a), var(--c1), var(--c2), var(--c3), var(--c1)); animation: bf-spin 4s linear infinite; }
+.bframe-comet { background: conic-gradient(from var(--bf-a), transparent 0deg, transparent 250deg, var(--c3) 300deg, var(--c2) 345deg, var(--c1) 360deg); animation: bf-spin 2.6s linear infinite; }
+@keyframes bf-spin { to { --bf-a: 360deg; } }
+.bframe-pulse { animation: bf-pulse 2.4s ease-in-out infinite; }
+@keyframes bf-pulse { 0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 0 var(--c1)); } 50% { opacity: 1; filter: drop-shadow(0 0 6px var(--c1)); } }
+.bframe-shimmer { background: linear-gradient(110deg, var(--c1) 0%, var(--c2) 25%, #fff 32%, var(--c3) 40%, var(--c1) 60%, var(--c2) 100%); background-size: 300% 100%; animation: bf-shimmer 3.2s linear infinite; }
+@keyframes bf-shimmer { to { background-position: -300% 0; } }
+.bframe-dash { background: repeating-linear-gradient(45deg, var(--c1) 0 10px, var(--c3) 10px 20px, var(--c2) 20px 30px); background-size: 200% 200%; animation: bf-dash 2s linear infinite; }
+@keyframes bf-dash { to { background-position: 42px 42px; } }
+.bframe-neon { background: var(--c1); animation: bf-neon 3s steps(1) infinite; filter: drop-shadow(0 0 4px var(--c1)) drop-shadow(0 0 10px var(--c2)); }
+@keyframes bf-neon { 0%, 100% { opacity: 1; } 8% { opacity: 0.35; } 10% { opacity: 1; } 54% { opacity: 0.6; } 56% { opacity: 1; } }
+.bframe-rainbow { background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c1)); animation: bf-hue 5s linear infinite; }
+@keyframes bf-hue { to { filter: hue-rotate(360deg); } }
+.bframe-breathe { animation: bf-breathe 4s ease-in-out infinite; }
+@keyframes bf-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+html[data-speed="4"] .bframe { animation: none !important; }
+.border-row, .border-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.border-tile { position: relative; height: 74px; border-radius: 12px; background: var(--surface-hover); border: 0; overflow: hidden; display: flex; align-items: flex-end; padding: 10px 12px; text-align: left; cursor: pointer; }
+.border-tile.none { align-items: center; justify-content: center; border: 1px dashed var(--border); color: var(--text-3); }
+.border-tile.on { box-shadow: 0 0 0 2px var(--accent); }
+.border-tile.locked { opacity: 0.45; cursor: default; }
+.border-tile.locked .bframe { animation: none; filter: grayscale(1); }
+.border-tile .banner-tile-label { color: var(--text); padding: 8px 12px; background: none; }

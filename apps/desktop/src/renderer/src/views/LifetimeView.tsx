@@ -13,10 +13,12 @@ import { displayName, useProfile } from "../lib/profile";
 import { Avatar } from "../components/Avatar";
 import { ProfileTags } from "../components/Tags";
 import { TagPicker } from "./TagPicker";
+import { BorderPicker } from "./BorderPicker";
+import { BorderFrame } from "../components/BorderFrame";
 import { PictureButton, ProfileEditor, type EditorTab } from "./ProfileEditor";
 import { BannerPicker } from "./BannerPicker";
 import { BannerArt } from "../components/Banner";
-import { BANNER_BY_ID, THEME_BY_ID, TAG_BY_ID } from "@sid/shared";
+import { BANNER_BY_ID, THEME_BY_ID, TAG_BY_ID, BORDER_BY_ID } from "@sid/shared";
 import { SECTIONS } from "../sections";
 import { favoriteWeekday, fmtDuration, heatmap, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
 import { open } from "./common";
@@ -56,6 +58,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
   const { profile } = useProfile();
   const name = displayName(profile, email);
   const [editing, setEditing] = useState<EditorTab | null>(null);
+  const frame = profile?.borderId ? BORDER_BY_ID.get(profile.borderId) : undefined;
   const photo = profile?.customBannerOn ? profile.customBanner : null;
   const worn = !photo && profile?.bannerId ? BANNER_BY_ID.get(profile.bannerId) : undefined;
   const fav = favoriteWeekday(s.days);
@@ -69,6 +72,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
       <section className={`card span-12 life-hero${worn || photo ? " has-banner" : ""}`} style={{ ["--i" as string]: 0 }}>
         {photo ? <span className="life-hero-banner photo"><img src={photo} alt="" /></span> : worn && <span className="life-hero-banner"><BannerArt banner={worn} /></span>}
         {profile && <button className="btn life-banner-edit" onClick={() => setEditing("banner")} title="Pick a banner">{photo ? "Your photo" : worn ? worn.name : "Add a banner"}</button>}
+        {frame && <BorderFrame border={frame} />}
         <span className="life-aurora" aria-hidden />
         <span className="life-grid" aria-hidden />
         <div className="life-hero-main">
@@ -127,7 +131,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
         ) : <div className="faint small">Not available yet. Use the app for a while.</div>}
       </Card>
       <Paused feature="lifetime.inventory" compact span={12}><Inventory /></Paused>
-      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }, { id: "tags", label: "Tags", render: () => <Paused feature="profile.tags" compact><TagPicker /></Paused> }]} />}
+      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }, { id: "border", label: "Border", render: () => <Paused feature="profile.border" compact><BorderPicker /></Paused> }, { id: "tags", label: "Tags", render: () => <Paused feature="profile.tags" compact><TagPicker /></Paused> }]} />}
       {cloud === null && (
         <div className="span-12 faint small life-note">Showing numbers counted on this PC. Cloud totals (saves, alerts, collected trends, and time from other PCs) appear after the latest backend update is deployed.</div>
       )}
@@ -156,7 +160,7 @@ function Inventory() {
   const banners = profile.inventory.filter((i) => i.kind === "banner");
   const themes = profile.inventory.filter((i) => i.kind === "theme");
   const tags = profile.inventory.filter((i) => i.kind === "tag");
-  const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? TAG_BY_ID.get(id)?.name ?? id;
+  const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? TAG_BY_ID.get(id)?.name ?? BORDER_BY_ID.get(id)?.name ?? id;
   const kindLabel: Record<string, string> = { banner: "Banner", theme: "Theme", tag: "Tag", border: "Border" };
   const how: Record<string, string> = { drop: "Free drop", reward: "Achievement reward", special: "Special", unlock: "Unlocked", admin: "Given by staff" };
   return (

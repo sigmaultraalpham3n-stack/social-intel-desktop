@@ -9,7 +9,7 @@
  * - free: always available (the two default themes).
  * - unlock: themes. Free accounts pick 10 to unlock for good; VIP has all of them.
  */
-export type CosmeticKind = "banner" | "theme" | "tag";
+export type CosmeticKind = "banner" | "theme" | "tag" | "border";
 export type CosmeticSource = "drop" | "reward" | "special" | "free" | "unlock";
 export type Rarity = "common" | "rare" | "epic" | "legendary" | "special";
 
@@ -156,11 +156,48 @@ export const TAGS: TagDef[] = [
 ];
 export const TAG_BY_ID = new Map(TAGS.map((t) => [t.id, t]));
 
+/**
+ * Animated profile banner borders (2026-12-15): a ring drawn around the Lifetime profile header. 20 in the weekly
+ * drop: every 7 days each person gets BORDER_DROP_SIZE random ones, never one from the drop before, kept forever.
+ * Styles are CSS animations in the app (styles/global.css .bframe-*); colours match banners and themes by name.
+ */
+export type BorderStyle = "spin" | "pulse" | "shimmer" | "dash" | "neon" | "rainbow" | "breathe" | "comet";
+export interface BorderDef { id: string; name: string; rarity: Rarity; source: "drop" | "reward"; style: BorderStyle; colors: [string, string, string]; note?: string }
+export const BORDER_DROP_SIZE = 4;
+export const BORDER_DROP_DAYS = 7;
+const BD = (slug: string, name: string, rarity: Rarity, style: BorderStyle, c1: string, c2: string, c3: string): BorderDef =>
+  ({ id: `border.${slug}`, name, rarity, source: "drop", style, colors: [c1, c2, c3] });
+export const DROP_BORDERS: BorderDef[] = [
+  BD("neon-arcade", "Neon Arcade", "rare", "neon", "#ff2a6d", "#05d9e8", "#ff2a6d"),
+  BD("galaxy-spin", "Galaxy Spin", "epic", "spin", "#8b7bff", "#f0abfc", "#22d3ee"),
+  BD("vaporwave", "Vaporwave", "rare", "shimmer", "#ff71ce", "#01cdfe", "#b967ff"),
+  BD("matcha", "Matcha", "common", "breathe", "#86efac", "#bef264", "#4ade80"),
+  BD("carbonite", "Carbonite", "common", "dash", "#f66e0d", "#ffb347", "#3f3f46"),
+  BD("midnight-ink", "Midnight Ink", "common", "pulse", "#60a5fa", "#a78bfa", "#1e3a8a"),
+  BD("solar-flare", "Solar Flare", "epic", "comet", "#f97316", "#fde047", "#ef4444"),
+  BD("aurora", "Aurora", "epic", "shimmer", "#34d399", "#22d3ee", "#a78bfa"),
+  BD("prism", "Prism", "legendary", "rainbow", "#f43f5e", "#22d3ee", "#facc15"),
+  BD("ember", "Ember", "rare", "neon", "#fb923c", "#ef4444", "#fbbf24"),
+  BD("frostbite", "Frostbite", "rare", "breathe", "#e0f2fe", "#7dd3fc", "#38bdf8"),
+  BD("royal", "Royal", "epic", "spin", "#fbbf24", "#a855f7", "#fde68a"),
+  BD("coral-reef", "Coral Reef", "common", "pulse", "#fb7185", "#fdba74", "#2dd4bf"),
+  BD("circuit", "Circuit", "rare", "dash", "#22d3ee", "#a3e635", "#0e7490"),
+  BD("comet-trail", "Comet Trail", "legendary", "comet", "#ffffff", "#8b7bff", "#22d3ee"),
+  BD("honey", "Honey", "common", "shimmer", "#fbbf24", "#f59e0b", "#fde68a"),
+  BD("fjord", "Fjord", "common", "breathe", "#38bdf8", "#6366f1", "#94a3b8"),
+  BD("toxic", "Toxic", "rare", "neon", "#a3e635", "#22c55e", "#d9f99d"),
+  BD("sakura", "Sakura", "rare", "spin", "#f9a8d4", "#fbcfe8", "#f472b6"),
+  BD("glitch", "Glitch", "epic", "rainbow", "#22d3ee", "#f472b6", "#a3e635"),
+];
+export const BORDERS: BorderDef[] = [...DROP_BORDERS];
+export const BORDER_BY_ID = new Map<string, BorderDef>(BORDERS.map((b) => [b.id, b]));
+
 export function cosmeticRows(): { id: string; kind: CosmeticKind; name: string; rarity: Rarity; source: CosmeticSource }[] {
   return [
     ...BANNERS.map((b) => ({ id: b.id, kind: "banner" as const, name: b.name, rarity: b.rarity, source: b.source })),
     ...THEMES.map((t) => ({ id: t.id, kind: "theme" as const, name: t.name, rarity: (t.source === "free" ? "common" : "rare") as Rarity, source: t.source })),
     ...TAGS.map((t) => ({ id: t.id, kind: "tag" as const, name: t.name, rarity: t.rarity, source: t.source })),
+    ...BORDERS.map((b) => ({ id: b.id, kind: "border" as const, name: b.name, rarity: b.rarity, source: b.source })),
   ];
 }
 
