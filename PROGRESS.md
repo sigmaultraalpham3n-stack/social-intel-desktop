@@ -1,6 +1,12 @@
 # Progress
 
-**Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
+**Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
+
+## Per-video analytics 2026-12-15 (branch claude/performance-video-analytics)
+- Migration 20261215000101: own_video_analytics (latest lifetime analytics + retention curve per person and video, personal RLS), v_own_content gains analytics columns (shares fall back to YouTube Analytics), v_own_accounts.analytics_linked, v_own_video_history, trigger deleting Vault tokens when a connected account is removed.
+- backend/integrations own/youtube-analytics.ts (Google OAuth, reports API: per-video for up to 200 videos in one call, channel 28 days, retention curve). Edge Function google-oauth (same state flow as tiktok-oauth; links the channel and sets performance_links to the channel id). collect-own: OAuth-linked channels keep scopes/status; analytics pass in youtube-analytics-sync.ts (curves for the 10 newest, max daily).
+- Desktop: IPC own:connect-youtube, data view own_video (history + curve). Performance: Connect YouTube Analytics, Audience row, expandable rows (views/VideoDetail.tsx), lib/videoStats.ts (tests). No app version bump in this branch (other feature branches run in parallel; bump at release).
+- Waiting on Jackson: USER_ACTIONS A41 (Google client + secrets), merge, deploy.
 
 ## Cut foreign content (2026-12-15, branch claude/project-thread-up0hg0-north-america)
 - Why foreign content still came through after the 2026-12-14 focus: YouTube channels that don't say their country were kept on the benefit of the doubt (most foreign channels in the US chart), titles mixing English with a few non-Latin letters passed the 85% Latin rule, Hinglish / Indonesian / Turkish titles had no word list, descriptions were never checked, and Twitch streams set to "English" but tagged Español/Brasil passed.
