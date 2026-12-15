@@ -2,6 +2,11 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Google verification for "Connect YouTube Analytics" (2026-12-15)
+
+### ☐ A56. Get Google to verify the app — free, about 1 hour over a few days, then Google reviews for about 10 days
+Removes "Google hasn't verified this app" and the 100-user limit. Follow docs/integrations/GOOGLE_VERIFICATION.md (also saved as /mnt/project-files/pc-app/docs/GOOGLE_VERIFICATION.md). It starts with merging the website pull request and the app pull request "Google verification: sign-in returns through the website".
+
 ## Scan more content (2026-12-15, app 0.3.4)
 
 ### ☐ A53. Update the backend so the wider scan starts — free, about 5 minutes
@@ -97,7 +102,7 @@ Copies before this version can't see held versions, so publish the first one the
 **Why:** watch time, retention (average % viewed and the retention curve) and per-video subscribers only come from YouTube's official Analytics API, which needs a read-only Google sign-in. Everything else in the new Performance view works without this step.
 1. Open **https://console.cloud.google.com** and, in the project picker at the top, choose **social-intel** (the project that holds your YouTube API key).
 2. In the search bar at the top type **YouTube Analytics API**, open it and click **Enable**.
-3. Left menu (☰): **Google Auth Platform** → **Branding** (click **Get started** if asked). App name `Trendscope`, user support email = your Gmail, Audience **External**, contact email = your Gmail, tick the agreement, **Create**. For **App home page** and **Privacy policy** you can use `https://trendscopeapp.github.io`. Under **Authorized domains** type the names only, without `https://`: `trendscopeapp.github.io` and (click **+ Add domain**) `supabase.co`. Click **Save**. A "not verified" / "Verify branding" box on this page is normal: ignore it.
+3. Left menu (☰): **Google Auth Platform** → **Branding** (click **Get started** if asked). App name `Trendscope`, user support email = your Gmail, Audience **External**, contact email = your Gmail, tick the agreement, **Create**. For **App home page** and **Privacy policy** you can use `https://trendscopeapp.github.io`. Under **Authorized domains** type the names only, without `https://`: `trendscopeapp.github.io` and (click **+ Add domain**) `supabase.co`. Click **Save**. (Later, A56 removes `supabase.co` again for Google's verification.) A "not verified" / "Verify branding" box on this page is normal: ignore it.
 4. **Data Access** → **Add or remove scopes** → in "Manually add scopes" paste both lines below, click **Add to table**, then **Update** and **Save**:
    `https://www.googleapis.com/auth/youtube.readonly`
    `https://www.googleapis.com/auth/yt-analytics.readonly`

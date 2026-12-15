@@ -26,7 +26,7 @@
 - TikTok videos show views, likes, comments and shares only (and interactions / engagement computed from them). TikTok's Display API has no watch time, retention or audience data.
 - YouTube Analytics numbers lag about 2 days behind (YouTube's processing). Retention curves need enough views; small or brand-new videos may show none.
 - Retention curves are refreshed for the 10 newest videos per check, each at most once a day.
-- The Google sign-in is an unverified app: each person sees Google's "hasn't verified this app" screen, and Google caps unverified apps at 100 users. If the app can't be published (stays in "Testing"), Google signs people out every 7 days. Passing Google's free verification removes both.
+- The Google sign-in is an unverified app: each person sees Google's "hasn't verified this app" screen, and Google caps unverified apps at 100 users. If the app can't be published (stays in "Testing"), Google signs people out every 7 days. Passing Google's free verification removes both (steps: docs/integrations/GOOGLE_VERIFICATION.md). Google may refuse a free `github.io` address as the verified domain; then only a paid custom domain would work.
 
 ## North America focus (2026-12-15)
 - "North America" means the US and Canada (Mexico left out because the goal is English content). YouTube only says where a channel is based when the creator fills it in; for the rest the video must show English words or an English language code, so some English videos with brand-name-only titles and no description are skipped.
