@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isSafeExternalUrl } from "./url";
 import { adminIpcSchemas, type AdminIpcResponses } from "./admin";
+import { rolloutIpcSchemas, type RolloutIpcResponses } from "./rollout";
 import { PLATFORM_IDS, CONTENT_TYPES, TRACKABLE_PLATFORMS, parseAccountInput } from "@sid/shared";
 
 export const dataQuerySchema = z.discriminatedUnion("view", [
@@ -161,7 +162,8 @@ export type LocalSettings = z.infer<typeof localSettingsSchema>;
 export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
 export type ScheduledJob = (typeof SCHEDULED_JOBS)[number];
 export interface JobSchedule { job: ScheduledJob; everyMinutes: number; options: number[]; cron: string | null }
-export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null }
+/** `early`: this version isn't out for everyone yet (beta testers, hand-picked people, owner and co-owners). */
+export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null; early?: boolean }
 export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
 /** One day of app use on this PC, counted by the main process once a minute. */
 export interface UsageDay { date: string; openMinutes: number; activeMinutes: number; launches: number }
@@ -273,6 +275,7 @@ export const ipcSchemas = {
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
   ...adminIpcSchemas,
+  ...rolloutIpcSchemas,
 } as const;
 
 export type IpcChannel = keyof typeof ipcSchemas;
@@ -284,7 +287,7 @@ export interface AppInfo {
   electron: string;
 }
 
-export interface IpcResponses extends AdminIpcResponses {
+export interface IpcResponses extends AdminIpcResponses, RolloutIpcResponses {
   "app:get-info": AppInfo;
   "shell:open-external": { opened: boolean };
   "auth:status": AuthStatus;

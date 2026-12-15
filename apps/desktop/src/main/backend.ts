@@ -613,7 +613,7 @@ export async function myLifetime(): Promise<CloudLifetime | null> {
 }
 
 /** Calls an owner-only Edge Function with the signed-in session. */
-async function invokeFunction(name: string, body: unknown, timeoutMs = 90_000): Promise<Response> {
+export async function invokeFunction(name: string, body: unknown, timeoutMs = 90_000): Promise<Response> {
   const { data } = await db().auth.getSession();
   if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
   return fetch(`${URL_}/functions/v1/${name}`, {

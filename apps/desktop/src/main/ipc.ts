@@ -5,10 +5,11 @@ import {
   alertRules, authStatus, budgetCaps, connectTikTok, connectYouTube, markAlertsRead, monitoring, runQuery, savedIds, schedules, setAlertRule, setBudgetCap, setMonitoring, resetDiscover, discoverResetInfo, setSaved, setSchedule, signIn, signOut, viewers, viewerDetails, manageViewer, myLifetime, accessRequests, requestAccess, linkYoutube, refreshOwn, disconnectOwn, addTracked, removeTracked, refreshTracked, sendFeedback, myProfile, profileAct,
 } from "./backend";
 import { adminHandlers } from "./admin";
+import { myUpdateCheck, rolloutHandlers } from "./rollout";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
 import { syncUsage, usageInfo } from "./usage";
 import { setFullscreen } from "./window-mode";
-import { checkForUpdate, installUpdate } from "./updater";
+import { checkForUpdate, installUpdate, setRolloutSource } from "./updater";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
 
@@ -82,11 +83,13 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "budget:get": async () => budgetCaps(),
   "budget:set": async ({ scope, capUsd }) => setBudgetCap(scope, capUsd),
   ...adminHandlers,
+  ...rolloutHandlers,
 };
 
 /** Registers only allow-listed channels; every payload is schema-validated before use. */
 export function registerIpc(logger: Logger): void {
   log = logger;
+  setRolloutSource(myUpdateCheck);
   for (const channel of IPC_CHANNELS) {
     ipcMain.handle(channel, async (event, payload: unknown) => {
       if (!event.senderFrame?.url.startsWith(process.env["ELECTRON_RENDERER_URL"] ?? "file://")) {
@@ -99,7 +102,7 @@ export function registerIpc(logger: Logger): void {
       } catch (err) {
         log.warn("IPC request failed", { channel, error: String(err) });
         // People management, access requests, Performance and tracked-account errors are written for people (no secrets), so pass them through.
-        if ((channel.startsWith("viewer:") || channel.startsWith("admin:") || channel.startsWith("vip:") || channel === "me:dismiss-message" || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
+        if ((channel.startsWith("viewer:") || channel.startsWith("admin:") || channel.startsWith("vip:") || channel.startsWith("rollout:") || channel === "me:dismiss-message" || channel.startsWith("tracked:") || channel.startsWith("access:") || channel.startsWith("own:") || channel === "update:install" || channel === "feedback:send") && err instanceof Error) throw new Error(err.message, { cause: err });
         throw new Error(`Request failed: ${channel}`, { cause: err });
       }
     });

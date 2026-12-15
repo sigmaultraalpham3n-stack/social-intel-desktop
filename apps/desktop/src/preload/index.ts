@@ -112,6 +112,14 @@ const api: DesktopApi = {
     mine: () => ipcRenderer.invoke("me:messages") as Promise<IpcResponses["me:messages"]>,
     dismiss: (id) => ipcRenderer.invoke("me:dismiss-message", { id }) as Promise<IpcResponses["me:dismiss-message"]>,
   },
+  rollout: {
+    get: () => ipcRenderer.invoke("rollout:get") as Promise<IpcResponses["rollout:get"]>,
+    set: (version, s) => ipcRenderer.invoke("rollout:set", {
+      version, betaAt: s.betaAt, everyoneAt: s.everyoneAt, paused: s.paused, ...(s.note !== undefined ? { note: s.note } : {}),
+    }) as Promise<IpcResponses["rollout:set"]>,
+    person: (version, userId, add) => ipcRenderer.invoke("rollout:person", { version, userId, add }) as Promise<IpcResponses["rollout:person"]>,
+    sync: () => ipcRenderer.invoke("rollout:sync") as Promise<IpcResponses["rollout:sync"]>,
+  },
   myStatus: () => ipcRenderer.invoke("me:status") as Promise<IpcResponses["me:status"]>,
   usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,
   lifetime: () => ipcRenderer.invoke("lifetime:get") as Promise<IpcResponses["lifetime:get"]>,

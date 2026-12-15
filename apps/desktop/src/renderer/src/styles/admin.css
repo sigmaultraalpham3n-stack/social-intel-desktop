@@ -65,3 +65,21 @@
 .vip-perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .vip-check { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-right: 8px; border-radius: 50%; font-size: 11px; color: #1a1300; background: linear-gradient(135deg, #fde68a, #f59e0b); }
 .btn.primary.vip-buy { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #1a1300; border: 0; font-weight: 700; }
+
+/* Updates (rollout) page. */
+.rollout-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.linklike { color: var(--accent); text-decoration: underline; padding: 0; font: inherit; }
+.rollout-pill { font-size: 12px; padding: 3px 10px; }
+.rollout-pill.held { color: var(--text-2); background: var(--surface-2); }
+.rollout-pill.people, .rollout-pill.beta { color: var(--accent-2); background: color-mix(in srgb, var(--accent-2) 14%, transparent); }
+.rollout-pill.everyone { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
+.rollout-pill.paused { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.rollout-step { display: grid; grid-template-columns: 110px minmax(160px, 1fr) auto; gap: 10px; align-items: center; min-height: 34px; }
+.rollout-step-name { font-weight: 600; font-size: 13px; }
+.rollout-step-btns { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.rollout-step input[type="datetime-local"], .rollout-step select { font: inherit; font-size: 13px; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 6px 10px; color-scheme: dark light; }
+.rollout-people { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rollout-people .chip { display: inline-flex; align-items: center; gap: 6px; }
+.chip-x { padding: 0 2px; color: var(--text-3); font-size: 14px; line-height: 1; }
+.chip-x:hover { color: var(--bad); }
+.rollout.rollout-paused { border-color: color-mix(in srgb, var(--warn) 45%, var(--border)); }

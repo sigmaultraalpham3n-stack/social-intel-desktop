@@ -1,6 +1,13 @@
 # Known Limitations
 
 
+## Update rollout (2026-12-15)
+- Copies before the Updates page (0.2.2 and older) only see versions that are out for everyone; the first release with rollout controls has to go to everyone (USER_ACTIONS A43).
+- Taking a version back or pausing it stops new installs only; nobody is moved back to an older version (the installer can't downgrade).
+- Apps check for updates when they start and every hour (results kept 10 minutes), so a change can take up to an hour to reach everyone; the download page follows within 10 minutes.
+- "Who has which version" shows what each app last reported; people still on 0.2.2 or older show "Not available".
+- Publishing for everyone on the download page needs the GitHub token from A42 (it expires; GitHub allows at most a year). Without it the Updates page says "Download page not connected yet".
+
 ## Records (2026-12-15)
 - VIP payments need a payment provider; none is set up yet, so the Buy button is hidden. VIP isn't switched on automatically after a payment: an owner or co-owner presses Grant VIP, as asked. Cancelling doesn't switch VIP off by itself either; the admins get an alert and decide.
 - Sales tax isn't handled by the app. Stripe Tax or Stripe Managed Payments can do it later for a higher fee.

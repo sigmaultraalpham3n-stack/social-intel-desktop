@@ -29,7 +29,18 @@ describe("ipc validation", () => {
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
       "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item",
       "vip:offer", "vip:checkout", "vip:manage", "admin:vip-links", "admin:vip-payments",
+      "rollout:get", "rollout:set", "rollout:person", "rollout:sync",
     ].sort());
+  });
+  it("update rollout takes only real versions, times and people", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    const ok = { version: "0.3.0", betaAt: "2026-12-16T15:00:00.000Z", everyoneAt: null, paused: false };
+    expect(parseIpcRequest("rollout:set", ok)).toEqual(ok);
+    expect(() => parseIpcRequest("rollout:set", { ...ok, version: "0.3.0-beta" })).toThrow();
+    expect(() => parseIpcRequest("rollout:set", { ...ok, betaAt: "tomorrow" })).toThrow();
+    expect(() => parseIpcRequest("rollout:set", { ...ok, extra: 1 })).toThrow();
+    expect(parseIpcRequest("rollout:person", { version: "0.3.0", userId: id, add: true })).toEqual({ version: "0.3.0", userId: id, add: true });
+    expect(() => parseIpcRequest("rollout:person", { version: "0.3.0", userId: "me", add: true })).toThrow();
   });
   it("admin tools take only sane values", () => {
     const id = "00000000-0000-4000-8000-000000000003";

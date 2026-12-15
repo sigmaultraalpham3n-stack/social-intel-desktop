@@ -20,6 +20,7 @@ export function UpdateBanner() {
       <Icon name="refresh" size={16} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <b>Version {info.version} is ready</b>
+        {info.early && <span className="badge beta-badge" title="You're getting this version before everyone else.">Early access</span>}
         <span className="faint small"> · you have {info.current}. Install now downloads it (about 120 MB), checks it, then the installer opens; your login and settings are kept.</span>
         {error && <div className="small" style={{ color: "var(--warn)" }}>{error}</div>}
       </div>
