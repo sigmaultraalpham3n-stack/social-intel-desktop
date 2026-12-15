@@ -2,6 +2,7 @@
 
 ## Cut foreign content + reset (2026-12-15)
 - [x] North America focus: US + Canada YouTube charts, stricter English rules, Twitch language/region tags (branch claude/project-thread-up0hg0-north-america)
+- [x] English only filter + hide button on Trending Now, Emerging, Videos, Topics, Highlights (branch claude/project-thread-up0hg0-english-filter)
 - [ ] Deploy the backend (Jackson)
 
 ## Trendscope rename + website (2026-12-14)
