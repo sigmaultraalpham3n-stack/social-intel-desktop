@@ -101,6 +101,10 @@ export interface CloudLifetime {
 /** The signed-in person's profile, banners and themes (my_profile). Null before the backend update or for waiting logins. */
 export interface MyProfile {
   username: string | null;
+  /** The unique @ handle, without the @ (null before the backend update). */
+  handle: string | null;
+  /** When the @ may be changed again; null = now. */
+  nextHandleChangeAt: string | null;
   usernameChangedAt: string | null;
   /** When the person may change their username again; null = now (or VIP). */
   nextUsernameChangeAt: string | null;
@@ -252,6 +256,7 @@ export const ipcSchemas = {
   "profile:get": z.undefined(),
   "profile:act": z.discriminatedUnion("action", [
     z.object({ action: z.literal("username"), name: z.string().trim().min(1).max(12) }).strict(),
+    z.object({ action: z.literal("handle"), name: z.string().trim().regex(/^@?[A-Za-z0-9._-]{3,16}$/) }).strict(),
     // A data URL of a picture the app has already shrunk to 160 x 160.
     z.object({ action: z.literal("avatar"), data: z.string().max(200_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).nullable() }).strict(),
     z.object({ action: z.literal("banner"), id: z.string().regex(/^banner\.[a-z0-9-]{1,30}$/).nullable() }).strict(),

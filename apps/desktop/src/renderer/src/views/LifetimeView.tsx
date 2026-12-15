@@ -74,7 +74,8 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
             <div className="life-kicker">Lifetime profile</div>
             <div className="life-who-top">
               <button className="avatar-btn" onClick={() => setEditing("picture")} title="Change your picture"><Avatar src={profile?.avatar} name={name} size={52} /></button>
-              <div className="life-name">{name}{(profile?.isVip || profile?.isBeta) && <span className="life-tags">{profile.isVip && <span className="life-tag vip">VIP</span>}{profile.isBeta && <span className="life-tag beta">BETA</span>}</span>}</div>
+              <div className="life-name-col"><div className="life-name">{name}{(profile?.isVip || profile?.isBeta) && <span className="life-tags">{profile.isVip && <span className="life-tag vip">VIP</span>}{profile.isBeta && <span className="life-tag beta">BETA</span>}</span>}</div>
+              {profile?.handle && <div className="life-handle">@{profile.handle}</div>}</div>
               <button className="btn life-edit" onClick={() => setEditing("name")}><Icon name="settings" size={14} />Edit profile</button>
             </div>
             <div className="life-title"><span className="life-rank">{lv.title}</span>{ROLE_LABEL[role]} · {s.since ? `counting since ${new Date(`${s.since}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : "counting from today"}</div>

@@ -153,8 +153,8 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     expect(inbox.map((m) => m.kind)).toEqual(["rename", "rename"]);
     expect(inbox[0]!.body).toBe("Your username is now second (it was fresh.name). Asked in Discord");
     await asUser(OWNER);
-    // Another person can't take that name.
-    await expectFail("select public.admin_rename($1, 'SECOND', 'x')", [CO], /taken/);
+    // Display names aren't unique (migration 000150): another person can have the same one.
+    await one("select public.admin_rename($1, 'SECOND', 'x')", [CO]);
     const rec = (await one("select public.get_records() as r")).r as { people: { userId: string; username: string | null; usernames: string[] }[] };
     expect(rec.people.find((p) => p.userId === MEMBER)).toMatchObject({ username: "second", usernames: ["fresh.name", "second"] });
 

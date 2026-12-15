@@ -869,7 +869,7 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(await call("public.set_my_username('grapes')")).toBeNull(); // "rape" inside a harmless word is fine
       expect(await call("public.set_my_username('Trend.Fox')")).toBeNull(); // first change after the first pick
       await asUser(CO);
-      expect(await call("public.set_my_username('trend.fox')")).toBe("That username is taken.");
+      expect(await call("public.set_my_username('trend.fox')")).toBeNull(); // display names aren't unique (000150)
       expect(await call("public.set_my_username('co_pilot')")).toBeNull();
       await asUser(VIEWER);
       expect(await call("public.set_my_username('fox2')")).toMatch(/again on/); // 14-day rule
@@ -877,7 +877,32 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(h).toEqual([{ old_username: null, new_username: "grapes" }, { old_username: "grapes", new_username: "Trend.Fox" }]);
       expect((await client.query("select count(*)::int as n from public.username_history")).rows[0].n).toBe(2); // own rows only
       await asUser(CO);
-      expect((await client.query("select count(*)::int as n from public.username_history")).rows[0].n).toBe(3); // admins see all
+      expect((await client.query("select count(*)::int as n from public.username_history")).rows[0].n).toBe(4); // admins see all
+    });
+
+    it("gives everyone a unique @ handle, changeable once every 30 days", async () => {
+      await asUser(VIEWER);
+      const p = await profile();
+      expect(p.handle).toBe("viewer"); // from the email, nothing else picked yet
+      expect(p.nextHandleChangeAt).toBeNull();
+      await asUser(CO);
+      expect(await call("public.set_my_username('viewer')")).toBeNull();
+      await asService();
+      await client.query("update public.profiles set handle = null where user_id = $1", [CO]);
+      await asUser(CO);
+      expect((await profile()).handle).toBe("viewer2"); // taken: digits added
+      expect(await call("public.set_my_handle('VIEWER')")).toBe("That @ is taken."); // case ignored
+      expect(await call("public.set_my_handle('waytoolonghandle17')")).toMatch(/at most 16/);
+      expect(await call("public.set_my_handle('bad handle')")).toMatch(/Only letters/);
+      expect(await call("public.set_my_handle('sh1t.lord')")).toMatch(/isn't allowed/);
+      expect(await call("public.set_my_handle('@co.pilot-17chars.x')")).toMatch(/at most 16/);
+      expect(await call("public.set_my_handle('@co.pilot_2026')")).toBeNull(); // first change is free, @ is dropped
+      const q = await profile();
+      expect(q.handle).toBe("co.pilot_2026");
+      expect(q.nextHandleChangeAt).not.toBeNull();
+      expect(await call("public.set_my_handle('other')")).toMatch(/again on/); // 30-day rule
+      await asUser(PENDING);
+      expect(await call("public.set_my_handle('pendingpat')")).toBe("Sign in first.");
     });
 
     it("admin helpers change usernames without the 14-day rule and add or take away items", async () => {

@@ -561,6 +561,8 @@ export function parseProfile(d: Row): MyProfile {
   const inv = Array.isArray(d["inventory"]) ? (d["inventory"] as Row[]) : [];
   return {
     username: strOrNull(d["username"]),
+    handle: strOrNull(d["handle"]),
+    nextHandleChangeAt: strOrNull(d["nextHandleChangeAt"]),
     usernameChangedAt: strOrNull(d["usernameChangedAt"]),
     nextUsernameChangeAt: strOrNull(d["nextUsernameChangeAt"]),
     avatar: strOrNull(d["avatar"]),
@@ -581,12 +583,13 @@ export function parseProfile(d: Row): MyProfile {
 }
 
 const PROFILE_RPC: Record<IpcRequest<"profile:act">["action"], string> = {
-  username: "set_my_username", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards",
+  username: "set_my_username", handle: "set_my_handle", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards",
 };
 /** One profile change through its database function; returns why it was refused (null = done) and the fresh profile. */
 export async function profileAct(req: IpcRequest<"profile:act">): Promise<ProfileActResult> {
   const args =
     req.action === "username" ? { p_name: req.name }
+    : req.action === "handle" ? { p_handle: req.name.replace(/^@/, "") }
     : req.action === "avatar" ? { p_avatar: req.data }
     : req.action === "banner" ? { p_banner: req.id }
     : req.action === "unlock-theme" || req.action === "theme" ? { p_theme: req.id }
