@@ -1,5 +1,9 @@
 # Tasks
 
+## Cut foreign content + reset (2026-12-15)
+- [x] North America focus: US + Canada YouTube charts, stricter English rules, Twitch language/region tags (branch claude/project-thread-up0hg0-north-america)
+- [ ] Deploy the backend (Jackson)
+
 ## Trendscope rename + website (2026-12-14)
 - [x] Rename app, installer, shortcuts, Guide; keep appId, data folder and update feed (tests)
 - [x] Discord setup + posts renamed; website built (docs/ in the download repo)

@@ -3,15 +3,16 @@ import type { AdapterContext, CollectJob, CostEstimate, NormalizedBatch, Normali
 import { AdapterError } from "../sdk/errors";
 import { requestJson } from "../sdk/http";
 import { TokenBucket } from "../sdk/rate-limiter";
-import { focusOn, usEnglishFocus } from "../focus/language";
+import { focusOn, northAmericaFocus, tagLooksEnglish } from "../focus/language";
 
 /**
  * YouTube Data API v3 adapter (official, free: 10,000 units/day).
  * Job kinds:
  *   charts     videos.list chart=mostPopular  params: regionCode, videoCategoryId?, maxResults? (1 unit)
  *   categories videoCategories.list           params: regionCode                               (1 unit)
- * With params.focus = "us-en" a charts job also reads the creators' channel country (channels.list, +1 unit) and keeps
- * only English-language items with English titles from channels that are US-based or don't say (see focus/language.ts).
+ * With params.focus = "na-en" a charts job also reads the creators' channel country (channels.list, +1 unit) and keeps
+ * only English-language items from channels based in the US or Canada; when a channel doesn't say where it is, the video
+ * needs an English language code or English words in its title or description (see focus/language.ts).
  * Policy notes: statistics of channels we don't own are kept at most 30 days (retention_class youtube_30d);
  * shares and dislikes are not provided by the API and stay null.
  */
@@ -147,10 +148,12 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
       if (!v.id || !v.snippet) return; // malformed entry: skip rather than guess
       const sn = v.snippet;
       if (focus) {
-        const verdict = usEnglishFocus({
+        const verdict = northAmericaFocus({
           languages: [sn.defaultAudioLanguage, sn.defaultLanguage],
           title: sn.title,
+          description: sn.description,
           country: sn.channelId ? raw.channelCountries?.[sn.channelId] : null,
+          strict: true,
         });
         if (!verdict.keep) { filteredOut++; return; }
       }
@@ -181,7 +184,7 @@ export class YoutubeAdapter implements PlatformAdapter<YoutubeRaw> {
         durationS: duration,
         language: sn.defaultAudioLanguage ?? sn.defaultLanguage ?? null,
         region,
-        hashtags: extractHashtags(sn.title, sn.description),
+        hashtags: focus ? extractHashtags(sn.title, sn.description).filter((h) => tagLooksEnglish(h)) : extractHashtags(sn.title, sn.description),
         metrics: {
           views: metric(v.statistics?.viewCount),
           likes: metric(v.statistics?.likeCount),
