@@ -23,10 +23,17 @@ describe("lifetime helpers", () => {
     expect(levelStart(4)).toBe(8.5); // +5 minutes
     expect(level(3.5)).toMatchObject({ level: 3, minutesToNext: 5 });
     expect(level(10).level).toBe(4);
-    // Gentle: no level ever takes more than an hour; level 10 in about 2 hours, level 20 in under 11 hours.
-    for (let n = 1; n < 100; n++) expect(levelStart(n + 1) - levelStart(n)).toBeLessThanOrEqual(60);
+    // Gentle: each level a bit longer than the last, never more than 3 hours; level 10 in about 2 hours, 20 in about 11.
+    for (let n = 1; n < 200; n++) {
+      expect(levelStart(n + 1) - levelStart(n)).toBeLessThanOrEqual(180);
+      expect(levelStart(n + 2) - levelStart(n + 1)).toBeGreaterThanOrEqual(levelStart(n + 1) - levelStart(n));
+    }
+    expect(levelStart(15) - levelStart(14)).toBe(55);
+    expect(levelStart(16) - levelStart(15)).toBe(60);
+    expect(levelStart(17) - levelStart(16)).toBe(63);
     expect(levelStart(10)).toBeLessThan(120);
-    expect(levelStart(20)).toBeLessThan(11 * 60);
+    expect(levelStart(20)).toBeLessThan(12 * 60);
+    expect(timeLevel(150 * 60)).toBeLessThan(80);
     expect(timeLevel(levelStart(7) + 10)).toBeCloseTo(7 + 10 / 20);
     expect(level(10_000).title).toBe("Trendscope Elite");
   });
