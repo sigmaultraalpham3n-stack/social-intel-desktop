@@ -9,6 +9,10 @@ import { ROLE_LABEL, useRole } from "../lib/role";
 import { platformColor, seriesColor } from "../lib/colors";
 import { NA, fmtNum, num, timeAgo } from "../lib/format";
 import { useProgression } from "../lib/useProgression";
+import { displayName, useProfile } from "../lib/profile";
+import { Avatar } from "../components/Avatar";
+import { ProfileEditor, type EditorTab } from "./ProfileEditor";
+import { BANNER_BY_ID, THEME_BY_ID } from "@sid/shared";
 import { SECTIONS } from "../sections";
 import { favoriteWeekday, fmtDuration, heatmap, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
 import { open } from "./common";
@@ -44,7 +48,9 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
   const st = s.streak;
   const best = s.days.filter((d) => d.activeMinutes > 0).reduce<(typeof s.days)[number] | null>((b, d) => (!b || d.activeMinutes > b.activeMinutes ? d : b), null);
   const unlocked = ach.filter((a) => a.done).length;
-  const name = email ? email.replace(/@.*/, "") : "You";
+  const { profile } = useProfile();
+  const name = displayName(profile, email);
+  const [editing, setEditing] = useState<EditorTab | null>(null);
   const fav = favoriteWeekday(s.days);
   const topPages = Object.entries(s.pages).sort((a, b) => b[1] - a[1]).filter(([, v]) => v >= 30);
   const slices = topPages.slice(0, 6).map(([id, sec], i) => ({ label: SECTIONS.find((x) => x.id === id)?.label ?? id, value: Math.round(sec / 60), color: seriesColor(i) }));
@@ -60,7 +66,11 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
           <LevelRing level={lv.level} progress={lv.progress} />
           <div className="life-who">
             <div className="life-kicker">Lifetime profile</div>
-            <div className="life-name">{name}</div>
+            <div className="life-who-top">
+              <button className="avatar-btn" onClick={() => setEditing("picture")} title="Change your picture"><Avatar src={profile?.avatar} name={name} size={52} /></button>
+              <div className="life-name">{name}{(profile?.isVip || profile?.isBeta) && <span className="life-tags">{profile.isVip && <span className="life-tag vip">VIP</span>}{profile.isBeta && <span className="life-tag beta">BETA</span>}</span>}</div>
+              <button className="btn life-edit" onClick={() => setEditing("name")}><Icon name="settings" size={14} />Edit profile</button>
+            </div>
             <div className="life-title"><span className="life-rank">{lv.title}</span>{ROLE_LABEL[role]} · {s.since ? `counting since ${new Date(`${s.since}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : "counting from today"}</div>
             <div className="life-xp"><i style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
             <div className="faint tiny">{fmtShort(lv.minutesToNext)} more in the app to reach level {lv.level + 1}{lv.bonus ? ` · +${fmtLevels(lv.bonus)} from achievements` : ""}</div>
@@ -106,6 +116,8 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
           </div>
         ) : <div className="faint small">Not available yet. Use the app for a while.</div>}
       </Card>
+      <Inventory />
+      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} />}
       {cloud === null && (
         <div className="span-12 faint small life-note">Showing numbers counted on this PC. Cloud totals (saves, alerts, collected trends, and time from other PCs) appear after the latest backend update is deployed.</div>
       )}
@@ -125,6 +137,27 @@ export function fmtLevels(n: number): string {
   const whole = Math.floor(n), half = n - whole >= 0.5;
   const txt = `${whole || !half ? whole : ""}${half ? "½" : ""}`;
   return `${txt} level${n === 1 || n === 0.5 ? "" : "s"}`;
+}
+
+/** Everything this login owns: banners (drops, rewards, specials) and unlocked themes. */
+function Inventory() {
+  const { profile } = useProfile();
+  if (!profile) return null;
+  const banners = profile.inventory.filter((i) => i.kind === "banner");
+  const themes = profile.inventory.filter((i) => i.kind === "theme");
+  const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? id;
+  const how: Record<string, string> = { drop: "Free drop", reward: "Achievement reward", special: "Special", unlock: "Unlocked", admin: "Given by staff" };
+  return (
+    <Card span={12} i={12} title="Inventory" icon="gift" sub={`${banners.length} banner${banners.length === 1 ? "" : "s"} · ${profile.isVip ? "every theme (VIP)" : `${themes.length} theme${themes.length === 1 ? "" : "s"} unlocked, ${profile.themeUnlocksLeft ?? 0} unlock${profile.themeUnlocksLeft === 1 ? "" : "s"} left`}`}>
+      {profile.inventory.length ? (
+        <div className="inv-grid">
+          {profile.inventory.map((i) => (
+            <div key={i.itemId} className="inv-item"><b>{label(i.itemId)}</b><span className="faint tiny">{i.kind === "banner" ? "Banner" : "Theme"} · {how[i.source] ?? i.source}</span></div>
+          ))}
+        </div>
+      ) : <div className="faint small">Nothing yet. Your first free banners arrive the next time the app checks.</div>}
+    </Card>
+  );
 }
 
 const GROUPS: AchievementGroup[] = ["Time", "Streaks", "Explorer", "Collector", "Your channels", "Community"];

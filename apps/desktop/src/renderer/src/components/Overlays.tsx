@@ -3,7 +3,7 @@ import { Icon } from "./Icons";
 import { SECTIONS } from "../sections";
 import type { WHATS_NEW } from "../lib/whatsnew";
 
-function Modal({ title, icon, onClose, children, wide = false }: { title: string; icon: string; onClose(): void; children: ReactNode; wide?: boolean }) {
+export function Modal({ title, icon, onClose, children, wide = false }: { title: string; icon: string; onClose(): void; children: ReactNode; wide?: boolean }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);

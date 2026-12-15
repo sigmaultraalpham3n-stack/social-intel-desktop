@@ -12,6 +12,12 @@
 - Twitch has no country data at all: streams must be set to English and not carry another language's or region's tag. An English-speaking streamer from the UK or Australia without such a tag still shows up.
 - The language check is a free word-list heuristic, not real language detection; a few foreign items can still get through and a few English ones can be dropped.
 - Already collected foreign items drop out of the trend lists within about a day after the backend update, or straight away with the owner's "Start fresh" reset.
+## Profiles, levels, banners and themes (2026-12-15)
+- Achievements and levels are worked out in the app from your own counted usage. Reward banners are claimed by the app when their achievement is done, so a tampered app could claim them; the server only lets reward banners be claimed this way (never VIP, beta, owner or co-owner ones) and a banner staff took away can't be claimed again.
+- The profanity filter blocks blatant words (also written with numbers or dots) but can't catch everything, and blocks a few innocent names that contain a blocked word (for example "Scunthorpe"). Staff can rename anyone from the admin tools.
+- Profile pictures are stored in the database as small 160 x 160 images (about 10-30 KB each), so 100 people use about 3 MB. No other storage service is used.
+- The banner drop is handed out when the app opens (or every 30 minutes while it's open). Someone who doesn't open the app for 20 days gets one drop when they come back, not four.
+- VIP and beta status show once the admin-records update is deployed; until then everyone counts as free.
 
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
