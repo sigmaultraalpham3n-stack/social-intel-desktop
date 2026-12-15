@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { useProgression } from "../lib/useProgression";
 import { play } from "../lib/sound";
+import { useProfile } from "../lib/profile";
+import { earnedRewards } from "../lib/rewards";
+import { BANNER_BY_ID } from "@sid/shared";
 
 /**
  * Small "LV 3" chip in the header with a progress bar. Re-reads the usage counters every 5 seconds, so a short
@@ -11,6 +14,31 @@ export function LevelChip({ onOpen }: { onOpen(): void }) {
   const lv = p.level;
   const seen = useRef<number | null>(null);
   const [toast, setToast] = useState<{ level: number; title: string } | null>(null);
+  const [reward, setReward] = useState<string | null>(null);
+  const { profile, act } = useProfile();
+
+  // Reward banners: claim any whose achievement is done and that this login doesn't have yet (the server ignores
+  // ones staff took away). Announce new ones once.
+  const earned = earnedRewards(p.achievements).join(",");
+  useEffect(() => {
+    if (!profile || !earned) return;
+    const owned = new Set(profile.inventory.map((i) => i.itemId));
+    const missing = earned.split(",").filter((id) => !owned.has(id));
+    if (!missing.length) return;
+    const key = `rewards.claimed:${missing.join(",")}`;
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, "1");
+    void act({ action: "claim", ids: missing }).then((err) => {
+      if (err) return;
+      setReward(BANNER_BY_ID.get(missing[0]!)?.name ?? null);
+      play("success");
+    });
+  }, [earned, profile, act]);
+  useEffect(() => {
+    if (!reward) return;
+    const t = setTimeout(() => setReward(null), 6000);
+    return () => clearTimeout(t);
+  }, [reward]);
 
   useEffect(() => {
     if (!p.local) return;
@@ -34,6 +62,12 @@ export function LevelChip({ onOpen }: { onOpen(): void }) {
         <b>LV {lv.level}</b>
         <span className="level-chip-bar"><i style={{ width: `${Math.round(lv.progress * 100)}%` }} /></span>
       </button>
+      {reward && !toast && (
+        <div className="level-toast" role="status" onClick={() => { setReward(null); onOpen(); }}>
+          <span className="level-toast-badge">★</span>
+          <span><b>New banner unlocked!</b><span className="faint small">{reward} is in your inventory. Wear it from Lifetime &gt; Edit profile.</span></span>
+        </div>
+      )}
       {toast && (
         <div className="level-toast" role="status" onClick={() => { setToast(null); onOpen(); }}>
           <span className="level-toast-badge">{toast.level}</span>
