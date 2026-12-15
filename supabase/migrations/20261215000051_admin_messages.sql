@@ -136,7 +136,7 @@ begin
   select coalesce(jsonb_agg(jsonb_build_object('id', m.id, 'createdAt', m.created_at, 'kind', m.kind,
                                                'from', case when m.created_by = (select user_id from app.owner limit 1) then 'the owner' else 'a co-owner' end,
                                                'title', m.title, 'body', m.body, 'seenBefore', r.read_at is not null)
-                            order by (m.kind = 'broadcast') desc, m.created_at desc), '[]'::jsonb)
+                            order by (m.kind = 'broadcast') desc, m.created_at desc, m.id desc), '[]'::jsonb)
     into v_out
     from public.admin_messages m
     left join public.message_reads r on r.message_id = m.id and r.user_id = v_uid
