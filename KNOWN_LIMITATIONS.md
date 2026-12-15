@@ -13,6 +13,18 @@
 - Profile pictures are stored in the database as small 160 x 160 images (about 10-30 KB each), so 100 people use about 3 MB. No other storage service is used.
 - The banner drop is handed out when the app opens (or every 30 minutes while it's open). Someone who doesn't open the app for 20 days gets one drop when they come back, not four.
 - VIP and beta status show once the admin-records update is deployed; until then everyone counts as free.
+## Per-video analytics (2026-12-15)
+- Returning viewers are shown as "Not available": YouTube shows new / returning (now casual / regular) viewers only inside YouTube Studio, with no official API metric, and TikTok's Display API doesn't have it either. The app doesn't estimate it.
+- TikTok videos show views, likes, comments and shares only (and interactions / engagement computed from them). TikTok's Display API has no watch time, retention or audience data.
+- YouTube Analytics numbers lag about 2 days behind (YouTube's processing). Retention curves need enough views; small or brand-new videos may show none.
+- Retention curves are refreshed for the 10 newest videos per check, each at most once a day.
+- The Google sign-in is an unverified app: each person sees Google's "hasn't verified this app" screen, and Google caps unverified apps at 100 users. If the app can't be published (stays in "Testing"), Google signs people out every 7 days. Passing Google's free verification removes both.
+
+## North America focus (2026-12-15)
+- "North America" means the US and Canada (Mexico left out because the goal is English content). YouTube only says where a channel is based when the creator fills it in; for the rest the video must show English words or an English language code, so some English videos with brand-name-only titles and no description are skipped.
+- Twitch has no country data at all: streams must be set to English and not carry another language's or region's tag. An English-speaking streamer from the UK or Australia without such a tag still shows up.
+- The language check is a free word-list heuristic, not real language detection; a few foreign items can still get through and a few English ones can be dropped.
+- Already collected foreign items drop out of the trend lists within about a day after the backend update, or straight away with the owner's "Start fresh" reset.
 
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
@@ -27,7 +39,7 @@
   - Resend Free: 100 emails a day, 3,000 a month, and the test sender only delivers to the Resend account's own address (fine, since only Jackson receives feedback and access emails).
   - GitHub Actions: 2,000 free minutes a month for private repos and Windows minutes count double, so one release costs about 20 of them. Downloads from the public repo are free.
 - Public videos of channels someone tracks join the shared trend pool (without saying who tracked them).
-- TikTok tokens stay in the vault after a person removes TikTok (they can no longer be used by the app). TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
+TikTok linking for other people needs TikTok to approve the app, or each person added as a sandbox tester.
 - Request access has no captcha: spam is limited to 5 requests per internet connection per hour and 200 waiting requests.
 - Manual "Check now" runs show up as job runs in data quality.
 - The installer is unsigned, so Windows SmartScreen shows "Windows protected your PC" (the guide explains More info > Run anyway).

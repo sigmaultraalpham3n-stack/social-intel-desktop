@@ -10,6 +10,8 @@ import { BarList, BubbleScatter, Donut, Histogram, ScoreRing } from "../componen
 import { Chips, Confidence, StageBadge, Status, open } from "./common";
 import { Star } from "../lib/saved";
 import { ItemHistory } from "../components/History";
+import { HideButton, LanguageFilter } from "../components/LanguageFilter";
+import { applyLanguageFilter, itemIsEnglish, itemKey, useLanguageFilter } from "../lib/english";
 
 type Platform = "youtube" | "twitch";
 type CT = "video" | "short" | "livestream" | "clip";
@@ -30,7 +32,7 @@ function useFilters() {
   return { platform, setPlatform, type, setType, genre, setGenre, search, setSearch };
 }
 
-function Filters({ f, showType = true, right }: { f: ReturnType<typeof useFilters>; showType?: boolean; right?: ReactNode }) {
+function Filters({ f, showType = true, lang, right }: { f: ReturnType<typeof useFilters>; showType?: boolean; lang?: ReactNode; right?: ReactNode }) {
   const genres = useData<{ view: "genres"; rows: Row[] }>({ view: "genres" });
   return (
     <div className="filters">
@@ -41,6 +43,7 @@ function Filters({ f, showType = true, right }: { f: ReturnType<typeof useFilter
         {(genres.data?.rows ?? []).map((g) => <option key={String(g["slug"])} value={String(g["slug"])}>{String(g["name"])}</option>)}
       </select>
       <input className="search" placeholder="Search titles" value={f.search} onChange={(e) => f.setSearch(e.target.value)} />
+      {lang}
       {right}
     </div>
   );
@@ -58,17 +61,29 @@ function useItems(f: ReturnType<typeof useFilters>, extra: { stage?: "emerging";
   });
 }
 
+/** Applies the English-only filter and hand-hidden items to a Discover list (Trending Now, Emerging, Videos). */
+function useEnglishRows(raw: Row[]) {
+  const lf = useLanguageFilter();
+  const r = applyLanguageFilter(raw, lf, itemIsEnglish, itemKey);
+  return { ...r, control: <LanguageFilter foreign={r.foreign} manual={r.manual} />, allHidden: raw.length > 0 && r.shown.length === 0 };
+}
+
+/** Shown when every row of a list was filtered out, so the page doesn't look broken. */
+function AllHidden() {
+  return <Empty>Everything in this view is hidden by the English only filter or by you. Untick English only, or press Show again, to see it.</Empty>;
+}
+
 /* ------------------------------------------------------------------ shared ranked list */
-export function ItemList({ rows, max = 200 }: { rows: Row[]; max?: number }) {
+export function ItemList({ rows, max = 200, hideable = false }: { rows: Row[]; max?: number; hideable?: boolean }) {
   const maxVel = Math.max(1, ...rows.map((r) => num(r["velocity"]) ?? 0));
   return (
     <div className="list">
-      {rows.slice(0, max).map((r, i) => <ItemRow key={String(r["item_id"])} r={r} rank={i + 1} maxVel={maxVel} />)}
+      {rows.slice(0, max).map((r, i) => <ItemRow key={String(r["item_id"])} r={r} rank={i + 1} maxVel={maxVel} hideable={hideable} />)}
     </div>
   );
 }
 
-function ItemRow({ r, rank, maxVel }: { r: Row; rank: number; maxVel: number }) {
+function ItemRow({ r, rank, maxVel, hideable }: { r: Row; rank: number; maxVel: number; hideable: boolean }) {
   const [openWhy, setOpenWhy] = useState(false);
   const [openHist, setOpenHist] = useState(false);
   const live = r["content_type"] === "livestream";
@@ -110,6 +125,7 @@ function ItemRow({ r, rank, maxVel }: { r: Row; rank: number; maxVel: number }) 
           </div>
           <ScoreRing score={num(r["score"])} size={44} color={platformColor(r["platform_id"])} />
           <Star type="item" id={r["item_id"]} />
+          {hideable && <HideButton k={itemKey(r)} what="this item" />}
         </div>
         <div style={{ display: "flex", gap: 6, alignItems: "center" }}><StageBadge stage={r["stage"]} /></div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -127,13 +143,15 @@ function ItemRow({ r, rank, maxVel }: { r: Row; rank: number; maxVel: number }) 
 export function TrendingNowView() {
   const f = useFilters();
   const q = useItems(f, {});
-  const rows = q.data?.rows ?? [];
+  const en = useEnglishRows(q.data?.rows ?? []);
+  const rows = en.shown;
   const byType = [...groupBy(rows, (r) => String(r["content_type"])).entries()].map(([t, rs]) => ({ label: TYPE_LABEL[t] ?? t, value: rs.length, color: typeColor(t) }));
   const leaders = [...rows].filter((r) => (num(r["velocity"]) ?? 0) > 0).sort((a, b) => (num(b["velocity"]) ?? 0) - (num(a["velocity"]) ?? 0)).slice(0, 8);
   return (
     <div>
-      <Filters f={f} right={<ExportButton name="trending-now" rows={rows} columns={ITEM_COLUMNS} />} />
-      <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
+      <Filters f={f} lang={en.control} right={<ExportButton name="trending-now" rows={rows} columns={ITEM_COLUMNS} />} />
+      <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0 && !en.allHidden} onRetry={q.reload} />
+      {en.allHidden && <AllHidden />}
       {rows.length > 0 && (
         <div className="bento" style={{ marginBottom: 14 }}>
           <Card span={5} i={0} title="Velocity leaders" icon="bolt" sub="Fastest-growing items in this view, per hour">
@@ -151,7 +169,7 @@ export function TrendingNowView() {
           </Card>
         </div>
       )}
-      <ItemList rows={rows} />
+      <ItemList rows={rows} hideable />
       {rows.length > 0 && <p className="faint tiny">Scored {timeAgo(rows[0]!["computed_at"])}. Showing {rows.length} items, highest score first. * growth estimated from lifetime average.</p>}
     </div>
   );
@@ -161,7 +179,8 @@ export function TrendingNowView() {
 export function EmergingView() {
   const f = useFilters();
   const all = useItems(f, {}, 500);
-  const rows = (all.data?.rows ?? []);
+  const en = useEnglishRows(all.data?.rows ?? []);
+  const rows = en.shown;
   const rising = rows.filter(isRising);
   const points = rows
     .filter((r) => (num(r["live_viewers"]) ?? num(r["views"])) !== null)
@@ -177,8 +196,9 @@ export function EmergingView() {
     });
   return (
     <div>
-      <Filters f={f} right={<ExportButton name="emerging-trends" rows={rising} columns={ITEM_COLUMNS} />} />
-      <Status loading={all.loading} error={all.error} empty={!all.loading && rows.length === 0} onRetry={all.reload} />
+      <Filters f={f} lang={en.control} right={<ExportButton name="emerging-trends" rows={rising} columns={ITEM_COLUMNS} />} />
+      <Status loading={all.loading} error={all.error} empty={!all.loading && rows.length === 0 && !en.allHidden} onRetry={all.reload} />
+      {en.allHidden && <AllHidden />}
       {rows.length > 0 && (
         <Card i={0} title="Breakout map" icon="emerging" sub="Every item by audience size (left to right) and trend score (bottom to top). Coloured, larger bubbles are emerging or early-stage; size shows growth speed. Click a bubble to open it."
           right={<Legend items={[{ label: "Rising", color: "var(--accent)" }, { label: "Other", color: "var(--text-3)" }]} />} style={{ marginBottom: 14 }}>
@@ -186,7 +206,7 @@ export function EmergingView() {
         </Card>
       )}
       <div className="section-title">Rising items ({rising.length})</div>
-      {rising.length === 0 && !all.loading ? <Empty>Nothing is emerging right now. Stages appear once items have a few snapshots, so check back after the next runs.</Empty> : <ItemList rows={rising} />}
+      {rising.length === 0 && !all.loading ? <Empty>Nothing is emerging right now. Stages appear once items have a few snapshots, so check back after the next runs.</Empty> : <ItemList rows={rising} hideable />}
     </div>
   );
 }
@@ -195,11 +215,13 @@ export function EmergingView() {
 export function VideosView() {
   const f = useFilters();
   const q = useItems(f, { types: ["video", "short", "clip"] });
-  const rows = q.data?.rows ?? [];
+  const en = useEnglishRows(q.data?.rows ?? []);
+  const rows = en.shown;
   return (
     <div>
-      <Filters f={f} right={<ExportButton name="trending-videos" rows={rows} columns={ITEM_COLUMNS} />} />
-      <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
+      <Filters f={f} lang={en.control} right={<ExportButton name="trending-videos" rows={rows} columns={ITEM_COLUMNS} />} />
+      <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0 && !en.allHidden} onRetry={q.reload} />
+      {en.allHidden && <AllHidden />}
       <div className="vgrid">
         {rows.map((r, i) => {
           const t = thumb(r);
@@ -211,6 +233,7 @@ export function VideosView() {
                 <span className="sc">{fmtNum(r["score"])}</span>
               </button>
               <span className="vstar"><Star type="item" id={r["item_id"]} /></span>
+              <span className="vhide"><HideButton k={itemKey(r)} what="this video" /></span>
               <div className="vbody">
                 <button className="title link" onClick={() => open(r["url"])} title={String(r["title"] ?? "")}>{String(r["title"] ?? "(untitled)")}</button>
                 <div className="meta"><span className="muted">{String(r["creator_name"] ?? "")}</span><span className="badge" style={{ color: typeColor(r["content_type"]) }}>{TYPE_LABEL[String(r["content_type"])] ?? ""}</span></div>

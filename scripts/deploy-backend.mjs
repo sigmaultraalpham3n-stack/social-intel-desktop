@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const FUNCTIONS = ["collect-youtube", "collect-twitch", "collect-own", "collect-tracked", "collect-highlights", "tiktok-oauth", "manage-viewer", "send-feedback", "request-access", "vip-webhook"];
+const FUNCTIONS = ["collect-youtube", "collect-twitch", "collect-own", "collect-tracked", "collect-highlights", "tiktok-oauth", "google-oauth", "manage-viewer", "send-feedback", "request-access"];
 const isWin = process.platform === "win32";
 const pnpm = isWin ? "pnpm.cmd" : "pnpm";
 
