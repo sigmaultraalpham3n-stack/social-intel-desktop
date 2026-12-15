@@ -3,7 +3,7 @@ import { useProgression } from "../lib/useProgression";
 import { play } from "../lib/sound";
 import { useProfile } from "../lib/profile";
 import { earnedRewards } from "../lib/rewards";
-import { BANNER_BY_ID } from "@sid/shared";
+import { BANNER_BY_ID, TAG_BY_ID } from "@sid/shared";
 
 /**
  * Small "LV 3" chip in the header with a progress bar. Re-reads the usage counters every 5 seconds, so a short
@@ -30,7 +30,8 @@ export function LevelChip({ onOpen }: { onOpen(): void }) {
     sessionStorage.setItem(key, "1");
     void act({ action: "claim", ids: missing }).then((err) => {
       if (err) return;
-      setReward(BANNER_BY_ID.get(missing[0]!)?.name ?? null);
+      const first = missing[0]!;
+      setReward(first.startsWith("tag.") ? `tag:${TAG_BY_ID.get(first)?.name ?? "A tag"}` : first.startsWith("border.") ? "border:A new border" : BANNER_BY_ID.get(first)?.name ?? null);
       play("success");
     });
   }, [earned, profile, act]);
@@ -65,7 +66,7 @@ export function LevelChip({ onOpen }: { onOpen(): void }) {
       {reward && !toast && (
         <div className="level-toast" role="status" onClick={() => { setReward(null); onOpen(); }}>
           <span className="level-toast-badge">★</span>
-          <span><b>New banner unlocked!</b><span className="faint small">{reward} is in your inventory. Wear it from Lifetime &gt; Edit profile.</span></span>
+          <span><b>{reward.startsWith("tag:") ? "New tag unlocked!" : reward.startsWith("border:") ? "New border unlocked!" : "New banner unlocked!"}</b><span className="faint small">{reward.replace(/^(tag|border):/, "")} is in your inventory. Show it from Lifetime &gt; Edit profile.</span></span>
         </div>
       )}
       {toast && (

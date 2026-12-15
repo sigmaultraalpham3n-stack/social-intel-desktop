@@ -6,6 +6,8 @@ import { BANNERS, DROP_BANNERS, THEMES, cosmeticRows } from "./cosmetics";
 
 const migrations = join(__dirname, "../../../supabase/migrations");
 const sql = readFileSync(join(migrations, readdirSync(migrations).find((f) => f.endsWith("_profiles_inventory.sql"))!), "utf8");
+// Later migrations add more kinds (tags 000160); the catalog check looks at every migration.
+const allSql = readdirSync(migrations).filter((f) => f.endsWith(".sql")).map((f) => readFileSync(join(migrations, f), "utf8")).join("\n");
 const sqlArray = (name: string) => [...new RegExp(`${name} text\\[\\] := array\\[([^\\]]*)\\]`).exec(sql)![1]!.matchAll(/'([^']*)'/g)].map((m) => m[1]);
 
 describe("usernames", () => {
@@ -43,6 +45,6 @@ describe("cosmetics catalog", () => {
     expect(new Set(DROP_BANNERS.map((b) => b.name)).size).toBe(50);
   });
   it("is seeded into the database with the same ids, kinds and sources", () => {
-    for (const r of cosmeticRows()) expect(sql, r.id).toContain(`('${r.id}', '${r.kind}', '${r.name.replace(/'/g, "''")}', '${r.rarity}', '${r.source}',`);
+    for (const r of cosmeticRows()) expect(allSql, r.id).toContain(`('${r.id}', '${r.kind}', '${r.name.replace(/'/g, "''")}', '${r.rarity}', '${r.source}',`);
   });
 });

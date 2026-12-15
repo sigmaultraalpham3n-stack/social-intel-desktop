@@ -9,7 +9,7 @@
  * - free: always available (the two default themes).
  * - unlock: themes. Free accounts pick 10 to unlock for good; VIP has all of them.
  */
-export type CosmeticKind = "banner" | "theme";
+export type CosmeticKind = "banner" | "theme" | "tag";
 export type CosmeticSource = "drop" | "reward" | "special" | "free" | "unlock";
 export type Rarity = "common" | "rare" | "epic" | "legendary" | "special";
 
@@ -128,10 +128,39 @@ export const FREE_THEME_UNLOCKS = 10;
 export const DEFAULT_THEME = "theme.dark";
 
 /** Every cosmetic id with its kind, rarity and source, as seeded into public.cosmetics. */
+/**
+ * Profile tags (2026-12-15): short words shown next to the display name, like Discord's. VIP, Beta, Owner and
+ * Co-owner tags come with the account and are always shown; the rest are earned by achievements (claimed like
+ * reward banners) and people pick up to MAX_TAGS of them to show.
+ */
+export interface TagDef { id: string; name: string; rarity: Rarity; source: "reward"; color: string; unlock: string; note: string }
+export const MAX_TAGS = 3;
+const TG = (slug: string, name: string, rarity: Rarity, color: string, unlock: string, note: string): TagDef =>
+  ({ id: `tag.${slug}`, name, rarity, source: "reward", color, unlock, note });
+export const TAGS: TagDef[] = [
+  TG("newbie", "Newbie", "common", "#94a3b8", "first", "Open the app for the first time."),
+  TG("early-bird", "Early Bird", "common", "#fbbf24", "early", "10 minutes on Emerging."),
+  TG("weekender", "Weekender", "common", "#f472b6", "weekend", "Use the app on 5 weekend days."),
+  TG("collector", "Collector", "common", "#34d399", "collector", "Save 10 things."),
+  TG("voice", "Voice", "common", "#60a5fa", "voice", "Send feedback."),
+  TG("creator", "Creator", "common", "#fb7185", "link1", "Link one of your accounts in Performance."),
+  TG("on-fire", "On Fire", "rare", "#f97316", "streak7", "Keep a 7-day streak."),
+  TG("explorer", "Explorer", "rare", "#22d3ee", "explorer", "Visit 10 different pages."),
+  TG("trendsetter", "Trendsetter", "rare", "#a78bfa", "level5", "Reach level 5."),
+  TG("scout", "Scout", "rare", "#4ade80", "track10", "Track 10 accounts."),
+  TG("power-user", "Power User", "epic", "#e879f9", "hundred", "50 hours in the app."),
+  TG("oracle", "Oracle", "epic", "#8b7bff", "level10", "Reach level 10."),
+  TG("unstoppable", "Unstoppable", "epic", "#ef4444", "streak30", "Keep a 30-day streak."),
+  TG("legend", "Legend", "legendary", "#fde047", "level20", "Reach level 20."),
+  TG("completionist", "Completionist", "legendary", "#ffffff", "all", "Unlock every other achievement."),
+];
+export const TAG_BY_ID = new Map(TAGS.map((t) => [t.id, t]));
+
 export function cosmeticRows(): { id: string; kind: CosmeticKind; name: string; rarity: Rarity; source: CosmeticSource }[] {
   return [
     ...BANNERS.map((b) => ({ id: b.id, kind: "banner" as const, name: b.name, rarity: b.rarity, source: b.source })),
     ...THEMES.map((t) => ({ id: t.id, kind: "theme" as const, name: t.name, rarity: (t.source === "free" ? "common" : "rare") as Rarity, source: t.source })),
+    ...TAGS.map((t) => ({ id: t.id, kind: "tag" as const, name: t.name, rarity: t.rarity, source: t.source })),
   ];
 }
 

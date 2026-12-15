@@ -11,10 +11,12 @@ import { NA, fmtNum, num, timeAgo } from "../lib/format";
 import { useProgression } from "../lib/useProgression";
 import { displayName, useProfile } from "../lib/profile";
 import { Avatar } from "../components/Avatar";
+import { ProfileTags } from "../components/Tags";
+import { TagPicker } from "./TagPicker";
 import { PictureButton, ProfileEditor, type EditorTab } from "./ProfileEditor";
 import { BannerPicker } from "./BannerPicker";
 import { BannerArt } from "../components/Banner";
-import { BANNER_BY_ID, THEME_BY_ID } from "@sid/shared";
+import { BANNER_BY_ID, THEME_BY_ID, TAG_BY_ID } from "@sid/shared";
 import { SECTIONS } from "../sections";
 import { favoriteWeekday, fmtDuration, heatmap, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
 import { open } from "./common";
@@ -74,7 +76,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
             <div className="life-kicker">Lifetime profile</div>
             <div className="life-who-top">
               {profile ? <PictureButton email={email} size={52} /> : <Avatar src={null} name={name} size={52} />}
-              <div className="life-name-col"><div className="life-name">{name}{(profile?.isVip || profile?.isBeta) && <span className="life-tags">{profile.isVip && <span className="life-tag vip">VIP</span>}{profile.isBeta && <span className="life-tag beta">BETA</span>}</span>}</div>
+              <div className="life-name-col"><div className="life-name">{name}<ProfileTags profile={profile} role={role} /></div>
               {profile?.handle && <div className="life-handle">@{profile.handle}</div>}</div>
               <button className="btn life-edit" onClick={() => setEditing("name")}><Icon name="settings" size={14} />Edit profile</button>
             </div>
@@ -124,7 +126,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
         ) : <div className="faint small">Not available yet. Use the app for a while.</div>}
       </Card>
       <Paused feature="lifetime.inventory" compact span={12}><Inventory /></Paused>
-      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }]} />}
+      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }, { id: "tags", label: "Tags", render: () => <Paused feature="profile.tags" compact><TagPicker /></Paused> }]} />}
       {cloud === null && (
         <div className="span-12 faint small life-note">Showing numbers counted on this PC. Cloud totals (saves, alerts, collected trends, and time from other PCs) appear after the latest backend update is deployed.</div>
       )}
@@ -152,14 +154,16 @@ function Inventory() {
   if (!profile) return null;
   const banners = profile.inventory.filter((i) => i.kind === "banner");
   const themes = profile.inventory.filter((i) => i.kind === "theme");
-  const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? id;
+  const tags = profile.inventory.filter((i) => i.kind === "tag");
+  const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? TAG_BY_ID.get(id)?.name ?? id;
+  const kindLabel: Record<string, string> = { banner: "Banner", theme: "Theme", tag: "Tag", border: "Border" };
   const how: Record<string, string> = { drop: "Free drop", reward: "Achievement reward", special: "Special", unlock: "Unlocked", admin: "Given by staff" };
   return (
-    <Card span={12} i={12} title="Inventory" icon="gift" collapseKey="lifetime.inventory" sub={`${banners.length} banner${banners.length === 1 ? "" : "s"} · ${profile.isVip ? "every theme (VIP)" : `${themes.length} theme${themes.length === 1 ? "" : "s"} unlocked, ${profile.themeUnlocksLeft ?? 0} unlock${profile.themeUnlocksLeft === 1 ? "" : "s"} left`}`}>
+    <Card span={12} i={12} title="Inventory" icon="gift" collapseKey="lifetime.inventory" sub={`${banners.length} banner${banners.length === 1 ? "" : "s"} · ${tags.length} tag${tags.length === 1 ? "" : "s"} · ${profile.isVip ? "every theme (VIP)" : `${themes.length} theme${themes.length === 1 ? "" : "s"} unlocked, ${profile.themeUnlocksLeft ?? 0} unlock${profile.themeUnlocksLeft === 1 ? "" : "s"} left`}`}>
       {profile.inventory.length ? (
         <div className="inv-grid">
           {profile.inventory.map((i) => (
-            <div key={i.itemId} className="inv-item"><b>{label(i.itemId)}</b><span className="faint tiny">{i.kind === "banner" ? "Banner" : "Theme"} · {how[i.source] ?? i.source}</span></div>
+            <div key={i.itemId} className="inv-item"><b>{label(i.itemId)}</b><span className="faint tiny">{kindLabel[i.kind] ?? i.kind} · {how[i.source] ?? i.source}</span></div>
           ))}
         </div>
       ) : <div className="faint small">Nothing yet. Your first free banners arrive the next time the app checks.</div>}

@@ -905,6 +905,24 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect(await call("public.set_my_handle('pendingpat')")).toBe("Sign in first.");
     });
 
+    it("claims achievement tags and shows up to 3 that the person owns", async () => {
+      await asUser(VIEWER);
+      expect(await call("public.set_my_tags(array['tag.newbie'])")).toMatch(/haven't earned/);
+      expect(await call("public.claim_rewards(array['tag.newbie', 'tag.voice', 'tag.on-fire', 'tag.oracle'])")).toBe(4);
+      expect(await call("public.set_my_tags(array['tag.newbie', 'tag.voice', 'tag.on-fire', 'tag.oracle'])")).toMatch(/up to 3/);
+      expect(await call("public.set_my_tags(array['tag.voice', 'tag.voice'])")).toMatch(/only be shown once/);
+      expect(await call("public.set_my_tags(array['tag.oracle', 'tag.newbie'])")).toBeNull();
+      const p = await profile();
+      expect(p.tags).toEqual(["tag.oracle", "tag.newbie"]);
+      expect(p.inventory.filter((i) => i.itemId.startsWith("tag.")).length).toBe(4);
+      await asService();
+      expect(await call("app.revoke_item($1, 'tag.oracle', $2)", [VIEWER, OWNER])).toBe(true);
+      await asUser(VIEWER);
+      expect((await profile()).tags).toEqual(["tag.newbie"]); // taken away: no longer shown
+      await asUser(CO);
+      expect(await call("public.set_my_tags(array['tag.completionist'])")).toBeNull(); // co-owners own every tag
+    });
+
     it("admin helpers change usernames without the 14-day rule and add or take away items", async () => {
       await asUser(VIEWER);
       await call("public.set_my_username('first1')");
