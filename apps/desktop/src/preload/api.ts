@@ -1,5 +1,6 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
 import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -24,6 +25,8 @@ export interface DesktopApi {
   };
   query(q: DataQuery): Promise<DataResult>;
   connectTikTok(): Promise<{ opened: boolean }>;
+  /** Opens Google's read-only sign-in for YouTube Analytics (watch time, retention, per-video analytics). */
+  connectYouTube(): Promise<{ opened: boolean }>;
   saved: {
     set(entityType: SavedEntityType, entityId: string, saved: boolean): Promise<{ saved: boolean }>;
     ids(): Promise<string[]>;
@@ -40,6 +43,10 @@ export interface DesktopApi {
   monitoring: {
     get(): Promise<{ enabled: boolean }>;
     set(enabled: boolean): Promise<{ enabled: boolean }>;
+  };
+  discover: {
+    resetInfo(): Promise<DiscoverResetInfo | null>;
+    reset(): Promise<DiscoverResetResult>;
   };
   schedule: {
     get(): Promise<JobSchedule[]>;

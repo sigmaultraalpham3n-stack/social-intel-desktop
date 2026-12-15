@@ -6,6 +6,8 @@ import { useData } from "../lib/useData";
 import { platformColor } from "../lib/colors";
 import { fmtNum, num, timeAgo, TYPE_LABEL } from "../lib/format";
 import { Chips, Status, open } from "./common";
+import { HideButton, LanguageFilter } from "../components/LanguageFilter";
+import { applyLanguageFilter, highlightIsEnglish, itemKey, useLanguageFilter } from "../lib/english";
 
 type HighlightsData = { view: "highlights"; rows: Row[] };
 
@@ -68,7 +70,8 @@ export function HighlightsView() {
   const [platform, setPlatform] = useState<"youtube" | "twitch" | "">("");
   const [trackedOnly, setTrackedOnly] = useState(false);
   const q = useData<HighlightsData>({ view: "highlights", ...(platform ? { platform } : {}), ...(trackedOnly ? { trackedOnly } : {}) });
-  const rows = q.data?.rows ?? [];
+  const lf = useLanguageFilter();
+  const { shown: rows, foreign, manual } = applyLanguageFilter(q.data?.rows ?? [], lf, highlightIsEnglish, itemKey);
 
   const byItem = new Map<string, Row[]>();
   for (const r of rows) {
@@ -88,6 +91,7 @@ export function HighlightsView() {
         <div className="filters">
           <Chips<"youtube" | "twitch"> value={platform} onChange={setPlatform} options={[["", "All platforms"], ["youtube", "YouTube"], ["twitch", "Twitch"]]} />
           <label className="toggle-inline"><input type="checkbox" checked={trackedOnly} onChange={(e) => setTrackedOnly(e.target.checked)} /> Tracked accounts only</label>
+          <LanguageFilter foreign={foreign} manual={manual} />
         </div>
         <p className="faint small" style={{ margin: "10px 0 0" }}>
           Twitch moments come from the clips viewers made; YouTube moments come from timestamps quoted in the top comments.
@@ -112,6 +116,7 @@ export function HighlightsView() {
           ) : items.slice(0, 80).map(({ hs, first }, i) => (
             <Card key={String(first["item_id"])} span={6} i={4 + Math.min(i, 10)}
               title={<><PlatformTag id={first["platform_id"]} /> <button className="link" onClick={() => open(first["item_url"])}>{String(first["item_title"] ?? "(untitled)").slice(0, 80)}</button></>}
+              right={<HideButton k={itemKey(first)} what="this video's highlights" />}
               sub={`${String(first["creator_name"] ?? "Unknown creator")} · ${TYPE_LABEL[String(first["content_type"])] ?? ""} · posted ${timeAgo(first["published_at"])} · checked ${timeAgo(first["computed_at"])}${first["tracked"] ? " · tracked" : ""}`}>
               <HighlightTimeline rows={hs} durationS={num(first["duration_s"])} color={platformColor(first["platform_id"])} />
               <HighlightChips rows={hs} />
