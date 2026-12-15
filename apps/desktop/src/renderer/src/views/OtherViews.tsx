@@ -10,6 +10,8 @@ import { BarList, BubblePack, Donut, Histogram, Radar, ScoreRing } from "../comp
 import { Chips, Confidence, StageBadge, Status, open } from "./common";
 import { Star } from "../lib/saved";
 import { TopicHistory } from "../components/History";
+import { HideButton, LanguageFilter } from "../components/LanguageFilter";
+import { applyLanguageFilter, topicIsEnglish, topicKey, useLanguageFilter } from "../lib/english";
 
 type Platform = "youtube" | "twitch";
 type Items = { view: "items"; rows: Row[] };
@@ -18,7 +20,9 @@ type Items = { view: "items"; rows: Row[] };
 export function TopicsView() {
   const [platform, setPlatform] = useState<Platform | "">("");
   const q = useData<{ view: "topics"; rows: Row[] }>({ view: "topics", limit: 200, ...(platform ? { platform } : {}) });
-  const rows = q.data?.rows ?? [];
+  const lf = useLanguageFilter();
+  const raw = q.data?.rows ?? [];
+  const { shown: rows, foreign, manual } = applyLanguageFilter(raw, lf, topicIsEnglish, topicKey);
   const [expanded, setExpanded] = useState<string | null>(null);
   const pack = rows.slice(0, 60).map((r) => {
     const c = (r["components"] ?? {}) as Record<string, unknown>;
@@ -31,9 +35,11 @@ export function TopicsView() {
     <div>
       <div className="filters">
         <Chips<Platform> value={platform} onChange={setPlatform} options={[["", "All platforms"], ["youtube", "YouTube"], ["twitch", "Twitch"]]} />
+        <LanguageFilter foreign={foreign} manual={manual} />
         <ExportButton name="trending-topics" rows={rows} columns={TOPIC_COLUMNS} />
       </div>
-      <Status loading={q.loading} error={q.error} empty={!q.loading && rows.length === 0} onRetry={q.reload} />
+      <Status loading={q.loading} error={q.error} empty={!q.loading && raw.length === 0} onRetry={q.reload} />
+      {raw.length > 0 && rows.length === 0 && <Empty>Every hashtag here is hidden by the English only filter or by you. Untick English only, or press Show again, to see them.</Empty>}
       {rows.length > 0 && (
         <Card i={0} title="Topic universe" icon="topics" sub="Each bubble is a hashtag; bigger means more creators using it and a higher trend score. Hover for details."
           right={<Legend items={[...new Set(rows.map((r) => String(r["platform_id"])))].map((p) => ({ label: PLATFORM_LABEL[p] ?? p, color: platformColor(p) }))} />} style={{ marginBottom: 14 }}>
@@ -43,7 +49,7 @@ export function TopicsView() {
       {rows.length > 0 && (
         <Card i={1} className="flush">
           <table className="table">
-            <thead><tr><th>#</th><th aria-label="Saved" /><th>Topic</th><th>Platform</th><th className="num">Score</th><th>Stage</th><th className="num">Creators</th><th className="num">Items</th><th>Confidence</th></tr></thead>
+            <thead><tr><th>#</th><th aria-label="Saved" /><th>Topic</th><th>Platform</th><th className="num">Score</th><th>Stage</th><th className="num">Creators</th><th className="num">Items</th><th>Confidence</th><th aria-label="Hide" /></tr></thead>
             <tbody>
               {rows.map((r, i) => {
                 const c = (r["components"] ?? {}) as Record<string, unknown>;
@@ -60,8 +66,9 @@ export function TopicsView() {
                     <td className="num">{fmtNum(r["source_count"])}</td>
                     <td className="num">{fmtNum(c["items"])}</td>
                     <td><Confidence value={r["confidence"]} /></td>
+                    <td style={{ width: 30 }}><HideButton k={topicKey(r)} what="this hashtag" /></td>
                   </tr>
-                  {expanded === id && <tr className="expand"><td colSpan={9}><TopicHistory topicId={id} color={platformColor(r["platform_id"])} /></td></tr>}
+                  {expanded === id && <tr className="expand"><td colSpan={10}><TopicHistory topicId={id} color={platformColor(r["platform_id"])} /></td></tr>}
                   </Fragment>
                 );
               })}
