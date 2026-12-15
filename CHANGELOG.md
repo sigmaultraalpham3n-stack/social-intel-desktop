@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-15
+- North America focus (stricter, Jackson still saw too much foreign content): YouTube reads the US and Canada charts; a channel must be based in the US or Canada when YouTube says where, and when it doesn't, the video needs English evidence (English language code, or English words in its title or description). Foreign descriptions, any run of 3+ non-Latin letters, heavy accents, and Hinglish / Indonesian / Turkish / Dutch / Polish / more Spanish words now count as foreign. Twitch reads 300 English streams (was 200) and drops streams tagged with another language or region (Español, Brasil, UK…). Foreign hashtags and tags are no longer stored, so Trending Topics stays English. The rules live in `packages/shared/src/language.ts` so the app can reuse them.
+
 ## 2026-12-14
 - App 0.2.1: renamed to Trendscope (installer, exe, shortcuts, window, Guide, What's new). Existing installs update in place: same appId, same data folder, old shortcuts replaced. Release workflow also publishes SocialIntel-named copies for 0.2.0 updaters and old links. Updater accepts the download repo under its new name (trendscope). Discord setup renamed. Website (GitHub Pages) in the download repo's docs/.
 - Discord server setup tool (`scripts/discord-setup`): one command creates the Social Intel server layout (name, icon, 6 roles, 4 categories, 12 channels, permissions, safety settings) and every info post (welcome, rules, announcements, download, instructions, help, feedback, giveaways, beta, staff guide). Re-runnable: edits its own posts instead of duplicating. No dependencies, $0.

@@ -1,5 +1,11 @@
 # Known Limitations
 
+## North America focus (2026-12-15)
+- "North America" means the US and Canada (Mexico left out because the goal is English content). YouTube only says where a channel is based when the creator fills it in; for the rest the video must show English words or an English language code, so some English videos with brand-name-only titles and no description are skipped.
+- Twitch has no country data at all: streams must be set to English and not carry another language's or region's tag. An English-speaking streamer from the UK or Australia without such a tag still shows up.
+- The language check is a free word-list heuristic, not real language detection; a few foreign items can still get through and a few English ones can be dropped.
+- Already collected foreign items drop out of the trend lists within about a day after the backend update, or straight away with the owner's "Start fresh" reset.
+
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.
 - The old name stays where nobody sees it: appId, the data folder %APPDATA%\Social Intel, repository social-intel-desktop, Supabase, and the email subject tags.
