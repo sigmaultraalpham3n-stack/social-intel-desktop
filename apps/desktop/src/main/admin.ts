@@ -1,4 +1,4 @@
-import type { AdminIpcResponses, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
+import type { AdminInventory, AdminIpcResponses, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
 
 /**
@@ -15,7 +15,7 @@ const ROLES = ["owner", "co_owner", "member", "pending"] as const;
 
 /** Errors raised by the database are written for people ("Only the owner can …"); pass those through as-is. */
 function fail(what: string, message: string): never {
-  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone)/.test(message)) throw new Error(message);
+  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Use at|Only letters|Include at least|That name|That username)/.test(message)) throw new Error(message);
   throw new Error(friendlyRpcError(what, message));
 }
 
@@ -104,6 +104,19 @@ export async function myMessages(): Promise<InboxMessage[]> {
   }));
 }
 
+export async function inventory(userId: string): Promise<AdminInventory> {
+  const { data, error } = await db().rpc("admin_inventory", { p_user: userId });
+  if (error) fail("inventory", error.message);
+  const d = (data ?? {}) as Row;
+  return {
+    items: (Array.isArray(d["items"]) ? (d["items"] as Row[]) : []).map((i) => ({
+      itemId: String(i["itemId"]), kind: i["kind"] === "theme" ? "theme" : "banner", source: String(i["source"] ?? ""), name: String(i["name"] ?? i["itemId"]),
+      rarity: String(i["rarity"] ?? ""), grantedAt: String(i["grantedAt"] ?? ""), grantedBy: str(i["grantedBy"]), revokedAt: str(i["revokedAt"]), revokedBy: str(i["revokedBy"]),
+    })),
+    bannerId: str(d["bannerId"]), themeId: str(d["themeId"]), canManage: d["canManage"] === true,
+  };
+}
+
 export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
   "admin:records": async () => records(),
   "admin:log": async ({ userId, limit }) => adminLog(userId, limit),
@@ -135,6 +148,22 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     return sentMessages();
   },
   "me:messages": async () => myMessages(),
+  "admin:rename": async ({ userId, name, message }) => {
+    const { data, error } = await db().rpc("admin_rename", { p_user: userId, p_name: name, p_message: message });
+    if (error) fail("username", error.message);
+    return { username: String(data ?? name) };
+  },
+  "admin:inventory": async ({ userId }) => inventory(userId),
+  "admin:give-item": async ({ userId, itemId }) => {
+    const { error } = await db().rpc("admin_give_item", { p_user: userId, p_item: itemId });
+    if (error) fail("inventory", error.message);
+    return inventory(userId);
+  },
+  "admin:take-item": async ({ userId, itemId }) => {
+    const { error } = await db().rpc("admin_take_item", { p_user: userId, p_item: itemId });
+    if (error) fail("inventory", error.message);
+    return inventory(userId);
+  },
   "me:dismiss-message": async ({ id }) => {
     const { error } = await db().rpc("dismiss_message", { p_id: id });
     if (error) throw new Error(error.message);

@@ -54,7 +54,15 @@ export interface SentMessage {
   title: string; body: string; endedAt: string | null; seen: number; dismissed: number; audience: number;
 }
 
+/** One item in a person's inventory, as admins see it (revoked items stay listed so they can be given back). */
+export interface InventoryEntry {
+  itemId: string; kind: "banner" | "theme"; source: string; name: string; rarity: string;
+  grantedAt: string; grantedBy: string | null; revokedAt: string | null; revokedBy: string | null;
+}
+export interface AdminInventory { items: InventoryEntry[]; bannerId: string | null; themeId: string | null; canManage: boolean }
+
 const userId = z.string().uuid();
+const itemId = z.string().regex(/^(banner|theme)\.[a-z0-9-]{1,40}$/);
 
 export const adminIpcSchemas = {
   "admin:records": z.undefined(),
@@ -69,6 +77,10 @@ export const adminIpcSchemas = {
   "admin:end-message": z.object({ id: z.number().int().positive() }).strict(),
   "me:messages": z.undefined(),
   "me:dismiss-message": z.object({ id: z.number().int().positive() }).strict(),
+  "admin:rename": z.object({ userId, name: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9._-]+$/), message: z.string().trim().min(1).max(500) }).strict(),
+  "admin:inventory": z.object({ userId }).strict(),
+  "admin:give-item": z.object({ userId, itemId }).strict(),
+  "admin:take-item": z.object({ userId, itemId }).strict(),
 } as const;
 
 export interface AdminIpcResponses {
@@ -83,6 +95,10 @@ export interface AdminIpcResponses {
   "admin:end-message": SentMessage[];
   "me:messages": InboxMessage[];
   "me:dismiss-message": InboxMessage[];
+  "admin:rename": { username: string };
+  "admin:inventory": AdminInventory;
+  "admin:give-item": AdminInventory;
+  "admin:take-item": AdminInventory;
 }
 
 /** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */

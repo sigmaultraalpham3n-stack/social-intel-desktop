@@ -7,6 +7,7 @@ import { fmtDuration } from "../lib/lifetime";
 import { useIsAdmin } from "../lib/role";
 import { clean } from "./ViewersCard";
 import { Compose, MessagesAdmin } from "../components/Messages";
+import { InventoryEditor, RenameForm } from "./AdminProfileTools";
 
 const ROLE: Record<PersonRecord["role"], string> = { owner: "Owner", co_owner: "Co-owner", member: "Member", pending: "Waiting" };
 const NA = "Not available";
@@ -224,24 +225,29 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
             <textarea rows={2} value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} placeholder="Private note (only owner and co-owners see it)" aria-label="Private note" style={{ flex: 1 }} />
             <button className="btn" disabled={busy || note === (p.note ?? "")} onClick={() => run(() => window.desktop.admin.setNote(p.userId, note).then(() => onChanged(null)), "Note saved.")}>Save note</button>
           </div>
-          {p.role !== "pending" && (writing
-            ? <Compose people={[]} to={p} onSent={() => { setWriting(false); setMsg("Message sent. It shows on their Overview until they press Got it."); loadLog(); }} />
-            : <div className="rec-action-row"><button className="btn" onClick={() => setWriting(true)}><Icon name="feedback" size={14} />Send them a message</button></div>)}
-          {canReset && (
-            <div className="rec-action-row">
-              {pw === null ? <button className="btn" onClick={() => setPw("")}><Icon name="settings" size={14} />Reset password</button> : (
-                <>
-                  <input style={{ width: 200 }} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password (10+)" aria-label="New password" />
-                  <button className="btn primary" disabled={busy || pw.length < 10 || pw.length > 72}
-                    onClick={() => run(() => window.desktop.viewer.setPassword(p.userId, pw).then(() => setPw(null)), "Password reset. Tell them the new one in person or by text.")}>Save</button>
-                  <button className="btn" onClick={() => setPw(null)}>Cancel</button>
-                </>
-              )}
-            </div>
-          )}
+          <div className="rec-action-row rec-tools-row">
+            {p.role !== "pending" && <RenameForm userId={p.userId} current={p.username} onDone={(n) => { setMsg(`Username changed to ${n}. They'll see your message on their Overview.`); onChanged(null); loadLog(); }} />}
+            {p.role !== "pending" && (writing
+              ? <Compose people={[]} to={p} onSent={() => { setWriting(false); setMsg("Message sent. It shows on their Overview until they press Got it."); loadLog(); }} />
+              : <button className="btn" onClick={() => setWriting(true)}><Icon name="feedback" size={14} />Send them a message</button>)}
+            {canReset && (pw === null ? <button className="btn" onClick={() => setPw("")}><Icon name="settings" size={14} />Reset password</button> : (
+              <span className="rec-action-row">
+                <input style={{ width: 200 }} value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password (10+)" aria-label="New password" />
+                <button className="btn primary" disabled={busy || pw.length < 10 || pw.length > 72}
+                  onClick={() => run(() => window.desktop.viewer.setPassword(p.userId, pw).then(() => setPw(null)), "Password reset. Tell them the new one in person or by text.")}>Save</button>
+                <button className="btn" onClick={() => setPw(null)}>Cancel</button>
+              </span>
+            ))}
+          </div>
         </div>
       ) : <div className="faint small">{p.role === "owner" ? "This is the owner." : "Only the owner can change a co-owner."}</div>}
 
+      {p.role !== "pending" && (
+        <>
+          <div className="faint tiny viewer-label" style={{ marginTop: 14 }}>Inventory</div>
+          <InventoryEditor userId={p.userId} />
+        </>
+      )}
       <div className="faint tiny viewer-label" style={{ marginTop: 14 }}>History</div>
       {log === null ? <div className="faint small">Loading…</div> : log.length === 0 ? <div className="faint small">Nothing recorded yet.</div> : (
         <ul className="rec-log">

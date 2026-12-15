@@ -3,6 +3,7 @@ import type { AccessRequest, PersonRecord, PersonRole, ViewerDetails, ViewerSumm
 import { useRole } from "../lib/role";
 import { Card, PlatformTag, Switch } from "../components/ui";
 import { PersonMarks } from "./RecordsView";
+import { InventoryEditor, RenameForm } from "./AdminProfileTools";
 import { Icon } from "../components/Icons";
 import { BarList, Sparkline } from "../components/charts/Charts";
 import { SECTIONS } from "../sections";
@@ -214,6 +215,7 @@ function ViewerPanel({ v, st, color, isOwner, onChanged, onStatus }: { v: Viewer
   const [pw, setPw] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [showInv, setShowInv] = useState(false);
   useEffect(() => { void window.desktop.viewer.details(v.userId).then(setD).catch((e: Error) => { setD(null); setError(clean(e)); }); }, [v.userId]);
 
   const days = Array.from({ length: 30 }, (_, i) => {
@@ -298,6 +300,8 @@ function ViewerPanel({ v, st, color, isOwner, onChanged, onStatus }: { v: Viewer
         {isOwner && (v.role === "co_owner"
           ? <button className="btn" disabled={busy} onClick={() => setRole("member")}>Make member</button>
           : <button className="btn" disabled={busy} onClick={() => setRole("co_owner")}>Make co-owner</button>)}
+        <RenameForm userId={v.userId} current={st?.username ?? null} onDone={(n) => { setNote(`Username changed to ${n}. They'll see your message on their Overview.`); onStatus(); }} />
+        <button className="btn" onClick={() => setShowInv((x) => !x)}>{showInv ? "Hide inventory" : "Inventory"}</button>
         {pw !== null ? (
           <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input style={{ width: 180 }} aria-label="New password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password (10+)" />
@@ -310,6 +314,7 @@ function ViewerPanel({ v, st, color, isOwner, onChanged, onStatus }: { v: Viewer
           ? <span style={{ display: "flex", gap: 6 }}><button className="btn danger" disabled={busy} onClick={remove}>Yes, remove {v.name ?? "this login"}</button><button className="btn" onClick={() => setConfirm(false)}>Cancel</button></span>
           : <button className="btn" onClick={() => setConfirm(true)}>Remove access</button>}
       </div>}
+      {canManage && showInv && <div style={{ marginTop: 10 }}><InventoryEditor userId={v.userId} /></div>}
       {!canManage && <div className="faint small" style={{ marginTop: 10 }}>Only the owner can change or remove a co-owner.</div>}
     </div>
   );

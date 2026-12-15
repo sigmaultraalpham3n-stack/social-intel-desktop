@@ -2,6 +2,10 @@
 
 **Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-14.
 
+## Admin usernames and inventory (2026-12-15, branch claude/admin-usernames-inventory = admin-messages + profiles-inventory)
+- Migration 000052: admin_rename(user, name, message) (app.set_username, required note sent as a 'rename' message, logged), admin_inventory(user), admin_give_item / admin_take_item (app.grant_item / app.revoke_item, logged); app.set_flags now also grants / revokes banner.vip and banner.beta (grant_item brings back a revoked one).
+- App: views/AdminProfileTools.tsx (RenameForm, InventoryEditor) in Records and Settings > People.
+
 ## Admin messages (2026-12-15, branch claude/admin-messages on top of claude/admin-records)
 - Migration 000051: public.admin_messages (broadcast | direct | rename, ended_at), public.message_reads (seen / dismissed); app.send_message(actor, target, title, body, kind) for other features (username change uses kind 'rename'); RPCs admin_send_message, admin_end_message, admin_list_messages, my_messages (marks seen), dismiss_message. Max 5 live broadcasts.
 - App: components/Messages.tsx (MessagesBoard above the Overview in App.tsx, MessagesAdmin + Compose in Records).

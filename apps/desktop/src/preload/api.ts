@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, MyProfile, ProfileActResult, IpcRequest } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -85,6 +85,11 @@ export interface DesktopApi {
     /** userId null = everyone (shown on every Overview until ended). */
     sendMessage(userId: string | null, title: string, body: string): Promise<SentMessage[]>;
     endMessage(id: number): Promise<SentMessage[]>;
+    /** Changes someone's username (no 14-day limit) and sends them `message` saying why. */
+    rename(userId: string, name: string, message: string): Promise<{ username: string }>;
+    inventory(userId: string): Promise<AdminInventory>;
+    giveItem(userId: string, itemId: string): Promise<AdminInventory>;
+    takeItem(userId: string, itemId: string): Promise<AdminInventory>;
   };
   /** Messages to the signed-in person for the Overview. */
   messages: {

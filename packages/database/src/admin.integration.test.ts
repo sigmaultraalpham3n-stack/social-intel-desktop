@@ -139,4 +139,45 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     const log = (await one("select public.get_admin_log() as l")).l as { action: string }[];
     expect(log.map((l) => l.action).filter((a) => a.startsWith("broadcast") || a === "message")).toEqual(["broadcast_end", "message", "broadcast"]);
   });
+
+  it("admins change usernames with a message, and give or take away items; VIP and beta move the special banners", async () => {
+    await asUser(CO);
+    await expectFail("select public.admin_rename($1, 'newname', '')", [MEMBER], /short message/);
+    await expectFail("select public.admin_rename($1, 'bad name!', 'Rules')", [MEMBER], /./);
+    expect((await one("select public.admin_rename($1, 'fresh.name', 'Your old name broke rule 2.') as n", [MEMBER])).n).toBe("fresh.name");
+    expect((await one("select public.admin_rename($1, 'second', 'Asked in Discord') as n", [MEMBER])).n).toBe("second");
+    await expectFail("select public.admin_rename($1, 'x_owner', 'no')", [OWNER], /Only the owner can change/);
+    await asUser(MEMBER);
+    await expectFail("select public.admin_rename($1, 'selfie', 'me')", [MEMBER], /Only the owner or a co-owner/);
+    const inbox = (await one("select public.my_messages() as m")).m as { kind: string; body: string }[];
+    expect(inbox.map((m) => m.kind)).toEqual(["rename", "rename"]);
+    expect(inbox[0]!.body).toBe("Your username is now second (it was fresh.name). Asked in Discord");
+    await asUser(OWNER);
+    // Another person can't take that name.
+    await expectFail("select public.admin_rename($1, 'SECOND', 'x')", [CO], /taken/);
+    const rec = (await one("select public.get_records() as r")).r as { people: { userId: string; username: string | null; usernames: string[] }[] };
+    expect(rec.people.find((p) => p.userId === MEMBER)).toMatchObject({ username: "second", usernames: ["fresh.name", "second"] });
+
+    await asUser(CO);
+    expect((await one("select public.admin_give_item($1, 'banner.01') as ok", [MEMBER])).ok).toBe(true);
+    await expectFail("select public.admin_give_item($1, 'banner.nope')", [MEMBER], /no item/);
+    expect((await one("select public.admin_take_item($1, 'banner.01') as ok", [MEMBER])).ok).toBe(true);
+    expect((await one("select public.admin_take_item($1, 'banner.01') as ok", [MEMBER])).ok).toBe(false);
+    await client.query("select public.admin_set_flags($1, true, true)", [MEMBER]);
+    let inv = (await one("select public.admin_inventory($1) as i", [MEMBER])).i as { items: { itemId: string; revokedAt: string | null }[] };
+    expect(inv.items.filter((x) => !x.revokedAt).map((x) => x.itemId).sort()).toEqual(["banner.beta", "banner.vip"]);
+    expect(inv.items.find((x) => x.itemId === "banner.01")!.revokedAt).not.toBeNull();
+    await client.query("select public.admin_set_flags($1, false)", [MEMBER]);
+    inv = (await one("select public.admin_inventory($1) as i", [MEMBER])).i as typeof inv;
+    expect(inv.items.filter((x) => !x.revokedAt).map((x) => x.itemId)).toEqual(["banner.beta"]);
+    await client.query("select public.admin_set_flags($1, true)", [MEMBER]); // VIP again brings the banner back
+    inv = (await one("select public.admin_inventory($1) as i", [MEMBER])).i as typeof inv;
+    expect(inv.items.filter((x) => !x.revokedAt).map((x) => x.itemId).sort()).toEqual(["banner.beta", "banner.vip"]);
+    await asUser(MEMBER);
+    await expectFail("select public.admin_inventory($1)", [MEMBER], /Only the owner or a co-owner/);
+    await expectFail("select public.admin_give_item($1, 'banner.02')", [MEMBER], /Only the owner or a co-owner/);
+    await asUser(OWNER);
+    const log = (await one("select public.get_admin_log($1) as l", [MEMBER])).l as { action: string }[];
+    expect(log.map((l) => l.action).filter((a) => ["rename", "inventory_add", "inventory_remove"].includes(a))).toEqual(["inventory_remove", "inventory_add", "rename", "rename"]);
+  });
 });

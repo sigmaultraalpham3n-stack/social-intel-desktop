@@ -27,6 +27,7 @@ describe("ipc validation", () => {
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
+      "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item",
     ].sort());
   });
   it("admin tools take only sane values", () => {
@@ -41,6 +42,11 @@ describe("ipc validation", () => {
     expect(parseIpcRequest("admin:send-message", { userId: null, title: "Hi", body: "Hello all" })).toEqual({ userId: null, title: "Hi", body: "Hello all" });
     expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "", body: "x" })).toThrow();
     expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "x", body: "y".repeat(1001) })).toThrow();
+    expect(parseIpcRequest("admin:rename", { userId: id, name: "trend.fox", message: "Rule 2" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trend fox!", message: "Rule 2" })).toThrow();
+    expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trendfox", message: " " })).toThrow();
+    expect(parseIpcRequest("admin:give-item", { userId: id, itemId: "banner.vip" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:give-item", { userId: id, itemId: "drop table" })).toThrow();
   });
   it("profile changes take only well-formed values", () => {
     expect(parseIpcRequest("profile:act", { action: "username", name: "Trend.Fox" })).toBeTruthy();
