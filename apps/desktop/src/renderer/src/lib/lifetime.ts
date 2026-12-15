@@ -44,14 +44,15 @@ export function streaks(days: UsageDay[], today: string): { longest: number; cur
 }
 
 /**
- * Levels (2026-12-15 retune for short sessions). Each level takes a little longer than the one before, but never more
- * than an hour: L1 -> L2 takes 90 seconds, L2 -> L3 2 minutes, L3 -> L4 5 minutes, then 8, 12, 15, 20, 25, 30, 35, 40,
- * 45, 50, 55 and 60 minutes per level from there on. Achievements add half or whole levels on top (see `boost`).
+ * Levels (2026-12-15 retune for short sessions). Each level takes a little longer than the one before:
+ * L1 -> L2 takes 90 seconds, L2 -> L3 2 minutes, L3 -> L4 5 minutes, then 8, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55,
+ * 60 minutes, and after that 3 minutes more per level, never more than 3 hours (level 10 after about 2 hours in the app,
+ * 20 after about 11, 40 after about 46). Achievements add half or whole levels on top (see `boost`).
  */
 const GAPS = [1.5, 2, 5, 8, 12, 15, 20, 25, 30, 35, 40, 45, 50, 55];
-const GAP_CAP = 60;
+const GAP_CAP = 180;
 /** Minutes of in-use time it takes to go from level n to n+1. */
-export const levelGap = (n: number) => (n >= 1 && n <= GAPS.length ? GAPS[n - 1]! : GAP_CAP);
+export const levelGap = (n: number) => (n >= 1 && n <= GAPS.length ? GAPS[n - 1]! : Math.min(GAP_CAP, 60 + 3 * (n - GAPS.length - 1)));
 /** In-use minutes at which level n starts (without achievement boosts). L1 = 0, L2 = 1.5, L3 = 3.5, L4 = 8.5. */
 export function levelStart(n: number): number {
   let m = 0;
