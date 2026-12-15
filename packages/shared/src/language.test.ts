@@ -25,6 +25,7 @@ describe("englishVerdict", () => {
     expect(englishVerdict("Bu oyun çok zor")).toBe("foreign");
     expect(englishVerdict("Trận đấu hay nhất tuần này")).toBe("foreign");
     expect(englishVerdict("Jugando con amigos")).toBe("foreign");
+    expect(englishVerdict("Reagindo aos melhores momentos da semana")).toBe("foreign");
   });
 
   it("keeps English titles that borrow a foreign word or name", () => {
