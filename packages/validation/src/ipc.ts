@@ -158,6 +158,11 @@ export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 /** emailed: the email went out. saved: stored in the database, email not set up or failed (it will be in the list). */
 export interface FeedbackResult { id: number; status: "emailed" | "saved"; subject: string }
 
+/** Last Discover reset (owner / co-owner only). `by` is a name, "Owner" or an email. */
+export interface DiscoverResetInfo { at: string; by: string | null; items: number | null; topics: number | null }
+/** collecting = false when cloud collection is paused (nothing refills until it's resumed). */
+export interface DiscoverResetResult { at: string; items: number; topics: number; collecting: boolean }
+
 export const ALERT_KINDS = ["new_emerging", "rapid_growth", "saved_topic"] as const;
 export type AlertKind = (typeof ALERT_KINDS)[number];
 
@@ -184,6 +189,9 @@ export const ipcSchemas = {
   "settings:set": localSettingsSchema.partial().strict(),
   "monitoring:get": z.undefined(),
   "monitoring:set": z.object({ enabled: z.boolean() }).strict(),
+  "discover:reset-info": z.undefined(),
+  // The confirm word is checked here too, so a stray call can't wipe Discover.
+  "discover:reset": z.object({ confirm: z.literal("RESET") }).strict(),
   "schedule:get": z.undefined(),
   "schedule:set": z.object({ job: z.enum(SCHEDULED_JOBS), everyMinutes: z.number().int().min(30).max(1440) }).strict(),
   "update:check": z.undefined(),
@@ -255,6 +263,8 @@ export interface IpcResponses {
   "settings:set": LocalSettings;
   "monitoring:get": { enabled: boolean };
   "monitoring:set": { enabled: boolean };
+  "discover:reset-info": DiscoverResetInfo | null;
+  "discover:reset": DiscoverResetResult;
   "schedule:get": JobSchedule[];
   "schedule:set": JobSchedule[];
   "update:check": UpdateInfo;

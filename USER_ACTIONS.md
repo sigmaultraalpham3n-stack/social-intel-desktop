@@ -2,6 +2,29 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Cut foreign content and reset (2026-12-15)
+
+### ☐ A38. Merge the three pull requests, in order — free
+On github.com > social-intel-desktop > **Pull requests**, open each one, click **Merge pull request** > **Confirm merge**, in this order:
+1. "Scan mostly North America and cut foreign content"
+2. "English only filter on the Discover tabs"
+3. "Start Discover fresh button (owner and co-owners)"
+Each one builds on the one before, so merging out of order shows extra changes.
+
+### ☐ A39. Update the cloud backend — free
+Open a **new** PowerShell window and run these one line at a time:
+```
+cd C:\Users\Katie\Claude\social-intel-desktop
+git checkout main
+git pull
+pnpm.cmd install
+node scripts/deploy-backend.mjs
+```
+The stricter North America filter starts with the next collection (within the hour). Old foreign items fade out within about a day, or press the reset button after A40.
+
+### ☐ A40. Publish 0.2.2 — free
+social-intel-desktop > **Actions** > **Release** (left) > **Run workflow** > **Run workflow**. Wait for the green tick (about 10 minutes). Everyone's app offers the update. Then Settings > **Start Discover fresh** > **Reset Discover…** > **Yes, start fresh** if you want a clean slate straight away.
+
 ## Trendscope rename and website (2026-12-14)
 
 ### ☐ A33. Rename the download repo to trendscope — free
