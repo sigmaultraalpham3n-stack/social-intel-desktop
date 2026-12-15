@@ -2,6 +2,18 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Downtime (2026-12-15, app 0.3.5)
+
+### ☐ A55. Update the backend so Downtime works, then release 0.3.5 — free, about 5 minutes
+After the pull request "Downtime: pause any page or feature while it's being fixed" is merged, open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+It ends with "Done" and no red errors. This adds the Downtime table and updates the Google, TikTok, feedback and request-access functions so they refuse paused flows. Then release 0.3.5 the usual way (GitHub > Actions > Release). The Downtime menu shows in the sidebar for you and co-owners once you're on 0.3.5; pauses then reach everyone on 0.3.5 or newer within about 20 seconds, with no further updates.
+
 ## Scan more content (2026-12-15, app 0.3.4)
 
 ### ☐ A53. Update the backend so the wider scan starts — free, about 5 minutes

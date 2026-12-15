@@ -105,6 +105,11 @@ const api: DesktopApi = {
     vipPayments: (userId) => ipcRenderer.invoke("admin:vip-payments", userId ? { userId } : {}) as Promise<IpcResponses["admin:vip-payments"]>,
     setDiscordInvite: (link) => ipcRenderer.invoke("admin:discord-invite", { link }) as Promise<IpcResponses["admin:discord-invite"]>,
   },
+  downtime: {
+    status: () => ipcRenderer.invoke("downtime:status") as Promise<IpcResponses["downtime:status"]>,
+    set: (feature, on, note, label) => ipcRenderer.invoke("admin:set-downtime", { feature, on, ...(note !== undefined ? { note } : {}), ...(label ? { label } : {}) }) as Promise<IpcResponses["admin:set-downtime"]>,
+    history: () => ipcRenderer.invoke("admin:downtime-history") as Promise<IpcResponses["admin:downtime-history"]>,
+  },
   community: {
     links: () => ipcRenderer.invoke("community:links") as Promise<IpcResponses["community:links"]>,
     openDiscord: () => ipcRenderer.invoke("community:open-discord") as Promise<IpcResponses["community:open-discord"]>,

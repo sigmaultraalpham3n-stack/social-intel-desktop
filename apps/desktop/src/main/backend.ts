@@ -248,7 +248,11 @@ export async function connectYouTube(): Promise<{ opened: boolean }> {
     headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY },
   });
   if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
-  if (res.status === 503) throw new Error("YouTube Analytics sign-in isn't switched on yet. The owner needs to finish the Google setup step.");
+  if (res.status === 503) {
+    // Downtime pauses come back as 503 with their own words; otherwise Google isn't set up yet.
+    const out = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(out.error && /being fixed/.test(out.error) ? out.error : "YouTube Analytics sign-in isn't switched on yet. The owner needs to finish the Google setup step.");
+  }
   if (!res.ok) throw new Error(`YouTube connect failed (HTTP ${res.status})`);
   const { url } = (await res.json()) as { url?: string };
   if (typeof url !== "string" || !url.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) throw new Error("Unexpected sign-in URL");
@@ -264,7 +268,10 @@ export async function connectTikTok(): Promise<{ opened: boolean }> {
     method: "POST",
     headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY },
   });
-  if (!res.ok) throw new Error(`TikTok connect failed (HTTP ${res.status})`);
+  if (!res.ok) {
+    const out = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(out.error && /being fixed/.test(out.error) ? out.error : `TikTok connect failed (HTTP ${res.status})`);
+  }
   const { url } = (await res.json()) as { url?: string };
   if (typeof url !== "string" || !url.startsWith("https://www.tiktok.com/v2/auth/authorize/")) throw new Error("Unexpected sign-in URL");
   await shell.openExternal(url);

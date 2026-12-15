@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { SavedEntityType } from "@sid/validation";
+import { usePause } from "./downtime";
 
 interface SavedCtx { has(type: SavedEntityType, id: string): boolean; toggle(type: SavedEntityType, id: string): void }
 
@@ -34,11 +35,12 @@ const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-
 /** Star toggle. Renders nothing for rows without a real id. */
 export function Star({ type, id, size = 18 }: { type: SavedEntityType; id: unknown; size?: number }) {
   const { has, toggle } = useSaved();
+  const pause = usePause("saved.star");
   if (typeof id !== "string" || !isUuid(id)) return null;
   const on = has(type, id);
   return (
-    <button className={`star${on ? " on" : ""}`} onClick={(e) => { e.stopPropagation(); toggle(type, id); }}
-      title={on ? "Remove from Saved" : "Save"} aria-label={on ? "Remove from Saved" : "Save"} aria-pressed={on}>
+    <button className={`star${on ? " on" : ""}`} disabled={pause !== null} onClick={(e) => { e.stopPropagation(); toggle(type, id); }}
+      title={pause ? `Saving is being fixed: back soon${pause.note ? `. ${pause.note}` : ""}` : on ? "Remove from Saved" : "Save"} aria-label={on ? "Remove from Saved" : "Save"} aria-pressed={on}>
       <svg width={size} height={size} viewBox="0 0 24 24" fill={on ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.8} strokeLinejoin="round">
         <path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" />
       </svg>

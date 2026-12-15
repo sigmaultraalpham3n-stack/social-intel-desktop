@@ -9,6 +9,7 @@ import { BarList, Donut, Gauge, Histogram, RadialBars, ScoreRing, Sparkline, Str
 import { Status, open } from "./common";
 import { SinceLastVisit } from "../components/SinceLastVisit";
 import { DiscordStrip } from "./CommunityViews";
+import { Paused } from "../lib/downtime";
 
 type Items = { view: "items"; rows: Row[] };
 type Genres = { view: "genres"; rows: Row[] };
@@ -222,7 +223,7 @@ export function Overview({ go, unread = 0 }: { go(section: string): void; unread
           )}
         </Card>
       </div>
-      <DiscordStrip />
+      <Paused feature="overview.discord" compact><DiscordStrip /></Paused>
       <p className="faint tiny" style={{ marginTop: 14 }}>Scores last computed {timeAgo(rows[0]?.["computed_at"])}. All figures come from your own collected data; nothing is estimated or filled in.</p>
     </div>
   );

@@ -5,6 +5,7 @@ import { Avatar } from "../components/Avatar";
 import { Icon } from "../components/Icons";
 import { displayName, shrinkPicture, useProfile } from "../lib/profile";
 import { play } from "../lib/sound";
+import { Paused } from "../lib/downtime";
 
 export type EditorTab = "name" | "picture" | "banner";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric" });
@@ -28,8 +29,8 @@ export function ProfileEditor({ email, onClose, start = "name", extraTabs = [] }
           <div className="seg profile-tabs" role="tablist">
             {tabs.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
           </div>
-          {tab === "name" && <UsernameForm email={email} />}
-          {tab === "picture" && <PictureForm email={email} />}
+          {tab === "name" && <Paused feature="profile.username" compact><UsernameForm email={email} /></Paused>}
+          {tab === "picture" && <Paused feature="profile.picture" compact><PictureForm email={email} /></Paused>}
           {extraTabs.find((t) => t.id === tab)?.render()}
         </>
       )}

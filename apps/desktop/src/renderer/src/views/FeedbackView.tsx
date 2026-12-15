@@ -5,6 +5,7 @@ import { Card } from "../components/ui";
 import { Icon } from "../components/Icons";
 import { play } from "../lib/sound";
 import { DiscordProblemNote } from "./CommunityViews";
+import { Paused } from "../lib/downtime";
 
 const FEEDBACK_KINDS: FeedbackKind[] = ["idea", "bug", "other"];
 
@@ -39,6 +40,7 @@ export function FeedbackView() {
 
   return (
     <div className="bento">
+      <Paused feature="feedback.send" compact span={7}>
       <Card span={7} i={0} title="Send feedback" icon="feedback" sub="Goes straight to the owner's email. Each message is reviewed before anything is changed.">
         <div className="seg" role="radiogroup" aria-label="Feedback type" style={{ marginBottom: 12 }}>
           {FEEDBACK_KINDS.map((k) => (
@@ -47,7 +49,7 @@ export function FeedbackView() {
             </button>
           ))}
         </div>
-        {kind === "bug" && <DiscordProblemNote />}
+        {kind === "bug" && <Paused feature="overview.discord" compact><DiscordProblemNote /></Paused>}
         <div className="faint small" style={{ marginBottom: 8 }}>{KIND[kind].hint}</div>
         <textarea className="feedback-text" aria-label="Your message" placeholder="Write your message here…" value={message} maxLength={4000}
           onChange={(e) => setMessage(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && e.ctrlKey && valid && !busy) send(); }} />
@@ -60,6 +62,7 @@ export function FeedbackView() {
         </div>
         {error && <div className="small" style={{ color: "var(--warn)", marginTop: 10 }}>{error}</div>}
       </Card>
+      </Paused>
       <Card span={5} i={1} title="Sent this session" icon="clock" sub="Kept in the app's database too, so nothing is lost.">
         {sent.length === 0 && <div className="faint small">Nothing sent yet.</div>}
         {sent.map((r) => (

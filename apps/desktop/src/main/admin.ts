@@ -2,6 +2,7 @@ import { shell } from "electron";
 import { DISCORD_INVITE_RE } from "@sid/validation";
 import type { AdminInventory, AdminIpcResponses, CommunityLinks, BulkGiveResult, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
+import { downtimeHistory, downtimeStatus, setDowntime } from "./downtime";
 
 /**
  * Owner and co-owner tools (Records tab, strikes, VIP, beta, private notes; migration 000050). The database checks the
@@ -258,6 +259,9 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     if (error) fail("inventory", error.message);
     return inventory(userId);
   },
+  "downtime:status": async () => downtimeStatus(),
+  "admin:set-downtime": async ({ feature, on, note, label }) => setDowntime(feature, on, note, label),
+  "admin:downtime-history": async () => downtimeHistory(),
   "me:dismiss-message": async ({ id }) => {
     const { error } = await db().rpc("dismiss_message", { p_id: id });
     if (error) throw new Error(error.message);

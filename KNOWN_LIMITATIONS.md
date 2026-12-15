@@ -1,5 +1,11 @@
 # Known Limitations
 
+## Downtime (2026-12-15)
+- Copies of the app older than 0.3.5 don't know about Downtime: they show paused pages normally. Their Google and TikTok linking, feedback and access requests are still refused by the server once the backend is updated.
+- A pause reaches open apps within about 20 seconds (when the window is in view; straight away when it gets focus or the page changes), not instantly.
+- If the app can't reach the server, it keeps the last pauses it knew about; with no internet nothing new is paused or brought back until it reconnects.
+- Viewing data that's already loaded (lists, charts) is blocked only in the app; the database doesn't refuse reads for paused pages.
+
 ## Wide scan and storage (2026-12-15)
 - YouTube discovery without search.list can only find channels that appear in the US/CA charts or are featured by those channels; brand-new channels show up once they chart or get featured.
 - Channel feeds list a channel's latest 15 uploads; very busy channels can post more than 15 between reads (busy channels are read every 2 hours).

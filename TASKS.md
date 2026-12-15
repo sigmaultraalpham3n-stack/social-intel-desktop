@@ -1,5 +1,12 @@
 # Tasks
 
+## Downtime (2026-12-15, thread "Add owner Downtime controls")
+- [x] Downtime menu (owner and co-owners): a switch and note for the whole app, every page, parts of pages and every account-linking flow
+- [x] "Being fixed" cover with the note, live for everyone without an update; paused actions refused in the app and in the Edge Functions
+- [x] Records > Downtime history (and the Activity log)
+- [ ] Jackson: deploy the backend and release 0.3.5 (USER_ACTIONS A55)
+- [ ] Standing: every new feature gets a Downtime entry (see CLAUDE.md)
+
 ## Scan more content (2026-12-15, thread "Scale up content scanning")
 - [x] YouTube wide scan via channel feeds + videos.list batches, charts paginated, Twitch 800 streams
 - [x] Automatic pruning + storage report, brakes on quota and database size

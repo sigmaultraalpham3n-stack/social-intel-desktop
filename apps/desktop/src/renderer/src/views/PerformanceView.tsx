@@ -8,6 +8,7 @@ import { platformColor } from "../lib/colors";
 import { NA, fmtNum, num, timeAgo, TYPE_LABEL } from "../lib/format";
 import { Status, open } from "./common";
 import { VideoDetail } from "./VideoDetail";
+import { Paused } from "../lib/downtime";
 import { engagementRate, fmtWatch, interactions, totals } from "../lib/videoStats";
 
 type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[]; link: { youtubeHandle: string | null; youtubeError: string | null } };
@@ -55,10 +56,11 @@ export function PerformanceView() {
   return (
     <div className="bento">
       <Card span={12} i={0} title="Your accounts" sub="Link your own channels to see your numbers here. Only you can see them."
-        right={(link.youtubeHandle || tiktok) ? <button className="btn" disabled={busy !== null} onClick={refresh}>{busy === "refresh" ? "Checking…" : "Check now"}</button> : undefined}>
+        right={(link.youtubeHandle || tiktok) ? <Paused feature="link.refresh" label="Check now" inline><button className="btn" disabled={busy !== null} onClick={refresh}>{busy === "refresh" ? "Checking…" : "Check now"}</button></Paused> : undefined}>
         <div className="link-grid">
           <div className="link-box">
             <div className="link-head"><PlatformTag id="youtube" /> <b>YouTube</b></div>
+            <Paused feature="link.youtube-channel" compact>
             {link.youtubeHandle ? (
               <>
                 <p className="small" style={{ margin: "6px 0" }}>Linked: <b>{link.youtubeHandle}</b>{youtube ? ` · synced ${timeAgo(youtube["last_sync_at"])}` : " · first check running"}</p>
@@ -71,8 +73,10 @@ export function PerformanceView() {
                 <button className="btn primary" type="submit" disabled={busy !== null || !handle.trim()}>{busy === "link" ? "Linking…" : "Link"}</button>
               </form>
             )}
+            </Paused>
             <p className="faint small" style={{ margin: "6px 0 0" }}>Type your channel handle (it starts with @ and is shown under your channel name on YouTube). No sign-in needed: only public numbers are read.</p>
             <div style={{ borderTop: "1px dashed var(--border)", marginTop: 10, paddingTop: 10 }}>
+              <Paused feature="link.youtube-analytics" compact>
               {analyticsOk ? (
                 <p className="small" style={{ margin: 0 }}>YouTube Analytics: <b>connected</b> · watch time, retention and per-video stats are on.</p>
               ) : (
@@ -81,11 +85,13 @@ export function PerformanceView() {
                   <button className="btn primary" onClick={connectYouTube}>{analyticsLinked ? "Reconnect YouTube Analytics" : "Connect YouTube Analytics"}</button>
                 </>
               )}
+              </Paused>
               <p className="faint small" style={{ margin: "6px 0 0" }}>Read-only Google sign-in on Google's own page. The app never sees your password and can't upload or change anything.</p>
             </div>
           </div>
           <div className="link-box">
             <div className="link-head"><PlatformTag id="tiktok" /> <b>TikTok</b></div>
+            <Paused feature="link.tiktok" compact>
             {tiktok ? (
               <>
                 <p className="small" style={{ margin: "6px 0" }}>Connected: <b>@{String(tiktok["handle"] ?? "your account")}</b>{tiktok["status"] !== "active" ? " · needs reconnecting" : ""}</p>
@@ -97,6 +103,7 @@ export function PerformanceView() {
             ) : (
               <button className="btn primary" onClick={connect}>Connect TikTok</button>
             )}
+            </Paused>
             <p className="faint small" style={{ margin: "6px 0 0" }}>You sign in on TikTok's own page in your browser. The app never sees your TikTok password and can't post or change anything.</p>
             {connecting && <p className="faint small">{connecting}</p>}
           </div>
@@ -187,7 +194,7 @@ export function PerformanceView() {
                       <td className="num">{pct === null ? NA : `${pct.toFixed(0)}%`}</td>
                       <td className="faint small">{timeAgo(c["published_at"])}</td>
                     </tr>
-                    {expanded === id && <tr className="expand"><td colSpan={7}><VideoDetail video={c} analyticsLinked={analyticsOk} /></td></tr>}
+                    {expanded === id && <tr className="expand"><td colSpan={7}><Paused feature="performance.videos" compact><VideoDetail video={c} analyticsLinked={analyticsOk} /></Paused></td></tr>}
                   </Fragment>
                 );
               })}

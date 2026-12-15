@@ -691,3 +691,35 @@ button.guide-page:hover { background: var(--accent-soft); }
 .theme-tile.locked .theme-dots { margin-right: 10px; }
 .theme-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--accent); background: var(--accent-soft); font-size: 12.5px; }
 .theme-confirm > span { flex: 1; }
+
+/* Downtime: the "being fixed" cover that replaces a paused page, card or button */
+.downtime-cover { display: flex; gap: 18px; align-items: flex-start; padding: 28px; max-width: 680px; border: 1px solid color-mix(in srgb, var(--warn) 45%, var(--border)); background: linear-gradient(135deg, color-mix(in srgb, var(--warn) 10%, var(--surface)), var(--surface)); }
+.downtime-cover.compact { padding: 14px 16px; gap: 12px; max-width: none; }
+.downtime-icon { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 14px; color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.downtime-cover.compact .downtime-icon { width: 34px; height: 34px; border-radius: 10px; }
+.downtime-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.downtime-body p { margin: 0; }
+.downtime-title { font-size: 18px; font-weight: 700; }
+.downtime-cover.compact .downtime-title { font-size: 14px; }
+.downtime-note { margin: 6px 0 2px; padding: 8px 12px; border-left: 3px solid var(--warn); border-radius: 6px; background: var(--surface-2); font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.downtime-pill { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); border: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); white-space: nowrap; }
+.nav-paused { margin-left: auto; display: inline-grid; place-items: center; color: var(--warn); }
+.star:disabled { opacity: .35; cursor: not-allowed; }
+
+/* Downtime menu */
+.dt-toolbar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+.dt-toolbar input { width: 300px; }
+.dt-group { margin-top: 16px; }
+.dt-group-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text-3); margin-bottom: 6px; }
+.dt-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; align-items: center; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 6px; background: var(--surface); }
+.dt-row.paused { border-color: color-mix(in srgb, var(--warn) 55%, var(--border)); background: color-mix(in srgb, var(--warn) 7%, var(--surface)); }
+.dt-row.whole { border-style: dashed; }
+.dt-main { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dt-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dt-badge { display: inline-flex; align-items: center; gap: 4px; color: var(--warn); }
+.dt-actions { display: flex; gap: 8px; }
+.dt-note, .dt-form { grid-column: 1 / -1; }
+.dt-form textarea { width: 100%; min-height: 64px; resize: vertical; }
+.dt-form-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 6px; }
+.rec-log li.dt-log-on { border-left: 3px solid var(--warn); }
+.rec-log li.dt-log-off { border-left: 3px solid var(--good); }

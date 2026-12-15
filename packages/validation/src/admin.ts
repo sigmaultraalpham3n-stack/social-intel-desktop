@@ -129,7 +129,21 @@ export const adminIpcSchemas = {
   "community:links": z.undefined(),
   "community:open-discord": z.undefined(),
   "admin:discord-invite": z.object({ link: discordInvite }).strict(),
+  "downtime:status": z.undefined(),
+  "admin:set-downtime": z.object({
+    feature: z.string().regex(/^[a-z][a-z0-9.-]{0,59}$/),
+    on: z.boolean(),
+    note: z.string().trim().max(500).optional(),
+    label: z.string().trim().max(80).optional(),
+  }).strict(),
+  "admin:downtime-history": z.undefined(),
 } as const;
+
+/** What's paused right now (Downtime). isAdmin = this login can see past the cover and change pauses. */
+export interface DowntimeStatus {
+  isAdmin: boolean;
+  paused: { feature: string; note: string | null; since: string; by: string | null }[];
+}
 
 export interface AdminIpcResponses {
   "admin:records": Records;
@@ -156,6 +170,10 @@ export interface AdminIpcResponses {
   "community:links": CommunityLinks | null;
   "community:open-discord": { opened: boolean };
   "admin:discord-invite": CommunityLinks | null;
+  /** null when the backend isn't reachable or not updated yet (nothing is treated as paused). */
+  "downtime:status": DowntimeStatus | null;
+  "admin:set-downtime": DowntimeStatus;
+  "admin:downtime-history": AdminLogEntry[];
 }
 
 /** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */
@@ -191,4 +209,7 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   rollout_person_add: "Sent them an update early",
   rollout_person_remove: "Took them off an early update",
   set_discord_invite: "Changed the Discord invite link",
+  downtime_on: "Put in Downtime",
+  downtime_off: "Brought back from Downtime",
+  downtime_note: "Changed the Downtime note",
 };

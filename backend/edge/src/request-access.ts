@@ -1,4 +1,4 @@
-import { env, json, logger, serve, serviceClient } from "./runtime";
+import { downtimePause, env, json, logger, pausedMessage, serve, serviceClient } from "./runtime";
 
 /**
  * "Request access" on the sign-in screen (no account needed). Creates a login with the password the person chose,
@@ -41,6 +41,8 @@ serve(async (req) => {
   if (!name) return json(400, { error: "Type your name so the owner knows who you are." });
 
   const db = serviceClient();
+  const paused = await downtimePause(db, ["link.request-access"]);
+  if (paused) return json(503, { error: pausedMessage("Requesting access", paused.note) });
   const { data: waiting, error: we } = await db.rpc("svc_waiting_requests");
   if (we) return json(404, { error: "Requests aren't open yet." });
   if (Number(waiting) >= 200) return json(429, { error: "Too many people are waiting right now. Try again in a day or two." });

@@ -36,6 +36,13 @@ export function describeLog(l: AdminLogEntry): string {
     else if (typeof d["count"] === "number") bits.push(`${d["count"]} item${d["count"] === 1 ? "" : "s"}`);
     if (names.length) bits.push(names.join(", ") + more);
   }
+  if (l.action.startsWith("downtime_")) {
+    const what = typeof d["label"] === "string" && d["label"] ? d["label"] : typeof d["feature"] === "string" ? d["feature"] : "a feature";
+    let t = `${base}: ${what}`;
+    if (l.action === "downtime_off" && typeof d["minutes"] === "number") t += ` (was paused ${fmtDuration(d["minutes"])})`;
+    if (typeof d["note"] === "string" && d["note"]) t += ` · note: "${d["note"]}"`;
+    return t;
+  }
   let s = bits.length ? `${base} (${bits.join(", ")})` : base;
   if (typeof d["reason"] === "string" && d["reason"]) s += `: "${d["reason"]}"`;
   return s;
@@ -49,7 +56,7 @@ export function RecordsView() {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [openId, setOpenId] = useState<string | null>(null);
-  const [tab, setTab] = useState<"people" | "give" | "messages" | "payments" | "activity">("people");
+  const [tab, setTab] = useState<"people" | "give" | "messages" | "payments" | "downtime" | "activity">("people");
   const load = () => void window.desktop.admin.records().then((r) => { setRec(r); setError(null); }).catch((e: Error) => setError(clean(e)));
   useEffect(() => { if (isAdmin) load(); }, [isAdmin]);
 
@@ -81,6 +88,7 @@ export function RecordsView() {
           <button className={tab === "give" ? "on" : ""} onClick={() => setTab("give")}>Give items</button>
           <button className={tab === "messages" ? "on" : ""} onClick={() => setTab("messages")}>Messages</button>
           <button className={tab === "payments" ? "on" : ""} onClick={() => setTab("payments")}>Payments</button>
+          <button className={tab === "downtime" ? "on" : ""} onClick={() => setTab("downtime")}>Downtime</button>
           <button className={tab === "activity" ? "on" : ""} onClick={() => setTab("activity")}>Activity</button>
         </div>}>
         {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
@@ -127,6 +135,7 @@ export function RecordsView() {
         {tab === "give" && <BulkGive people={people} onDone={load} />}
         {tab === "messages" && <MessagesAdmin people={people} />}
         {tab === "payments" && <PaymentsAdmin />}
+        {tab === "downtime" && <DowntimeLog />}
         {tab === "activity" && <ActivityLog />}
       </Card>
     </div>
@@ -291,7 +300,27 @@ function ActivityLog() {
     <ul className="rec-log wide">
       {log.map((l) => (
         <li key={l.id}>
-          <span><b>{l.target ?? (l.action === "bulk_give" ? "Many people" : "(removed)")}</b> · {describeLog(l)}</span>
+          <span><b>{l.target ?? (l.action === "bulk_give" ? "Many people" : l.action.startsWith("downtime_") ? "Downtime" : "(removed)")}</b> · {describeLog(l)}</span>
+          <span className="faint tiny">{dateTime(l.at)}{l.actor ? ` · by ${l.actor}` : ""}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Records > Downtime: every pause, note change and un-pause, with who did it and when. */
+function DowntimeLog() {
+  const [log, setLog] = useState<AdminLogEntry[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => { void window.desktop.downtime.history().then(setLog).catch((e: Error) => { setError(clean(e)); setLog([]); }); }, []);
+  if (log === null) return <div className="faint small">Loading…</div>;
+  if (error) return <div className="small" style={{ color: "var(--warn)" }}>{error}</div>;
+  if (!log.length) return <Empty height={80}>Nothing has been put in Downtime yet. Every pause, note change and un-pause from the Downtime menu shows up here.</Empty>;
+  return (
+    <ul className="rec-log wide">
+      {log.map((l) => (
+        <li key={l.id} className={l.action === "downtime_on" ? "dt-log-on" : l.action === "downtime_off" ? "dt-log-off" : ""}>
+          <span>{describeLog(l)}</span>
           <span className="faint tiny">{dateTime(l.at)}{l.actor ? ` · by ${l.actor}` : ""}</span>
         </li>
       ))}

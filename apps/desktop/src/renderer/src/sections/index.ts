@@ -32,5 +32,6 @@ export const SECTIONS: SectionDef[] = [
   { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background, people and account" },
   { id: "records", label: "Records", group: "System", icon: "▤", adminOnly: true, blurb: "Owner and co-owners only: every account, its usernames, VIP, beta, strikes and history" },
   { id: "updates", label: "Updates", group: "System", icon: "↑", adminOnly: true, blurb: "Owner and co-owners only: when each new version reaches beta testers, picked people and everyone" },
+  { id: "downtime", label: "Downtime", group: "System", icon: "⚒", adminOnly: true, blurb: "Owner and co-owners only: pause any page or feature (account linking included) while it's being fixed" },
   { id: "lifetime", label: "Lifetime", group: "System", icon: "♛", blurb: "Your all-time profile: time in the app, streaks, achievements and your channels' lifetime stats" },
 ];
