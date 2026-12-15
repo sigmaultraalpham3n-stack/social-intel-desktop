@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, type DiscoverResetInfo, type DiscoverResetResult, retentionPoints } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -147,6 +147,16 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
         link: { youtubeHandle: strOrNull(l?.["youtube_handle"]), youtubeError: strOrNull(l?.["youtube_error"]) },
       };
     }
+    case "own_video": {
+      const [hist, va] = await Promise.all([
+        d.from("v_own_video_history").select("observed_at, views, likes, comments, shares").eq("item_id", q.itemId).order("observed_at").limit(1000),
+        d.from("own_video_analytics").select("retention, retention_at").eq("item_id", q.itemId).maybeSingle(),
+      ]);
+      fail("video history", hist.error);
+      // own_video_analytics arrives with migration 20261215000101: before that, no retention curve.
+      const a = (va.error ? null : va.data) as Row | null;
+      return { view: "own_video", history: hist.data ?? [], retention: retentionPoints(a?.["retention"]), retentionAt: strOrNull(a?.["retention_at"]) };
+    }
     case "item_history": {
       const since = new Date(Date.now() - 14 * 86400_000).toISOString();
       const [scores, obs] = await Promise.all([
@@ -228,6 +238,23 @@ export async function runQuery(q: DataQuery): Promise<DataResult> {
   }
 }
 
+/** Asks the backend for a one-time Google sign-in link (YouTube Analytics, read-only) and opens it in the browser. */
+export async function connectYouTube(): Promise<{ opened: boolean }> {
+  const { data } = await db().auth.getSession();
+  if (!data.session || !URL_ || !KEY) throw new Error("Not signed in");
+  const res = await fetch(`${URL_}/functions/v1/google-oauth`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${data.session.access_token}`, apikey: KEY },
+  });
+  if (res.status === 404) throw new Error("Needs the latest backend update (run the deploy step).");
+  if (res.status === 503) throw new Error("YouTube Analytics sign-in isn't switched on yet. The owner needs to finish the Google setup step.");
+  if (!res.ok) throw new Error(`YouTube connect failed (HTTP ${res.status})`);
+  const { url } = (await res.json()) as { url?: string };
+  if (typeof url !== "string" || !url.startsWith("https://accounts.google.com/o/oauth2/v2/auth?")) throw new Error("Unexpected sign-in URL");
+  await shell.openExternal(url);
+  return { opened: true };
+}
+
 /** Asks the backend for a one-time TikTok sign-in link (signed-in, approved person) and opens it in the browser. */
 export async function connectTikTok(): Promise<{ opened: boolean }> {
   const { data } = await db().auth.getSession();
@@ -299,6 +326,29 @@ export async function setAlertRule(kind: AlertKind, enabled: boolean): Promise<R
     : await t.insert({ kind, enabled });
   if (e2) throw new Error(`rules: ${e2.message}`);
   return alertRules();
+}
+
+/** Last Discover reset, for the owner / co-owner Settings card. Null for members or before the backend has 20261215031000. */
+export async function discoverResetInfo(): Promise<DiscoverResetInfo | null> {
+  const { data, error } = await db().rpc("discover_reset_info");
+  if (error) {
+    if (/could not find|does not exist/i.test(error.message)) return null;
+    throw new Error(`reset info: ${error.message}`);
+  }
+  const v = data as { at?: unknown; by?: unknown; items?: unknown; topics?: unknown } | null;
+  if (!v || typeof v.at !== "string") return null;
+  return { at: v.at, by: typeof v.by === "string" ? v.by : null, items: typeof v.items === "number" ? v.items : null, topics: typeof v.topics === "number" ? v.topics : null };
+}
+
+/** Wipes the Discover tabs and starts a fresh collection (public.reset_discover checks owner / co-owner). */
+export async function resetDiscover(): Promise<DiscoverResetResult> {
+  const { data, error } = await db().rpc("reset_discover");
+  if (error) {
+    if (/could not find|does not exist/i.test(error.message)) throw new Error("The cloud backend needs updating before Reset works (deploy the backend first).");
+    throw new Error(error.message);
+  }
+  const v = data as { at: string; items: number; topics: number; collecting: boolean };
+  return { at: v.at, items: v.items, topics: v.topics, collecting: v.collecting };
 }
 
 /** The cloud pause switch the collectors honour (app_state.monitoring_enabled; missing means on). */

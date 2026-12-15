@@ -760,5 +760,50 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       await client.query("select app.generate_alerts()");
       expect((await client.query("select owner_id from public.alerts where rule_kind = 'saved_topic'")).rows).toEqual([{ owner_id: VIEWER }]);
     });
+
+    it("Discover reset: owner and co-owners only, keeps saved, tracked and own items, once per 10 minutes", async () => {
+      await asService();
+      const newItem = async (ext: string, creator: string | null = null) => (await client.query<{ id: string }>(
+        "insert into public.content_items (platform_id, content_type, external_id, url, creator_id, last_seen_at) values ('youtube', 'video', $1, 'https://example.test/' || $1, $2, now()) returning id", [ext, creator])).rows[0]!.id;
+      const creator = (await client.query<{ id: string }>("insert into public.creators (platform_id, external_id) values ('youtube', 'TEST-tracked') returning id")).rows[0]!.id;
+      const plain = await newItem("TEST-plain");
+      const saved = await newItem("TEST-saved");
+      const tracked = await newItem("TEST-tracked-v", creator);
+      const own = await newItem("TEST-own");
+      await client.query("insert into public.tracked_accounts (owner_id, platform_id, input, creator_id) values ($1, 'youtube', '@test_tracked', $2)", [VIEWER, creator]);
+      await client.query("insert into public.saved_items (owner_id, entity_type, entity_id) values ($1, 'item', $2)", [VIEWER, saved]);
+      const acct = (await client.query<{ id: string }>("insert into public.connected_accounts (owner_id, platform_id, external_id, handle) values ($1, 'youtube', 'TEST-UC9', '@own') returning id", [OWNER])).rows[0]!.id;
+      await client.query("insert into public.own_content_observations (owner_id, account_id, item_id, views, observed_at) values ($1, $2, $3, 5, now())", [OWNER, acct, own]);
+      for (const id of [plain, saved, tracked, own]) {
+        await client.query("insert into public.item_scores (owner_id, item_id, computed_at, score, stage, confidence, components) values ($1, $2, now(), 50, 'established', 'moderate', '{}')", [OWNER, id]);
+      }
+      const topic = async (label: string) => (await client.query<{ id: string }>("insert into public.topics (owner_id, label) values ($1, $2) returning id", [OWNER, label])).rows[0]!.id;
+      const keptTopic = await topic("#kept");
+      await topic("#gone");
+      await client.query("insert into public.saved_items (owner_id, entity_type, entity_id) values ($1, 'topic', $2)", [CO, keptTopic]);
+
+      await asUser(VIEWER);
+      await expectFail("select public.reset_discover()", [], /only the owner or a co-owner/);
+      expect((await client.query("select public.discover_reset_info() as i")).rows[0].i).toBeNull();
+
+      await asUser(CO);
+      const r = (await client.query("select public.reset_discover() as r")).rows[0].r;
+      expect([r.items, r.topics, r.collecting]).toEqual([1, 1, true]);
+      expect((await client.query("select public.discover_reset_info() as i")).rows[0].i).toMatchObject({ by: "Co", items: 1, topics: 1 });
+      await expectFail("select public.reset_discover()", [], /less than 10 minutes ago/);
+
+      await asService();
+      const left = (await client.query<{ external_id: string }>("select external_id from public.content_items order by external_id")).rows.map((x) => x.external_id);
+      expect(left).toEqual(["TEST-own", "TEST-saved", "TEST-tracked-v"]);
+      expect((await client.query("select count(*)::int as n from public.item_scores")).rows[0].n).toBe(0);
+      expect((await client.query("select label from public.topics")).rows).toEqual([{ label: "#kept" }]);
+      expect((await client.query("select count(*)::int as n from cron.job where jobname = 'discover-reset-followup'")).rows[0].n).toBe(1);
+      // The follow-up waits ~4 minutes, then scores and removes itself; 30 minutes on it gives up.
+      await client.query("select app.discover_reset_followup()");
+      expect((await client.query("select count(*)::int as n from cron.job where jobname = 'discover-reset-followup'")).rows[0].n).toBe(1);
+      await client.query("update public.app_state set value = jsonb_set(value, '{at}', to_jsonb(now() - interval '5 minutes')) where key = 'discover_reset'");
+      await client.query("select app.discover_reset_followup()");
+      expect((await client.query("select count(*)::int as n from cron.job where jobname = 'discover-reset-followup'")).rows[0].n).toBe(0);
+    });
   });
 });
