@@ -4,7 +4,7 @@
 - [x] Privacy policy "Google user data" + Limited Use, homepage section, sign-in return page on the website
 - [x] Backend: GOOGLE_REDIRECT_URI so the consent screen shows the website, not supabase.co
 - [x] Guide with scope justifications and demo video steps (docs/integrations/GOOGLE_VERIFICATION.md)
-- [ ] Jackson: A55 (merge, Search Console, switch redirect, branding, record video, submit)
+- [ ] Jackson: A56 (merge, Search Console, switch redirect, branding, record video, submit)
 - [ ] Answer Google's Trust & Safety emails during review
 
 ## Scan more content (2026-12-15, thread "Scale up content scanning")

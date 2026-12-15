@@ -3,7 +3,7 @@
 ## Google verification prep (2026-12-15, branch claude/project-thread-jm4l7t, thread "Get Google to verify the app")
 - Edge: backend/edge/src/google-redirect.ts (+ test). google-oauth uses secret GOOGLE_REDIRECT_URI (https only) as the OAuth redirect URI for both the authorize link and the code exchange; unset = old Supabase address.
 - Website (trendscopeapp.github.io PR): oauth/google/index.html relays code/state/scope/error to the google-oauth function; homepage "Connect YouTube Analytics" section + FAQ + Privacy nav link; privacy.html "Google user data" section with Limited Use statement.
-- Guide docs/integrations/GOOGLE_VERIFICATION.md (USER_ACTIONS A55): Search Console URL-prefix HTML-file verification, switch redirect, branding, demo video shot list, scope justification texts.
+- Guide docs/integrations/GOOGLE_VERIFICATION.md (USER_ACTIONS A56): Search Console URL-prefix HTML-file verification, switch redirect, branding, demo video shot list, scope justification texts.
 - Open risk: Google may refuse github.io as an authorized domain ("Domain not found" reports). Fallback is a paid custom domain, needs Jackson's OK.
 
 ## Scan more content, stay under 500 MB (2026-12-15, branch claude/project-thread-bm29jw, app 0.3.4)
