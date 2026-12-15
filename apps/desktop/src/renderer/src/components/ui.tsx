@@ -1,23 +1,49 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { Icon } from "./Icons";
 import { platformColor } from "../lib/colors";
 import { PLATFORM_LABEL } from "../lib/format";
 
-export function Card({ title, sub, icon, right, className = "", span, i = 0, children, style }: {
+/** Remembers which collapsible cards are folded on this PC (localStorage ui.folded). */
+function readFolded(): Record<string, boolean> {
+  try { return JSON.parse(localStorage.getItem("ui.folded") ?? "{}") as Record<string, boolean>; } catch { return {}; }
+}
+export function useFolded(key: string | undefined, startFolded = false): [boolean, () => void] {
+  const [folded, setFolded] = useState(() => (key ? (readFolded()[key] ?? startFolded) : false));
+  const toggle = () => {
+    if (!key) return;
+    const next = !folded;
+    setFolded(next);
+    try { localStorage.setItem("ui.folded", JSON.stringify({ ...readFolded(), [key]: next })); } catch { /* storage full: keep it for this session */ }
+  };
+  return [folded, toggle];
+}
+
+export function Card({ title, sub, icon, right, className = "", span, i = 0, children, style, collapseKey }: {
   title?: ReactNode; sub?: ReactNode; icon?: string; right?: ReactNode; className?: string; span?: number; i?: number; children: ReactNode; style?: CSSProperties;
+  /** Makes the card fold up when its title is clicked; the key remembers the choice on this PC. */
+  collapseKey?: string;
 }) {
+  const [folded, toggle] = useFolded(collapseKey);
+  const titleEl = title && <div className="card-title">{icon && <span className="ico"><Icon name={icon} size={15} /></span>}{title}</div>;
   return (
-    <section className={`card ${span ? `span-${span}` : ""} ${className}`} style={{ ["--i" as string]: i, ...style }}>
+    <section className={`card ${span ? `span-${span}` : ""} ${className}${folded ? " folded" : ""}`} style={{ ["--i" as string]: i, ...style }}>
       {(title || right) && (
         <div className="card-head">
-          <div>
-            {title && <div className="card-title">{icon && <span className="ico"><Icon name={icon} size={15} /></span>}{title}</div>}
-            {sub && <div className="card-sub">{sub}</div>}
-          </div>
-          {right}
+          {collapseKey ? (
+            <button className="card-fold" onClick={toggle} aria-expanded={!folded} title={folded ? "Show" : "Hide"}>
+              <span className="card-fold-chev" aria-hidden><Icon name="chevronRight" size={14} /></span>
+              <div>{titleEl}{sub && !folded && <div className="card-sub">{sub}</div>}</div>
+            </button>
+          ) : (
+            <div>
+              {titleEl}
+              {sub && <div className="card-sub">{sub}</div>}
+            </div>
+          )}
+          {!folded && right}
         </div>
       )}
-      {children}
+      {!folded && children}
     </section>
   );
 }

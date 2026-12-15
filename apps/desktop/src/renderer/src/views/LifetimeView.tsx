@@ -114,7 +114,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
       <Channels go={go} />
 
       <Achievements list={ach} unlocked={unlocked} />
-      <Card span={4} i={11} title="Where your time goes" icon="platforms" sub="Minutes per page, all time.">
+      <Card span={4} i={11} title="Where your time goes" icon="platforms" collapseKey="lifetime.time" sub="Minutes per page, all time.">
         {slices.length ? (
           <div className="life-donut">
             <Donut slices={slices} size={190} thickness={20} center={<div><div className="life-donut-big">{fmtDuration(slices.reduce((a, x) => a + x.value, 0))}</div><div className="faint tiny">on pages</div></div>} />
@@ -154,7 +154,7 @@ function Inventory() {
   const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? id;
   const how: Record<string, string> = { drop: "Free drop", reward: "Achievement reward", special: "Special", unlock: "Unlocked", admin: "Given by staff" };
   return (
-    <Card span={12} i={12} title="Inventory" icon="gift" sub={`${banners.length} banner${banners.length === 1 ? "" : "s"} · ${profile.isVip ? "every theme (VIP)" : `${themes.length} theme${themes.length === 1 ? "" : "s"} unlocked, ${profile.themeUnlocksLeft ?? 0} unlock${profile.themeUnlocksLeft === 1 ? "" : "s"} left`}`}>
+    <Card span={12} i={12} title="Inventory" icon="gift" collapseKey="lifetime.inventory" sub={`${banners.length} banner${banners.length === 1 ? "" : "s"} · ${profile.isVip ? "every theme (VIP)" : `${themes.length} theme${themes.length === 1 ? "" : "s"} unlocked, ${profile.themeUnlocksLeft ?? 0} unlock${profile.themeUnlocksLeft === 1 ? "" : "s"} left`}`}>
       {profile.inventory.length ? (
         <div className="inv-grid">
           {profile.inventory.map((i) => (
@@ -177,7 +177,7 @@ function Achievements({ list, unlocked }: { list: Achievement[]; unlocked: numbe
     .sort((a, b) => Number(b.done) - Number(a.done) || b.progress - a.progress);
   const next = list.filter((a) => !a.done).sort((a, b) => b.progress - a.progress)[0];
   return (
-    <Card span={8} i={10} title="Achievements" icon="creators"
+    <Card span={8} i={10} title="Achievements" icon="creators" collapseKey="lifetime.achievements"
       sub={`${unlocked} of ${list.length} unlocked${next ? ` · closest next: ${next.label} (${Math.round(next.progress * 100)}%)` : " · all done!"}. Every one comes from your own real counts, and each adds half a level (big milestones a whole one).`}>
       <div className="life-ach-filters">
         <div className="seg" role="radiogroup" aria-label="Group">
