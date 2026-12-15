@@ -48,6 +48,10 @@ const api: DesktopApi = {
     get: () => ipcRenderer.invoke("monitoring:get") as Promise<IpcResponses["monitoring:get"]>,
     set: (enabled) => ipcRenderer.invoke("monitoring:set", { enabled }) as Promise<IpcResponses["monitoring:set"]>,
   },
+  discover: {
+    resetInfo: () => ipcRenderer.invoke("discover:reset-info") as Promise<IpcResponses["discover:reset-info"]>,
+    reset: () => ipcRenderer.invoke("discover:reset", { confirm: "RESET" }) as Promise<IpcResponses["discover:reset"]>,
+  },
   schedule: {
     get: () => ipcRenderer.invoke("schedule:get") as Promise<IpcResponses["schedule:get"]>,
     set: (job, everyMinutes) => ipcRenderer.invoke("schedule:set", { job, everyMinutes }) as Promise<IpcResponses["schedule:set"]>,

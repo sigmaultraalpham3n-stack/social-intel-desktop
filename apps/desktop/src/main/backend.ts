@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Logger } from "@sid/shared";
 import { accountKey, parseAccountInput, type TrackablePlatform } from "@sid/shared";
-import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, retentionPoints } from "@sid/validation";
+import { ALERT_KINDS, type AlertKind, type FeedbackKind, type FeedbackResult, type TrackedAddResult, type AuthStatus, type BudgetCap, type DataQuery, type DataResult, type JobSchedule, type Row, type SavedEntityType, type ScheduledJob, type UserRole, type PersonRole, type AccessRequest, type ViewerSummary, type ViewerDetails, type CloudLifetime, type UsageDay, type DiscoverResetInfo, type DiscoverResetResult, retentionPoints } from "@sid/validation";
 
 /**
  * Supabase access lives only in the main process. The renderer never sees keys or tokens; it asks for named,
@@ -326,6 +326,29 @@ export async function setAlertRule(kind: AlertKind, enabled: boolean): Promise<R
     : await t.insert({ kind, enabled });
   if (e2) throw new Error(`rules: ${e2.message}`);
   return alertRules();
+}
+
+/** Last Discover reset, for the owner / co-owner Settings card. Null for members or before the backend has 20261215031000. */
+export async function discoverResetInfo(): Promise<DiscoverResetInfo | null> {
+  const { data, error } = await db().rpc("discover_reset_info");
+  if (error) {
+    if (/could not find|does not exist/i.test(error.message)) return null;
+    throw new Error(`reset info: ${error.message}`);
+  }
+  const v = data as { at?: unknown; by?: unknown; items?: unknown; topics?: unknown } | null;
+  if (!v || typeof v.at !== "string") return null;
+  return { at: v.at, by: typeof v.by === "string" ? v.by : null, items: typeof v.items === "number" ? v.items : null, topics: typeof v.topics === "number" ? v.topics : null };
+}
+
+/** Wipes the Discover tabs and starts a fresh collection (public.reset_discover checks owner / co-owner). */
+export async function resetDiscover(): Promise<DiscoverResetResult> {
+  const { data, error } = await db().rpc("reset_discover");
+  if (error) {
+    if (/could not find|does not exist/i.test(error.message)) throw new Error("The cloud backend needs updating before Reset works (deploy the backend first).");
+    throw new Error(error.message);
+  }
+  const v = data as { at: string; items: number; topics: number; collecting: boolean };
+  return { at: v.at, items: v.items, topics: v.topics, collecting: v.collecting };
 }
 
 /** The cloud pause switch the collectors honour (app_state.monitoring_enabled; missing means on). */
