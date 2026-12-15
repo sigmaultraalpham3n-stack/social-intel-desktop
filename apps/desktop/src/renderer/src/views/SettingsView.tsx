@@ -10,6 +10,7 @@ import { ViewersCard } from "./ViewersCard";
 import { LifetimeTeaser } from "./LifetimeView";
 import { VipCard } from "./VipViews";
 import { ResetCard } from "./ResetCard";
+import { DiscordSetupCard } from "./CommunityViews";
 import { ThemePicker } from "./ThemePicker";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
@@ -45,6 +46,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
       {owner && <ScheduleCard />}
       {owner && <BudgetCard />}
       {owner && <ResetCard />}
+      {role === "owner" && <DiscordSetupCard />}
       {owner && <ViewersCard />}
       {!owner && (
         <Card span={5} i={3} title="Your own space" icon="eye" sub="Everything you save, track or link is yours alone.">

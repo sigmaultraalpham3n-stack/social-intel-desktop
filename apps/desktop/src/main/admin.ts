@@ -1,5 +1,6 @@
 import { shell } from "electron";
-import type { AdminInventory, AdminIpcResponses, BulkGiveResult, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
+import { DISCORD_INVITE_RE } from "@sid/validation";
+import type { AdminInventory, AdminIpcResponses, CommunityLinks, BulkGiveResult, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
 
 /**
@@ -164,6 +165,13 @@ export async function vipCheckout(): Promise<{ opened: boolean }> {
   return { opened: true };
 }
 
+export async function communityLinks(): Promise<CommunityLinks | null> {
+  const { data, error } = await db().rpc("community_links");
+  if (error || !data || typeof data !== "object") return null;
+  const invite = str((data as Row)["discordInvite"]);
+  return { discordInvite: invite && DISCORD_INVITE_RE.test(invite) ? invite : null };
+}
+
 export async function vipPayments(userId?: string): Promise<VipPayment[]> {
   const { data, error } = await db().rpc("admin_vip_payments", { p_user: userId ?? null, p_limit: 200 });
   if (error) fail("payments", error.message);
@@ -226,6 +234,19 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     return vipOffer();
   },
   "admin:vip-payments": async ({ userId }) => vipPayments(userId),
+  "community:links": async () => communityLinks(),
+  "community:open-discord": async () => {
+    // Only a real Discord invite is ever opened (checked here, in the database and when it was saved).
+    const l = await communityLinks();
+    if (!l?.discordInvite) return { opened: false };
+    await shell.openExternal(l.discordInvite);
+    return { opened: true };
+  },
+  "admin:discord-invite": async ({ link }) => {
+    const { error } = await db().rpc("admin_set_discord_invite", { p_link: link });
+    if (error) fail("Discord link", error.message);
+    return communityLinks();
+  },
   "admin:give-item": async ({ userId, itemId }) => {
     const { error } = await db().rpc("admin_give_item", { p_user: userId, p_item: itemId });
     if (error) fail("inventory", error.message);

@@ -7,6 +7,10 @@
 - [x] scripts/owner-recovery.mjs (no in-app backdoor)
 - [ ] Jackson: merge, deploy, release 0.3.3 (USER_ACTIONS A51)
 
+## Discord invite (2026-12-15, thread "Add Discord invite to the app")
+- [x] Owner-set Discord invite (migration 000070), Join Discord strip on the Overview, Discord note on Feedback > Problem, setup card in Settings (app 0.3.1)
+- [ ] Jackson: merge, then A48/A49, then paste a never-expiring invite (USER_ACTIONS A50)
+
 ## Merge everything (2026-12-15, thread "Merge all open pull requests")
 - [x] All open pull requests merged into main in one combined branch (claude/project-thread-q1s8aq), conflicts resolved, app version 0.3.0, What's new entry
 - [ ] Deploy backend and release 0.3.0 to everyone (Jackson, USER_ACTIONS A48-A49)
