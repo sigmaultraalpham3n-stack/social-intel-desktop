@@ -77,14 +77,56 @@ const api: DesktopApi = {
   sendFeedback: (kind, message, name) => ipcRenderer.invoke("feedback:send", name ? { kind, message, name } : { kind, message }) as Promise<IpcResponses["feedback:send"]>,
   viewer: {
     list: () => ipcRenderer.invoke("viewer:list") as Promise<IpcResponses["viewer:list"]>,
-    create: (email, password, name, role) => ipcRenderer.invoke("viewer:create", { email, password, ...(name ? { name } : {}), ...(role ? { role } : {}) }) as Promise<IpcResponses["viewer:create"]>,
+    create: (email, password, name, role, flags) => ipcRenderer.invoke("viewer:create", {
+      email, password, ...(name ? { name } : {}), ...(role ? { role } : {}), ...(flags?.beta ? { beta: true } : {}), ...(flags?.vip ? { vip: true } : {}),
+    }) as Promise<IpcResponses["viewer:create"]>,
     setRole: (userId, role) => ipcRenderer.invoke("viewer:set-role", { userId, role }) as Promise<IpcResponses["viewer:set-role"]>,
     remove: (userId) => ipcRenderer.invoke("viewer:remove", { userId }) as Promise<IpcResponses["viewer:remove"]>,
     setPassword: (userId, password) => ipcRenderer.invoke("viewer:set-password", { userId, password }) as Promise<IpcResponses["viewer:set-password"]>,
     details: (userId) => ipcRenderer.invoke("viewer:details", { userId }) as Promise<IpcResponses["viewer:details"]>,
   },
+  admin: {
+    records: () => ipcRenderer.invoke("admin:records") as Promise<IpcResponses["admin:records"]>,
+    log: (userId, limit) => ipcRenderer.invoke("admin:log", { ...(userId ? { userId } : {}), ...(limit ? { limit } : {}) }) as Promise<IpcResponses["admin:log"]>,
+    setFlags: (userId, flags) => ipcRenderer.invoke("admin:set-flags", {
+      userId, ...(flags.vip !== undefined ? { vip: flags.vip } : {}), ...(flags.beta !== undefined ? { beta: flags.beta } : {}),
+    }) as Promise<IpcResponses["admin:set-flags"]>,
+    strike: (userId, delta, reason) => ipcRenderer.invoke("admin:strike", { userId, delta, ...(reason ? { reason } : {}) }) as Promise<IpcResponses["admin:strike"]>,
+    setNote: (userId, note) => ipcRenderer.invoke("admin:set-note", { userId, note }) as Promise<IpcResponses["admin:set-note"]>,
+    messages: () => ipcRenderer.invoke("admin:messages") as Promise<IpcResponses["admin:messages"]>,
+    sendMessage: (userId, title, body) => ipcRenderer.invoke("admin:send-message", { userId, title, body }) as Promise<IpcResponses["admin:send-message"]>,
+    endMessage: (id) => ipcRenderer.invoke("admin:end-message", { id }) as Promise<IpcResponses["admin:end-message"]>,
+    rename: (userId, name, message) => ipcRenderer.invoke("admin:rename", { userId, name, message }) as Promise<IpcResponses["admin:rename"]>,
+    inventory: (userId) => ipcRenderer.invoke("admin:inventory", { userId }) as Promise<IpcResponses["admin:inventory"]>,
+    giveItem: (userId, itemId) => ipcRenderer.invoke("admin:give-item", { userId, itemId }) as Promise<IpcResponses["admin:give-item"]>,
+    takeItem: (userId, itemId) => ipcRenderer.invoke("admin:take-item", { userId, itemId }) as Promise<IpcResponses["admin:take-item"]>,
+    setVipLinks: (paymentLink, manageLink) => ipcRenderer.invoke("admin:vip-links", { paymentLink, manageLink }) as Promise<IpcResponses["admin:vip-links"]>,
+    vipPayments: (userId) => ipcRenderer.invoke("admin:vip-payments", userId ? { userId } : {}) as Promise<IpcResponses["admin:vip-payments"]>,
+  },
+  vip: {
+    offer: () => ipcRenderer.invoke("vip:offer") as Promise<IpcResponses["vip:offer"]>,
+    checkout: () => ipcRenderer.invoke("vip:checkout") as Promise<IpcResponses["vip:checkout"]>,
+    manage: () => ipcRenderer.invoke("vip:manage") as Promise<IpcResponses["vip:manage"]>,
+  },
+  messages: {
+    mine: () => ipcRenderer.invoke("me:messages") as Promise<IpcResponses["me:messages"]>,
+    dismiss: (id) => ipcRenderer.invoke("me:dismiss-message", { id }) as Promise<IpcResponses["me:dismiss-message"]>,
+  },
+  rollout: {
+    get: () => ipcRenderer.invoke("rollout:get") as Promise<IpcResponses["rollout:get"]>,
+    set: (version, s) => ipcRenderer.invoke("rollout:set", {
+      version, betaAt: s.betaAt, everyoneAt: s.everyoneAt, paused: s.paused, ...(s.note !== undefined ? { note: s.note } : {}),
+    }) as Promise<IpcResponses["rollout:set"]>,
+    person: (version, userId, add) => ipcRenderer.invoke("rollout:person", { version, userId, add }) as Promise<IpcResponses["rollout:person"]>,
+    sync: () => ipcRenderer.invoke("rollout:sync") as Promise<IpcResponses["rollout:sync"]>,
+  },
+  myStatus: () => ipcRenderer.invoke("me:status") as Promise<IpcResponses["me:status"]>,
   usageSync: (pages) => ipcRenderer.invoke("usage:sync", { pages }) as Promise<IpcResponses["usage:sync"]>,
   lifetime: () => ipcRenderer.invoke("lifetime:get") as Promise<IpcResponses["lifetime:get"]>,
+  profile: {
+    get: () => ipcRenderer.invoke("profile:get") as Promise<IpcResponses["profile:get"]>,
+    act: (req) => ipcRenderer.invoke("profile:act", req) as Promise<IpcResponses["profile:act"]>,
+  },
   on: (event, cb) => {
     const channel = EVENTS[event];
     const listener = (_e: IpcRendererEvent, arg?: unknown) => cb(typeof arg === "string" ? arg : undefined);

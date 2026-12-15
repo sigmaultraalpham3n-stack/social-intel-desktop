@@ -6,8 +6,11 @@ import { Icon } from "./components/Icons";
 import { useTheme } from "./lib/theme";
 import { Login } from "./views/Login";
 import { Overview } from "./views/Overview";
+import { MessagesBoard } from "./components/Messages";
 import { SavedProvider } from "./lib/saved";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { LevelChip } from "./components/LevelChip";
+import { ProfileProvider } from "./lib/profile";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { RoleContext } from "./lib/role";
 import { CheatSheet, WhatsNew } from "./components/Overlays";
@@ -39,6 +42,8 @@ const TrackedView = lazy(() => import("./views/TrackedView").then((m) => ({ defa
 const RecapView = lazy(() => import("./views/RecapView").then((m) => ({ default: m.RecapView })));
 const FeedbackView = lazy(() => import("./views/FeedbackView").then((m) => ({ default: m.FeedbackView })));
 const GuideView = lazy(() => import("./views/GuideView").then((m) => ({ default: m.GuideView })));
+const RecordsView = lazy(() => import("./views/RecordsView").then((m) => ({ default: m.RecordsView })));
+const UpdatesView = lazy(() => import("./views/UpdatesView").then((m) => ({ default: m.UpdatesView })));
 const LifetimeView = lazy(() => import("./views/LifetimeView").then((m) => ({ default: m.LifetimeView })));
 
 /** After the first page is up, quietly load the other pages' code and their default data so switching tabs is instant. */
@@ -158,7 +163,8 @@ export function App() {
     return () => clearTimeout(t);
   }, [auth]);
 
-  const section = SECTIONS.find((s) => s.id === active) ?? SECTIONS[0]!;
+  const isAdmin = auth?.role === "owner" || auth?.role === "co_owner";
+  const section = SECTIONS.find((s) => s.id === active && (!s.adminOnly || isAdmin)) ?? SECTIONS[0]!;
 
   if (!auth) return <div className="login-wrap"><span className="faint">Starting…</span></div>;
   if (!auth.signedIn) return <Login status={auth} onDone={setAuth} />;
@@ -182,7 +188,7 @@ export function App() {
   const role = auth.role ?? "owner";
 
   const views: Record<string, ReactNode> = {
-    overview: <Overview go={select} unread={unread} />,
+    overview: <><ErrorBoundary label="Messages" compact><MessagesBoard /></ErrorBoundary><Overview go={select} unread={unread} /></>,
     "trending-now": <TrendingNowView />,
     emerging: <EmergingView />,
     videos: <VideosView />,
@@ -200,6 +206,8 @@ export function App() {
     recap: <RecapView />,
     feedback: <FeedbackView />,
     settings: <SettingsView email={auth.email} theme={theme} onTheme={setTheme} onSignedOut={setAuth} version={version} go={select} />,
+    records: <RecordsView />,
+    updates: <UpdatesView go={select} />,
     lifetime: <LifetimeView email={auth.email} go={select} />,
     guide: <GuideView go={select} />,
   };
@@ -207,6 +215,7 @@ export function App() {
   return (
     <RoleContext.Provider value={role}>
     <SavedProvider>
+    <ProfileProvider>
     <div className="shell">
       <Sidebar active={section.id} collapsed={collapsed} theme={theme} version={version} onSelect={select} onToggle={toggleSidebar} onTheme={setTheme} badges={{ notifications: unread }} />
       <main className="content">
@@ -218,6 +227,7 @@ export function App() {
           </div>
           <div className="header-actions">
             {role === "co_owner" && <span className="badge" title="You have the owner's powers, except making or removing co-owners">Co-owner</span>}
+            <ErrorBoundary label="Level" compact><LevelChip onOpen={() => select("lifetime")} /></ErrorBoundary>
             <span className="live-pill"><span className="pulse" />Live data</span>
             <button className="icon-btn" onClick={() => setKeysOpen(true)} title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts"><Icon name="keyboard" size={16} /></button>
             <button className="icon-btn" onClick={() => setFullscreen(!fullscreen)} title={fullscreen ? "Leave full screen (F11 or Esc)" : "Full screen (F11)"} aria-label="Toggle full screen"><Icon name="fullscreen" size={16} /></button>
@@ -240,6 +250,7 @@ export function App() {
       {keysOpen && <CheatSheet onClose={() => setKeysOpen(false)} />}
       {!keysOpen && notes && <WhatsNew notes={notes} onClose={() => { markWhatsNewSeen(notes.version); setNotesClosed(notes.version); }} />}
     </div>
+    </ProfileProvider>
     </SavedProvider>
     </RoleContext.Provider>
   );

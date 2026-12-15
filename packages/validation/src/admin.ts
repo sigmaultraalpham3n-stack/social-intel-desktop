@@ -1,0 +1,151 @@
+import { z } from "zod";
+
+/**
+ * Owner and co-owner tools: Records tab, strikes, VIP and beta (migration 000050). These channels are merged into
+ * ipcSchemas / IpcResponses in ipc.ts. The database checks every call again; these types only shape the data.
+ */
+
+/** One person in the Records tab. Null values are shown as "Not available". Passwords are never included. */
+export interface PersonRecord {
+  userId: string;
+  email: string;
+  role: "owner" | "co_owner" | "member" | "pending";
+  name: string | null;
+  /** Current username and every username they have had (oldest first); null / [] before profiles exist. */
+  username: string | null;
+  usernames: string[];
+  joinedAt: string;
+  approvedAt: string | null;
+  addedBy: string | null;
+  lastSignInAt: string | null;
+  lastUsedAt: string | null;
+  activeMinutes: number;
+  daysUsed: number;
+  requestNote: string | null;
+  isVip: boolean;
+  /** Paid, VIP not granted yet: show a "+" next to them. */
+  vipPending: boolean;
+  vipPaidAt: string | null;
+  vipGrantedAt: string | null;
+  vipGrantedBy: string | null;
+  vipCancelledAt: string | null;
+  isBeta: boolean;
+  strikes: number;
+  note: string | null;
+  /** May the signed-in admin change this person (owner: anyone; co-owner: members and requests). */
+  canManage: boolean;
+  trackedAccounts: number;
+  youtube: string | null;
+  saved: number;
+  feedback: number;
+  logCount: number;
+}
+export interface RemovedRecord { userId: string; email: string | null; removedAt: string; removedBy: string | null; action: "remove" | "deny" }
+export interface Records { people: PersonRecord[]; removed: RemovedRecord[] }
+export interface AdminLogEntry { id: number; at: string; actor: string | null; targetId: string | null; target: string | null; action: string; detail: Record<string, unknown> }
+/** The signed-in person's own VIP / beta state. */
+export interface MyStatus { isVip: boolean; vipPending: boolean; isBeta: boolean; vipPaidAt: string | null; vipCancelledAt: string | null }
+
+/** A message from the owner or a co-owner, as the person sees it on their Overview. */
+export interface InboxMessage { id: number; createdAt: string; from: string | null; kind: "broadcast" | "direct" | "rename"; title: string; body: string; seenBefore: boolean }
+/** A sent message, as admins see it (with how many people have seen it). */
+export interface SentMessage {
+  id: number; createdAt: string; from: string | null; kind: "broadcast" | "direct" | "rename"; targetId: string | null; target: string | null;
+  title: string; body: string; endedAt: string | null; seen: number; dismissed: number; audience: number;
+}
+
+/** One item in a person's inventory, as admins see it (revoked items stay listed so they can be given back). */
+export interface InventoryEntry {
+  itemId: string; kind: "banner" | "theme"; source: string; name: string; rarity: string;
+  grantedAt: string; grantedBy: string | null; revokedAt: string | null; revokedBy: string | null;
+}
+export interface AdminInventory { items: InventoryEntry[]; bannerId: string | null; themeId: string | null; canManage: boolean }
+
+/** The Get VIP button: null paymentLink = no button yet (no payment provider set up). */
+export interface VipOffer { paymentLink: string | null; manageLink: string | null; priceCents: number }
+export interface VipPayment {
+  id: number; at: string; userId: string | null; email: string | null; username: string | null;
+  kind: "paid" | "renewed" | "cancelled" | "refunded"; amountCents: number | null; currency: string | null; matched: boolean; provider: string;
+}
+const httpsLink = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9/_.?=&%-]*$/.test(v), { message: "Paste the full https:// link" });
+
+const userId = z.string().uuid();
+const itemId = z.string().regex(/^(banner|theme)\.[a-z0-9-]{1,40}$/);
+
+export const adminIpcSchemas = {
+  "admin:records": z.undefined(),
+  "admin:log": z.object({ userId: userId.optional(), limit: z.number().int().min(1).max(1000).optional() }).strict(),
+  "admin:set-flags": z.object({ userId, vip: z.boolean().optional(), beta: z.boolean().optional() }).strict()
+    .refine((x) => x.vip !== undefined || x.beta !== undefined, { message: "Nothing to change" }),
+  "admin:strike": z.object({ userId, delta: z.number().int().min(-10).max(10).refine((n) => n !== 0), reason: z.string().trim().max(300).optional() }).strict(),
+  "admin:set-note": z.object({ userId, note: z.string().max(1000) }).strict(),
+  "me:status": z.undefined(),
+  "admin:messages": z.undefined(),
+  "admin:send-message": z.object({ userId: userId.nullable(), title: z.string().trim().min(1).max(80), body: z.string().trim().min(1).max(1000) }).strict(),
+  "admin:end-message": z.object({ id: z.number().int().positive() }).strict(),
+  "me:messages": z.undefined(),
+  "me:dismiss-message": z.object({ id: z.number().int().positive() }).strict(),
+  "admin:rename": z.object({ userId, name: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9._-]+$/), message: z.string().trim().min(1).max(500) }).strict(),
+  "admin:inventory": z.object({ userId }).strict(),
+  "admin:give-item": z.object({ userId, itemId }).strict(),
+  "admin:take-item": z.object({ userId, itemId }).strict(),
+  "vip:offer": z.undefined(),
+  "vip:checkout": z.undefined(),
+  "vip:manage": z.undefined(),
+  "admin:vip-links": z.object({ paymentLink: httpsLink, manageLink: httpsLink }).strict(),
+  "admin:vip-payments": z.object({ userId: userId.optional() }).strict(),
+} as const;
+
+export interface AdminIpcResponses {
+  "admin:records": Records;
+  "admin:log": AdminLogEntry[];
+  "admin:set-flags": Records;
+  "admin:strike": { strikes: number };
+  "admin:set-note": { saved: boolean };
+  "me:status": MyStatus | null;
+  "admin:messages": SentMessage[];
+  "admin:send-message": SentMessage[];
+  "admin:end-message": SentMessage[];
+  "me:messages": InboxMessage[];
+  "me:dismiss-message": InboxMessage[];
+  "admin:rename": { username: string };
+  "admin:inventory": AdminInventory;
+  "admin:give-item": AdminInventory;
+  "admin:take-item": AdminInventory;
+  "vip:offer": VipOffer | null;
+  "vip:checkout": { opened: boolean };
+  "vip:manage": { opened: boolean };
+  "admin:vip-links": VipOffer | null;
+  "admin:vip-payments": VipPayment[];
+}
+
+/** Readable words for admin log actions (Records tab). Unknown actions are shown as-is. */
+export const ADMIN_ACTION_LABEL: Record<string, string> = {
+  create: "Created their login",
+  approve: "Approved their request",
+  deny: "Denied their request",
+  remove: "Removed their access",
+  remove_failed: "Tried to remove them (failed)",
+  set_role: "Changed their role",
+  reset_password: "Reset their password",
+  strike_add: "Added a strike",
+  strike_remove: "Removed a strike",
+  set_vip: "Gave VIP",
+  grant_vip: "Granted paid VIP",
+  remove_vip: "Took VIP away",
+  set_beta: "Marked as beta tester",
+  remove_beta: "Unmarked beta tester",
+  note: "Changed the private note",
+  vip_paid: "Paid for VIP",
+  vip_cancelled: "Cancelled VIP",
+  rename: "Changed their username",
+  inventory_add: "Gave an item",
+  inventory_remove: "Took an item away",
+  message: "Sent them a message",
+  broadcast: "Sent a message to everyone",
+  broadcast_end: "Ended a message to everyone",
+  message_end: "Ended a message to them",
+  rollout: "Changed an update rollout",
+  rollout_person_add: "Sent them an update early",
+  rollout_person_remove: "Took them off an early update",
+};

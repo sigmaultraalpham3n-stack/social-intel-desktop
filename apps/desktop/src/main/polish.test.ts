@@ -3,7 +3,7 @@ vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, BrowserWindow: clas
 vi.mock("../../build/icon.png?asset", () => ({ default: "icon.png" }));
 vi.mock("../../build/tray.ico?asset", () => ({ default: "tray.ico" }));
 vi.mock("./backend", () => ({}));
-const { bump, localDate, seedLifetime } = await import("./usage");
+const { bump, localDate, seedLifetime, tick } = await import("./usage");
 const { digestBody, digestDue, newlyLive, trayTop, weeklyDue } = await import("./background");
 
 describe("usage counter", () => {
@@ -31,6 +31,17 @@ describe("usage counter", () => {
     expect(seedLifetime({ since: "2026-01-01", openMinutes: 900, activeMinutes: 500, launches: 40 }, days, "2026-12-14"))
       .toEqual({ since: "2026-01-01", openMinutes: 900, activeMinutes: 500, launches: 40 });
     expect(seedLifetime({ since: "x", openMinutes: "bad" }, [], "2026-12-14")).toEqual({ since: "2026-12-14", openMinutes: 0, activeMinutes: 0, launches: 0 });
+  });
+  it("turns focused 5-second samples into active minutes and counts an open minute every 12 samples", () => {
+    let st = { activeSeconds: 0, samples: 0 };
+    let active = 0, open = 0;
+    for (let i = 0; i < 24; i++) {
+      const t = tick(st, i % 2 === 0, 5, 12); // focused half the time
+      st = { activeSeconds: t.activeSeconds, samples: t.samples };
+      active += t.add.activeMinutes; open += t.add.openMinutes;
+    }
+    expect({ active, open, pending: st.activeSeconds }).toEqual({ active: 1, open: 2, pending: 0 });
+    expect(tick({ activeSeconds: 55, samples: 3 }, true, 5, 12)).toEqual({ activeSeconds: 0, samples: 4, add: { openMinutes: 0, activeMinutes: 1 } });
   });
   it("formats local dates", () => {
     expect(localDate(new Date(2026, 0, 5, 23, 30))).toBe("2026-01-05");

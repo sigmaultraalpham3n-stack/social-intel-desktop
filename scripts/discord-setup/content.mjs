@@ -11,7 +11,7 @@ export const LINKS = {
   download: "https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest/download/Trendscope-Setup.exe",
   releases: "https://github.com/sigmaultraalpham3n-stack/trendscope/releases/latest",
   // The Trendscope website (download, install steps, what the app does).
-  website: "https://sigmaultraalpham3n-stack.github.io/trendscope/",
+  website: "https://trendscopeapp.github.io/",
   // Optional: the current version number shown in #download, like "0.2.0".
   version: "",
 };

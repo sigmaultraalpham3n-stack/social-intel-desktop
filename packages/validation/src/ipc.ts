@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { isSafeExternalUrl } from "./url";
+import { adminIpcSchemas, type AdminIpcResponses } from "./admin";
+import { rolloutIpcSchemas, type RolloutIpcResponses } from "./rollout";
 import { PLATFORM_IDS, CONTENT_TYPES, TRACKABLE_PLATFORMS, parseAccountInput } from "@sid/shared";
 
 export const dataQuerySchema = z.discriminatedUnion("view", [
@@ -96,6 +98,26 @@ export interface CloudLifetime {
   savedFilters: number | null;
 }
 
+/** The signed-in person's profile, banners and themes (my_profile). Null before the backend update or for waiting logins. */
+export interface MyProfile {
+  username: string | null;
+  usernameChangedAt: string | null;
+  /** When the person may change their username again; null = now (or VIP). */
+  nextUsernameChangeAt: string | null;
+  /** Small data URL, or null. */
+  avatar: string | null;
+  bannerId: string | null;
+  themeId: string | null;
+  isVip: boolean;
+  isBeta: boolean;
+  inventory: { itemId: string; kind: "banner" | "theme"; source: string; grantedAt: string }[];
+  drop: { bannerIds: string[]; startedAt: string; nextAt: string };
+  /** Theme unlocks still free to use (null = VIP, all themes open). */
+  themeUnlocksLeft: number | null;
+}
+/** Result of a profile change: the reason it was refused (null = done) and the profile after it. */
+export interface ProfileActResult { error: string | null; profile: MyProfile | null }
+
 /** Someone who asked for access from the sign-in screen and waits for approval. */
 export interface AccessRequest { userId: string; email: string; name: string | null; note: string | null; createdAt: string }
 
@@ -140,7 +162,8 @@ export type LocalSettings = z.infer<typeof localSettingsSchema>;
 export const SCHEDULED_JOBS = ["collect-youtube", "collect-twitch", "collect-own"] as const;
 export type ScheduledJob = (typeof SCHEDULED_JOBS)[number];
 export interface JobSchedule { job: ScheduledJob; everyMinutes: number; options: number[]; cron: string | null }
-export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null }
+/** `early`: this version isn't out for everyone yet (beta testers, hand-picked people, owner and co-owners). */
+export interface UpdateInfo { current: string; available: boolean; version: string | null; reason: string | null; early?: boolean }
 export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
 /** One day of app use on this PC, counted by the main process once a minute. */
 export interface UsageDay { date: string; openMinutes: number; activeMinutes: number; launches: number }
@@ -149,6 +172,8 @@ export interface UsageLifetime { since: string; openMinutes: number; activeMinut
 export interface UsageInfo {
   days: UsageDay[];
   lifetime: UsageLifetime;
+  /** Focused seconds not yet counted as a whole active minute (0-59). Optional for older main processes. */
+  pendingActiveSeconds?: number;
   /** Live resource use of every Trendscope process together. Null when Electron can't report it. */
   memoryMb: number | null;
   cpuPercent: number | null;
@@ -204,6 +229,7 @@ export const ipcSchemas = {
   "viewer:create": z.object({
     email: z.string().email().max(254), password: z.string().min(10).max(72), name: z.string().trim().max(40).optional(),
     role: z.enum(["member", "co_owner"]).optional(),
+    beta: z.boolean().optional(), vip: z.boolean().optional(),
   }).strict(),
   "viewer:set-role": z.object({ userId: z.string().uuid(), role: z.enum(["member", "co_owner"]) }).strict(),
   "access:request": z.object({
@@ -221,6 +247,16 @@ export const ipcSchemas = {
   "usage:sync": z.object({ pages: z.record(z.string().regex(/^[a-z0-9-]{1,40}$/), z.number().int().min(0).max(1e10)) }).strict()
     .refine((v) => Object.keys(v.pages).length <= 80, { message: "Too many pages" }),
   "lifetime:get": z.undefined(),
+  "profile:get": z.undefined(),
+  "profile:act": z.discriminatedUnion("action", [
+    z.object({ action: z.literal("username"), name: z.string().trim().min(1).max(12) }).strict(),
+    // A data URL of a picture the app has already shrunk to 160 x 160.
+    z.object({ action: z.literal("avatar"), data: z.string().max(200_000).regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/).nullable() }).strict(),
+    z.object({ action: z.literal("banner"), id: z.string().regex(/^banner\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
+    z.object({ action: z.literal("unlock-theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/) }).strict(),
+    z.object({ action: z.literal("theme"), id: z.string().regex(/^theme\.[a-z0-9-]{1,30}$/).nullable() }).strict(),
+    z.object({ action: z.literal("claim"), ids: z.array(z.string().regex(/^banner\.[a-z0-9-]{1,30}$/)).max(50) }).strict(),
+  ]),
   "tracked:add": z.object({
     platform: z.enum(TRACKABLE_PLATFORMS),
     input: z.string().trim().min(2).max(200),
@@ -238,6 +274,8 @@ export const ipcSchemas = {
   "budget:get": z.undefined(),
   // $20 is the project's hard ceiling; the database enforces it again.
   "budget:set": z.object({ scope: z.string().regex(/^[a-z0-9_-]{1,30}$/), capUsd: z.number().min(0).max(20) }).strict(),
+  ...adminIpcSchemas,
+  ...rolloutIpcSchemas,
 } as const;
 
 export type IpcChannel = keyof typeof ipcSchemas;
@@ -249,7 +287,7 @@ export interface AppInfo {
   electron: string;
 }
 
-export interface IpcResponses {
+export interface IpcResponses extends AdminIpcResponses, RolloutIpcResponses {
   "app:get-info": AppInfo;
   "shell:open-external": { opened: boolean };
   "auth:status": AuthStatus;
@@ -296,6 +334,8 @@ export interface IpcResponses {
   "viewer:details": ViewerDetails | null;
   "usage:sync": { synced: boolean };
   "lifetime:get": CloudLifetime | null;
+  "profile:get": MyProfile | null;
+  "profile:act": ProfileActResult;
 }
 
 export const IPC_CHANNELS = Object.keys(ipcSchemas) as IpcChannel[];

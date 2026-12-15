@@ -1,5 +1,19 @@
 # Known Limitations
 
+
+## Update rollout (2026-12-15)
+- Copies before the Updates page (0.2.2 and older) only see versions that are out for everyone; the first release with rollout controls has to go to everyone (USER_ACTIONS A43).
+- Taking a version back or pausing it stops new installs only; nobody is moved back to an older version (the installer can't downgrade).
+- Apps check for updates when they start and every hour (results kept 10 minutes), so a change can take up to an hour to reach everyone; the download page follows within 10 minutes.
+- "Who has which version" shows what each app last reported; people still on 0.2.2 or older show "Not available".
+- Publishing for everyone on the download page needs the GitHub token from A42 (it expires; GitHub allows at most a year). Without it the Updates page says "Download page not connected yet".
+
+## Records (2026-12-15)
+- VIP payments need a payment provider; none is set up yet, so the Buy button is hidden. VIP isn't switched on automatically after a payment: an owner or co-owner presses Grant VIP, as asked. Cancelling doesn't switch VIP off by itself either; the admins get an alert and decide.
+- Sales tax isn't handled by the app. Stripe Tax or Stripe Managed Payments can do it later for a higher fee.
+- Passwords can't be shown: Supabase stores only a scrambled hash, which is the safe and legal way. Records offers Reset password.
+- A removed person keeps only their email and the log of what happened; their usage and saves are deleted with the login.
+- Usernames show once the profiles update (banners, themes, levels) is deployed; before that Records shows the nickname or email.
 ## Per-video analytics (2026-12-15)
 - Returning viewers are shown as "Not available": YouTube shows new / returning (now casual / regular) viewers only inside YouTube Studio, with no official API metric, and TikTok's Display API doesn't have it either. The app doesn't estimate it.
 - TikTok videos show views, likes, comments and shares only (and interactions / engagement computed from them). TikTok's Display API has no watch time, retention or audience data.
@@ -12,6 +26,13 @@
 - Twitch has no country data at all: streams must be set to English and not carry another language's or region's tag. An English-speaking streamer from the UK or Australia without such a tag still shows up.
 - The language check is a free word-list heuristic, not real language detection; a few foreign items can still get through and a few English ones can be dropped.
 - Already collected foreign items drop out of the trend lists within about a day after the backend update, or straight away with the owner's "Start fresh" reset.
+## Profiles, levels, banners and themes (2026-12-15)
+- Achievements and levels are worked out in the app from your own counted usage. Reward banners are claimed by the app when their achievement is done, so a tampered app could claim them; the server only lets reward banners be claimed this way (never VIP, beta, owner or co-owner ones) and a banner staff took away can't be claimed again.
+- The profanity filter blocks blatant words (also written with numbers or dots) but can't catch everything, and blocks a few innocent names that contain a blocked word (for example "Scunthorpe"). Staff can rename anyone from the admin tools.
+- Profile pictures are stored in the database as small 160 x 160 images (about 10-30 KB each), so 100 people use about 3 MB. No other storage service is used.
+- The banner drop is handed out when the app opens (or every 30 minutes while it's open). Someone who doesn't open the app for 20 days gets one drop when they come back, not four.
+- VIP and beta status show once the admin-records update is deployed; until then everyone counts as free.
+
 
 ## Trendscope rename (0.2.1)
 - A taskbar pin made before the rename points at the old "Social Intel.exe" and stops working; pin Trendscope again from the Start menu.

@@ -1,5 +1,21 @@
 # Tasks
 
+## Merge everything (2026-12-15, thread "Merge all open pull requests")
+- [x] All open pull requests merged into main in one combined branch (claude/project-thread-q1s8aq), conflicts resolved, app version 0.3.0, What's new entry
+- [ ] Deploy backend and release 0.3.0 to everyone (Jackson, USER_ACTIONS A48-A49)
+
+
+## Update rollout (2026-12-15, thread "Control update rollout and beta channel")
+- [x] Rollout tables, rules and admin RPCs (migration 000060), sync-releases Edge Function, Updates page, updater follows the rollout, release workflow publishes held (branch claude/project-thread-84invi, stacked on claude/admin-records)
+- [x] Merge (2026-12-15)
+- [ ] Jackson: deploy, add the download page token, first release to everyone (USER_ACTIONS A48, A46, A49)
+
+## Admin records and VIP (2026-12-15, thread "Add VIP payments and admin records")
+- [x] Records tab, strikes, notes, VIP / Beta flags, admin log, Beta / VIP at account creation (branch claude/admin-records)
+- [x] Messages: to everyone (shown on every Overview) and to one person (branch claude/admin-messages)
+- [x] Username change by an admin with a message to the person; inventory editor (branch claude/admin-usernames-inventory, includes the profiles branch)
+- [x] VIP payments ($2.99/month): built with the Buy button hidden until a payment link is set (branch claude/vip-payments)
+- [ ] Stripe account, Payment Link, webhook secret (Jackson, later: USER_ACTIONS A45)
 ## Per-video analytics in Performance (2026-12-15, branch claude/performance-video-analytics)
 - [x] YouTube Analytics client (per-video, channel 28 days, retention curve) + Google sign-in function, tests
 - [x] Migration: own_video_analytics, views, tokens removed with the account
@@ -11,6 +27,14 @@
 - [x] English only filter + hide button on Trending Now, Emerging, Videos, Topics, Highlights (branch claude/project-thread-up0hg0-english-filter)
 - [x] Start Discover fresh button for owner / co-owners, migration 20261215031000 + DB test (branch claude/project-thread-up0hg0-reset), app 0.2.2
 - [ ] Deploy the backend (Jackson)
+## Profiles, banners, themes and levels (2026-12-15)
+- [x] Faster levels (90 s to L2, max 1 h per level), live 5-second counting, achievement boosts (½ / 1 level), level chip and level-up toast (branch claude/levels-boosts)
+- [x] Profiles: unique username with filter and 14-day rule, picture, inventory, admin helpers, VIP/beta stubs (branch claude/profiles-inventory, migration 000040, 8 DB tests)
+- [x] Banners: 50 generated + 13 special/reward banners, picker, 5-every-5-days drop UI, reward claims (branch claude/banners)
+- [x] Themes: 34 themes, compact expandable picker in Settings, 10 free unlocks, VIP all (branch claude/themes)
+- [x] Merge PRs (all merged 2026-12-15)
+- [ ] Deploy and release 0.3.0 (Jackson, USER_ACTIONS A48-A49)
+
 
 ## Trendscope rename + website (2026-12-14)
 - [x] Rename app, installer, shortcuts, Guide; keep appId, data folder and update feed (tests)

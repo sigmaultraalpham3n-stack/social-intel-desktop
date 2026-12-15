@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 vi.mock("electron", () => ({ app: {}, shell: {} }));
 vi.mock("./background", () => ({ markQuitting: () => undefined }));
-const { compareVersions, parseManifest, pickRelease, RELEASE_REPO, RELEASE_REPO_NEW } = await import("./updater");
+const { compareVersions, parseManifest, pickRelease, updateCandidates, RELEASE_REPO, RELEASE_REPO_NEW } = await import("./updater");
 
 const dl = (name: string, repo = RELEASE_REPO) => ({ name, browser_download_url: `https://github.com/${repo}/releases/download/v0.2.0/${name}` });
 
@@ -53,5 +53,26 @@ describe("online updater", () => {
     expect(yml).toMatch(/"\$DIR\/Trendscope-Setup-\$VERSION\.exe" "\$DIR\/Trendscope-Setup\.exe"/);
     const manifestScript = readFileSync(join(__dirname, "../../../../scripts/release-manifest.mjs"), "utf8");
     expect(manifestScript).toContain("const file = `SocialIntel-Setup-${version}.exe`;");
+  });
+  it("takes a held (pre-release) version only when the rollout allows this person", () => {
+    const rel = { tag_name: "v0.3.0", prerelease: true, assets: [dl("Trendscope-Setup-0.3.0.exe", RELEASE_REPO_NEW), dl("latest.json", RELEASE_REPO_NEW)] };
+    expect(pickRelease(rel, "0.2.2")).toBeNull();
+    expect(pickRelease(rel, "0.2.2", { allowPrerelease: true })).toMatchObject({ version: "0.3.0", early: true });
+    expect(pickRelease({ ...rel, prerelease: false }, "0.2.2")).toMatchObject({ early: false });
+  });
+  it("picks update candidates from the download page and the rollout", () => {
+    // Everyone has 0.3.0; nothing from the rollout.
+    expect(updateCandidates("0.2.2", "0.3.0", null)).toEqual(["0.3.0"]);
+    // A beta tester also gets 0.3.1, newest first.
+    expect(updateCandidates("0.2.2", "0.3.0", { allowed: ["0.3.1"], blocked: [] })).toEqual(["0.3.1", "0.3.0"]);
+    // Paused / held back from this person: not even if the download page shows it as latest.
+    expect(updateCandidates("0.2.2", "0.3.0", { allowed: [], blocked: ["0.3.0"] })).toEqual([]);
+    // Nothing older or equal, nothing malformed.
+    expect(updateCandidates("0.3.1", "0.3.0", { allowed: ["0.3.1", "0.2.9", "x"], blocked: [] })).toEqual([]);
+  });
+  it("publishes new versions held unless the run says everyone now", () => {
+    const yml = readFileSync(join(__dirname, "../../../../.github/workflows/release.yml"), "utf8");
+    expect(yml).toMatch(/default: held/);
+    expect(yml).toContain("FLAGS=(--prerelease --latest=false)");
   });
 });

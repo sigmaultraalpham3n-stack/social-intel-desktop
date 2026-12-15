@@ -1,6 +1,7 @@
 import { SECTIONS, type SectionDef } from "../sections";
 import { Icon } from "./Icons";
 import type { Theme } from "../lib/theme";
+import { useIsAdmin } from "../lib/role";
 
 interface Props {
   active: string;
@@ -16,6 +17,7 @@ interface Props {
 const GROUPS: SectionDef["group"][] = ["Start", "Discover", "Analyze", "Personal", "System"];
 
 export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle, onTheme, badges = {} }: Props) {
+  const isAdmin = useIsAdmin();
   return (
     <nav className={`sidebar${collapsed ? " collapsed" : ""}`} aria-label="Main navigation">
       <div className="sidebar-top">
@@ -27,7 +29,7 @@ export function Sidebar({ active, collapsed, theme, version, onSelect, onToggle,
       {GROUPS.map((g) => (
         <div key={g} className="nav-group">
           {!collapsed && <div className="nav-group-label">{g}</div>}
-          {SECTIONS.filter((s) => s.group === g).map((s) => (
+          {SECTIONS.filter((s) => s.group === g && (!s.adminOnly || isAdmin)).map((s) => (
             <button
               key={s.id}
               className={`nav-item${s.id === active ? " active" : ""}`}

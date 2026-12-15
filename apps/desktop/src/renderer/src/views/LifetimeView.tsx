@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import type { CloudLifetime, Row, UsageInfo } from "@sid/validation";
+import { useState, type ReactNode } from "react";
+import type { Row } from "@sid/validation";
 import { Card, PlatformTag } from "../components/ui";
 import { Icon } from "../components/Icons";
 import { Donut } from "../components/charts/Charts";
@@ -8,9 +8,15 @@ import { useData } from "../lib/useData";
 import { ROLE_LABEL, useRole } from "../lib/role";
 import { platformColor, seriesColor } from "../lib/colors";
 import { NA, fmtNum, num, timeAgo } from "../lib/format";
-import { tabSeconds } from "../lib/tabtime";
+import { useProgression } from "../lib/useProgression";
+import { displayName, useProfile } from "../lib/profile";
+import { Avatar } from "../components/Avatar";
+import { ProfileEditor, type EditorTab } from "./ProfileEditor";
+import { BannerPicker } from "./BannerPicker";
+import { BannerArt } from "../components/Banner";
+import { BANNER_BY_ID, THEME_BY_ID } from "@sid/shared";
 import { SECTIONS } from "../sections";
-import { achievements, dayFacts, favoriteWeekday, fmtDuration, heatmap, level, mergeDays, mergePages, streaks, ymd, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
+import { favoriteWeekday, fmtDuration, heatmap, TIER_LABEL, type Achievement, type AchievementGroup } from "../lib/lifetime";
 import { open } from "./common";
 
 type OwnData = { view: "own"; accounts: Row[]; history: Row[]; content: Row[]; link: { youtubeHandle: string | null; youtubeError: string | null } };
@@ -19,16 +25,15 @@ const int = (n: number) => Math.round(n).toLocaleString();
 
 /** The banner at the top of Settings that opens the Lifetime page. */
 export function LifetimeTeaser({ go }: { go(id: string): void }) {
-  const [u, setU] = useState<UsageInfo | null>(null);
-  useEffect(() => { void window.desktop.usage().then(setU).catch(() => undefined); }, []);
-  const lv = level(u?.lifetime.activeMinutes ?? 0);
+  const p = useProgression({ pollMs: 15000 });
+  const lv = p.level;
   return (
     <button className="card span-12 life-teaser" style={{ ["--i" as string]: 0 }} onClick={() => go("lifetime")}>
       <span className="life-aurora" aria-hidden />
       <span className="life-teaser-badge">LV {lv.level}</span>
       <span className="life-teaser-text">
         <b>Your Lifetime profile</b>
-        <span>{u ? `${fmtDuration(u.lifetime.activeMinutes)} in the app · ${lv.title} · achievements, streaks and your channels' all-time stats` : "Achievements, streaks and your channels' all-time stats"}</span>
+        <span>{p.local ? `${fmtDuration(p.activeMinutes)} in the app · ${lv.title} · achievements, streaks and your channels' all-time stats` : "Achievements, streaks and your channels' all-time stats"}</span>
       </span>
       <span className="life-teaser-go">Open <Icon name="lifetime" size={14} /></span>
     </button>
@@ -38,42 +43,17 @@ export function LifetimeTeaser({ go }: { go(id: string): void }) {
 /** "Lifetime": a stats profile of everything counted since the first launch, plus your linked channels' all-time numbers. */
 export function LifetimeView({ email, go }: { email: string | null; go(id: string): void }) {
   const role = useRole();
-  const [local, setLocal] = useState<UsageInfo | null>(null);
-  const [cloud, setCloud] = useState<CloudLifetime | null | undefined>(undefined);
-  const [pagesLocal] = useState(tabSeconds);
-  useEffect(() => {
-    void window.desktop.usage().then(setLocal).catch(() => undefined);
-    // Push the latest local counters first so the cloud numbers include this session.
-    void window.desktop.usageSync(pagesLocal).catch(() => undefined).finally(() => {
-      void window.desktop.lifetime().then(setCloud).catch(() => setCloud(null));
-    });
-  }, [pagesLocal]);
-
-  const s = useMemo(() => {
-    const days = mergeDays(cloud?.days ?? [], local?.days ?? []);
-    const pages = mergePages(cloud?.pages ?? {}, pagesLocal);
-    const sum = (k: "activeMinutes" | "openMinutes" | "launches") => days.reduce((a, d) => a + d[k], 0);
-    // Local lifetime totals outlive the 60 days kept on this PC; the cloud keeps every day. Take whichever saw more.
-    const activeMinutes = Math.max(sum("activeMinutes"), local?.lifetime.activeMinutes ?? 0);
-    const openMinutes = Math.max(sum("openMinutes"), local?.lifetime.openMinutes ?? 0);
-    const launches = Math.max(sum("launches"), local?.lifetime.launches ?? 0);
-    const used = days.filter((d) => d.activeMinutes > 0);
-    const st = streaks(days, ymd(new Date()));
-    const best = used.reduce<(typeof days)[number] | null>((b, d) => (!b || d.activeMinutes > b.activeMinutes ? d : b), null);
-    const since = [local?.lifetime.since, days[0]?.date].filter((x): x is string => Boolean(x)).sort()[0] ?? null;
-    return { days, pages, activeMinutes, openMinutes, launches, daysUsed: used.length, st, best, since };
-  }, [cloud, local, pagesLocal]);
-
-  const lv = level(s.activeMinutes);
-  const facts = dayFacts(s.days, ymd(new Date()));
-  const ach = achievements({
-    activeMinutes: s.activeMinutes, daysUsed: s.daysUsed, longestStreak: s.st.longest, launches: s.launches,
-    saved: cloud?.saved ?? null, pagesVisited: Object.values(s.pages).filter((x) => x >= 10).length, feedback: cloud?.feedback ?? null,
-    alerts: cloud?.alerts ?? null, tracked: cloud?.trackedAccounts ?? null, linked: cloud?.linkedAccounts ?? null, watchlist: cloud?.watchlist ?? null,
-    pages: s.pages, level: lv.level, ...facts,
-  });
+  const s = useProgression({ syncFirst: true });
+  const cloud = s.cloud;
+  const lv = s.level;
+  const ach = s.achievements;
+  const st = s.streak;
+  const best = s.days.filter((d) => d.activeMinutes > 0).reduce<(typeof s.days)[number] | null>((b, d) => (!b || d.activeMinutes > b.activeMinutes ? d : b), null);
   const unlocked = ach.filter((a) => a.done).length;
-  const name = email ? email.replace(/@.*/, "") : "You";
+  const { profile } = useProfile();
+  const name = displayName(profile, email);
+  const [editing, setEditing] = useState<EditorTab | null>(null);
+  const worn = profile?.bannerId ? BANNER_BY_ID.get(profile.bannerId) : undefined;
   const fav = favoriteWeekday(s.days);
   const topPages = Object.entries(s.pages).sort((a, b) => b[1] - a[1]).filter(([, v]) => v >= 30);
   const slices = topPages.slice(0, 6).map(([id, sec], i) => ({ label: SECTIONS.find((x) => x.id === id)?.label ?? id, value: Math.round(sec / 60), color: seriesColor(i) }));
@@ -82,22 +62,28 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
 
   return (
     <div className="bento life">
-      <section className="card span-12 life-hero" style={{ ["--i" as string]: 0 }}>
+      <section className={`card span-12 life-hero${worn ? " has-banner" : ""}`} style={{ ["--i" as string]: 0 }}>
+        {worn && <span className="life-hero-banner"><BannerArt banner={worn} /></span>}
+        {profile && <button className="btn life-banner-edit" onClick={() => setEditing("banner")} title="Pick a banner">{worn ? worn.name : "Add a banner"}</button>}
         <span className="life-aurora" aria-hidden />
         <span className="life-grid" aria-hidden />
         <div className="life-hero-main">
           <LevelRing level={lv.level} progress={lv.progress} />
           <div className="life-who">
             <div className="life-kicker">Lifetime profile</div>
-            <div className="life-name">{name}</div>
+            <div className="life-who-top">
+              <button className="avatar-btn" onClick={() => setEditing("picture")} title="Change your picture"><Avatar src={profile?.avatar} name={name} size={52} /></button>
+              <div className="life-name">{name}{(profile?.isVip || profile?.isBeta) && <span className="life-tags">{profile.isVip && <span className="life-tag vip">VIP</span>}{profile.isBeta && <span className="life-tag beta">BETA</span>}</span>}</div>
+              <button className="btn life-edit" onClick={() => setEditing("name")}><Icon name="settings" size={14} />Edit profile</button>
+            </div>
             <div className="life-title"><span className="life-rank">{lv.title}</span>{ROLE_LABEL[role]} · {s.since ? `counting since ${new Date(`${s.since}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : "counting from today"}</div>
             <div className="life-xp"><i style={{ width: `${Math.round(lv.progress * 100)}%` }} /></div>
-            <div className="faint tiny">{fmtDuration(Math.max(0, lv.nextAtHours * 60 - s.activeMinutes))} more in the app to reach level {lv.level + 1}</div>
+            <div className="faint tiny">{fmtShort(lv.minutesToNext)} more in the app to reach level {lv.level + 1}{lv.bonus ? ` · +${fmtLevels(lv.bonus)} from achievements` : ""}</div>
           </div>
         </div>
         <div className="life-hero-stats">
           <HeroStat label="Total time in app" value={<CountUp value={s.activeMinutes} format={(n) => fmtDuration(n)} />} sub={`open ${fmtDuration(s.openMinutes)} incl. tray`} />
-          <HeroStat label="Current streak" value={<><CountUp value={s.st.current} format={int} /><small> days</small></>} sub={`best ${s.st.longest} day${s.st.longest === 1 ? "" : "s"}`} flame={s.st.current >= 2} />
+          <HeroStat label="Current streak" value={<><CountUp value={st.current} format={int} /><small> days</small></>} sub={`best ${st.longest} day${st.longest === 1 ? "" : "s"}`} flame={st.current >= 2} />
           <HeroStat label="Achievements" value={<><CountUp value={unlocked} format={int} /><small> / {ach.length}</small></>} sub="unlocked" />
         </div>
       </section>
@@ -118,7 +104,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
         <div className="life-facts">
           <Fact label="Favourite day" value={fav === null ? NA : DOW[fav]!} />
           <Fact label="Average on a day you use it" value={s.daysUsed ? fmtDuration(s.activeMinutes / s.daysUsed) : NA} />
-          <Fact label="Biggest day" value={s.best ? `${fmtDuration(s.best.activeMinutes)}` : NA} sub={s.best ? new Date(`${s.best.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : undefined} />
+          <Fact label="Biggest day" value={best ? `${fmtDuration(best.activeMinutes)}` : NA} sub={best ? new Date(`${best.date}T12:00:00`).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }) : undefined} />
           <Fact label="Most-used page" value={slices[0]?.label ?? NA} />
           <Fact label="Feedback sent" value={cloud?.feedback == null ? NA : int(cloud.feedback)} />
         </div>
@@ -135,10 +121,47 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
           </div>
         ) : <div className="faint small">Not available yet. Use the app for a while.</div>}
       </Card>
+      <Inventory />
+      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <BannerPicker /> }]} />}
       {cloud === null && (
         <div className="span-12 faint small life-note">Showing numbers counted on this PC. Cloud totals (saves, alerts, collected trends, and time from other PCs) appear after the latest backend update is deployed.</div>
       )}
     </div>
+  );
+}
+
+/** "1 min 30 s", "12 min", "1 h 5 min". */
+export function fmtShort(minutes: number): string {
+  const sec = Math.max(0, Math.ceil(minutes * 60));
+  if (sec < 60) return `${sec} s`;
+  if (sec < 600 && sec % 60) return `${Math.floor(sec / 60)} min ${sec % 60} s`;
+  return fmtDuration(Math.ceil(sec / 60));
+}
+/** 1.5 -> "1½ levels", 0.5 -> "½ level", 2 -> "2 levels". */
+export function fmtLevels(n: number): string {
+  const whole = Math.floor(n), half = n - whole >= 0.5;
+  const txt = `${whole || !half ? whole : ""}${half ? "½" : ""}`;
+  return `${txt} level${n === 1 || n === 0.5 ? "" : "s"}`;
+}
+
+/** Everything this login owns: banners (drops, rewards, specials) and unlocked themes. */
+function Inventory() {
+  const { profile } = useProfile();
+  if (!profile) return null;
+  const banners = profile.inventory.filter((i) => i.kind === "banner");
+  const themes = profile.inventory.filter((i) => i.kind === "theme");
+  const label = (id: string) => BANNER_BY_ID.get(id)?.name ?? THEME_BY_ID.get(id)?.name ?? id;
+  const how: Record<string, string> = { drop: "Free drop", reward: "Achievement reward", special: "Special", unlock: "Unlocked", admin: "Given by staff" };
+  return (
+    <Card span={12} i={12} title="Inventory" icon="gift" sub={`${banners.length} banner${banners.length === 1 ? "" : "s"} · ${profile.isVip ? "every theme (VIP)" : `${themes.length} theme${themes.length === 1 ? "" : "s"} unlocked, ${profile.themeUnlocksLeft ?? 0} unlock${profile.themeUnlocksLeft === 1 ? "" : "s"} left`}`}>
+      {profile.inventory.length ? (
+        <div className="inv-grid">
+          {profile.inventory.map((i) => (
+            <div key={i.itemId} className="inv-item"><b>{label(i.itemId)}</b><span className="faint tiny">{i.kind === "banner" ? "Banner" : "Theme"} · {how[i.source] ?? i.source}</span></div>
+          ))}
+        </div>
+      ) : <div className="faint small">Nothing yet. Your first free banners arrive the next time the app checks.</div>}
+    </Card>
   );
 }
 
@@ -154,7 +177,7 @@ function Achievements({ list, unlocked }: { list: Achievement[]; unlocked: numbe
   const next = list.filter((a) => !a.done).sort((a, b) => b.progress - a.progress)[0];
   return (
     <Card span={8} i={10} title="Achievements" icon="creators"
-      sub={`${unlocked} of ${list.length} unlocked${next ? ` · closest next: ${next.label} (${Math.round(next.progress * 100)}%)` : " · all done!"}. Every one comes from your own real counts.`}>
+      sub={`${unlocked} of ${list.length} unlocked${next ? ` · closest next: ${next.label} (${Math.round(next.progress * 100)}%)` : " · all done!"}. Every one comes from your own real counts, and each adds half a level (big milestones a whole one).`}>
       <div className="life-ach-filters">
         <div className="seg" role="radiogroup" aria-label="Group">
           <button className={group === "all" ? "on" : ""} onClick={() => setGroup("all")}>All</button>
@@ -170,6 +193,7 @@ function Achievements({ list, unlocked }: { list: Achievement[]; unlocked: numbe
             <BadgeRing progress={a.progress} done={a.done} />
             <div className="life-badge-label">{a.label}</div>
             <div className="faint tiny">{a.done ? `Unlocked · ${TIER_LABEL[a.tier]}` : `${a.detail} · ${Math.round(a.progress * 100)}%`}</div>
+            {a.boost > 0 && <div className={`life-boost${a.done ? " got" : ""}`}>+{fmtLevels(a.boost)}</div>}
           </div>
         ))}
         {!rows.length && <div className="faint small">Nothing here yet.</div>}

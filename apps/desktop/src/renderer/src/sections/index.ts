@@ -5,6 +5,8 @@ export interface SectionDef {
   icon: string; // single glyph until the icon set lands in Step 8
   shortcut?: string;
   blurb: string;
+  /** Shown only to the owner and co-owners (the database refuses everyone else anyway). */
+  adminOnly?: boolean;
 }
 
 /** The 14 sections from the spec plus Guide, Highlights, Tracked Accounts, Weekly Recap, Feedback and Lifetime, in sidebar order. */
@@ -28,5 +30,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "notifications", label: "Notifications", group: "System", icon: "◉", blurb: "Breakouts, fast growers and jumps in things you saved" },
   { id: "feedback", label: "Feedback", group: "System", icon: "✉", blurb: "Send an idea or a problem straight to the app's owner" },
   { id: "settings", label: "Settings", group: "System", icon: "⚙", shortcut: "Ctrl+,", blurb: "Appearance, sound, speed, usage, background, people and account" },
+  { id: "records", label: "Records", group: "System", icon: "▤", adminOnly: true, blurb: "Owner and co-owners only: every account, its usernames, VIP, beta, strikes and history" },
+  { id: "updates", label: "Updates", group: "System", icon: "↑", adminOnly: true, blurb: "Owner and co-owners only: when each new version reaches beta testers, picked people and everyone" },
   { id: "lifetime", label: "Lifetime", group: "System", icon: "♛", blurb: "Your all-time profile: time in the app, streaks, achievements and your channels' lifetime stats" },
 ];

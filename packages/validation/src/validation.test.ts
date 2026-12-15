@@ -24,8 +24,54 @@ describe("ipc validation", () => {
       "budget:get", "budget:set", "data:query", "digest:now", "discover:reset", "discover:reset-info", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "own:connect-youtube", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
       "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
-      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect",
+      "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act",
+      "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
+      "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
+      "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item",
+      "vip:offer", "vip:checkout", "vip:manage", "admin:vip-links", "admin:vip-payments",
+      "rollout:get", "rollout:set", "rollout:person", "rollout:sync",
     ].sort());
+  });
+  it("update rollout takes only real versions, times and people", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    const ok = { version: "0.3.0", betaAt: "2026-12-16T15:00:00.000Z", everyoneAt: null, paused: false };
+    expect(parseIpcRequest("rollout:set", ok)).toEqual(ok);
+    expect(() => parseIpcRequest("rollout:set", { ...ok, version: "0.3.0-beta" })).toThrow();
+    expect(() => parseIpcRequest("rollout:set", { ...ok, betaAt: "tomorrow" })).toThrow();
+    expect(() => parseIpcRequest("rollout:set", { ...ok, extra: 1 })).toThrow();
+    expect(parseIpcRequest("rollout:person", { version: "0.3.0", userId: id, add: true })).toEqual({ version: "0.3.0", userId: id, add: true });
+    expect(() => parseIpcRequest("rollout:person", { version: "0.3.0", userId: "me", add: true })).toThrow();
+  });
+  it("admin tools take only sane values", () => {
+    const id = "00000000-0000-4000-8000-000000000003";
+    expect(parseIpcRequest("admin:strike", { userId: id, delta: 1, reason: "spam" })).toEqual({ userId: id, delta: 1, reason: "spam" });
+    expect(() => parseIpcRequest("admin:strike", { userId: id, delta: 0 })).toThrow();
+    expect(() => parseIpcRequest("admin:strike", { userId: id, delta: 11 })).toThrow();
+    expect(() => parseIpcRequest("admin:set-flags", { userId: id })).toThrow();
+    expect(parseIpcRequest("admin:set-flags", { userId: id, vip: true })).toEqual({ userId: id, vip: true });
+    expect(() => parseIpcRequest("admin:set-note", { userId: "nope", note: "" })).toThrow();
+    expect(parseIpcRequest("viewer:create", { email: "a@b.co", password: "x".repeat(10), beta: true, vip: true })).toBeTruthy();
+    expect(parseIpcRequest("admin:send-message", { userId: null, title: "Hi", body: "Hello all" })).toEqual({ userId: null, title: "Hi", body: "Hello all" });
+    expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "", body: "x" })).toThrow();
+    expect(() => parseIpcRequest("admin:send-message", { userId: null, title: "x", body: "y".repeat(1001) })).toThrow();
+    expect(parseIpcRequest("admin:rename", { userId: id, name: "trend.fox", message: "Rule 2" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trend fox!", message: "Rule 2" })).toThrow();
+    expect(() => parseIpcRequest("admin:rename", { userId: id, name: "trendfox", message: " " })).toThrow();
+    expect(parseIpcRequest("admin:give-item", { userId: id, itemId: "banner.vip" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:give-item", { userId: id, itemId: "drop table" })).toThrow();
+    expect(parseIpcRequest("admin:vip-links", { paymentLink: "https://buy.stripe.com/test_abc", manageLink: "" })).toBeTruthy();
+    expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "javascript:alert(1)", manageLink: "" })).toThrow();
+    expect(() => parseIpcRequest("admin:vip-links", { paymentLink: "http://buy.stripe.com/x", manageLink: "" })).toThrow();
+  });
+  it("profile changes take only well-formed values", () => {
+    expect(parseIpcRequest("profile:act", { action: "username", name: "Trend.Fox" })).toBeTruthy();
+    expect(() => parseIpcRequest("profile:act", { action: "username", name: "x".repeat(13) })).toThrow();
+    expect(parseIpcRequest("profile:act", { action: "avatar", data: "data:image/webp;base64,UklGRg==" })).toBeTruthy();
+    expect(() => parseIpcRequest("profile:act", { action: "avatar", data: "https://example.test/a.png" })).toThrow();
+    expect(parseIpcRequest("profile:act", { action: "banner", id: null })).toBeTruthy();
+    expect(() => parseIpcRequest("profile:act", { action: "theme", id: "banner.01" })).toThrow();
+    expect(() => parseIpcRequest("profile:act", { action: "claim", ids: ["theme.x"] })).toThrow();
+    expect(() => parseIpcRequest("profile:act", { action: "grant", id: "banner.vip" })).toThrow();
   });
   it("people management and access requests take only known roles and sane values", () => {
     const id = "00000000-0000-4000-8000-000000000003";

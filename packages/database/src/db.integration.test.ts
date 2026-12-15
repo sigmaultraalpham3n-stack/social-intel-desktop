@@ -806,4 +806,134 @@ describe.skipIf(!url)("database (integration, TEST DATA)", () => {
       expect((await client.query("select count(*)::int as n from cron.job where jobname = 'discover-reset-followup'")).rows[0].n).toBe(0);
     });
   });
+
+  describe("profiles, usernames, inventory, banner drops and themes (TEST DATA)", () => {
+    const CO = "00000000-0000-4000-8000-000000000004";
+    const PENDING = "00000000-0000-4000-8000-000000000005";
+    beforeEach(async () => {
+      await client.query("insert into auth.users (id, email) values ($1, 'viewer@test.invalid'), ($2, 'co@test.invalid'), ($3, 'pending@test.invalid')", [VIEWER, CO, PENDING]);
+      await asService();
+      await client.query("select public.svc_set_viewer($1)", [VIEWER]);
+      await client.query("select public.svc_set_viewer($1, 'Co', 'co_owner')", [CO]);
+      await client.query("select public.svc_add_access_request($1, 'pending@test.invalid', null, null)", [PENDING]);
+    });
+    const profile = async () => (await client.query("select public.my_profile() as p")).rows[0].p as Record<string, unknown> & { inventory: { itemId: string; source: string }[]; drop: { bannerIds: string[] } };
+    const call = async (sql: string, params: unknown[] = []) => (await client.query(`select ${sql} as r`, params)).rows[0].r as unknown;
+
+    it("seeds 50 drop banners, special banners and at least 30 themes", async () => {
+      const r = (await client.query("select kind, source, count(*)::int as n from public.cosmetics group by 1, 2 order by 1, 2")).rows;
+      expect(r).toEqual(expect.arrayContaining([{ kind: "banner", source: "drop", n: 50 }, { kind: "theme", source: "free", n: 2 }]));
+      expect(r.find((x) => x.kind === "theme" && x.source === "unlock").n).toBeGreaterThanOrEqual(30);
+    });
+
+    it("makes a profile with a 5-banner drop and the owner's Founder banner; waiting logins get nothing", async () => {
+      await asUser(OWNER);
+      const p = await profile();
+      expect(p.username).toBeNull();
+      expect(p.drop.bannerIds).toHaveLength(5);
+      expect(new Set(p.drop.bannerIds).size).toBe(5);
+      expect(p.inventory.map((i) => i.itemId)).toEqual(expect.arrayContaining(["banner.owner", ...p.drop.bannerIds]));
+      expect(p.themeUnlocksLeft).toBe(10);
+      expect((await profile()).drop.bannerIds).toEqual(p.drop.bannerIds); // same drop all period
+      await asUser(CO);
+      expect((await profile()).inventory.map((i) => i.itemId)).toContain("banner.coowner");
+      await asUser(PENDING);
+      expect(await call("public.my_profile()")).toBeNull();
+      expect(await call("public.set_my_username('pendingpat')")).toBe("Sign in first.");
+    });
+
+    it("never repeats the previous drop", async () => {
+      await asUser(VIEWER);
+      const first = (await profile()).drop.bannerIds;
+      for (let k = 1; k <= 6; k++) {
+        await asService();
+        // Pretend the last drop was one period earlier, so a new one is due.
+        await client.query("update public.banner_drops set period = app.drop_period() - 100 + $2 where user_id = $1 and period = app.drop_period()", [VIEWER, k]);
+        await asUser(VIEWER);
+        const prev = (await client.query("select banner_ids from public.banner_drops where user_id = $1 order by period desc limit 1", [VIEWER])).rows[0].banner_ids as string[];
+        const next = (await profile()).drop.bannerIds;
+        expect(next.some((b) => prev.includes(b))).toBe(false);
+      }
+      expect(first).toHaveLength(5);
+      // Banners from earlier drops are kept.
+      expect((await profile()).inventory.filter((i) => i.source === "drop").length).toBeGreaterThanOrEqual(10);
+    });
+
+    it("checks usernames: format, profanity, reserved names and case-insensitive uniqueness", async () => {
+      await asUser(VIEWER);
+      expect(await call("public.set_my_username('waytoolongname')")).toMatch(/at most 12/);
+      expect(await call("public.set_my_username('bad name')")).toMatch(/Only letters/);
+      expect(await call("public.set_my_username('sh1tpost')")).toMatch(/isn't allowed/);
+      expect(await call("public.set_my_username('f.u.c.k')")).toMatch(/isn't allowed/);
+      expect(await call("public.set_my_username('Admin')")).toMatch(/reserved/);
+      expect(await call("public.set_my_username('grapes')")).toBeNull(); // "rape" inside a harmless word is fine
+      expect(await call("public.set_my_username('Trend.Fox')")).toBeNull(); // first change after the first pick
+      await asUser(CO);
+      expect(await call("public.set_my_username('trend.fox')")).toBe("That username is taken.");
+      expect(await call("public.set_my_username('co_pilot')")).toBeNull();
+      await asUser(VIEWER);
+      expect(await call("public.set_my_username('fox2')")).toMatch(/again on/); // 14-day rule
+      const h = (await client.query("select old_username, new_username from public.username_history where user_id = $1 order by id", [VIEWER])).rows;
+      expect(h).toEqual([{ old_username: null, new_username: "grapes" }, { old_username: "grapes", new_username: "Trend.Fox" }]);
+      expect((await client.query("select count(*)::int as n from public.username_history")).rows[0].n).toBe(2); // own rows only
+      await asUser(CO);
+      expect((await client.query("select count(*)::int as n from public.username_history")).rows[0].n).toBe(3); // admins see all
+    });
+
+    it("admin helpers change usernames without the 14-day rule and add or take away items", async () => {
+      await asUser(VIEWER);
+      await call("public.set_my_username('first1')");
+      await call("public.set_my_username('second2')");
+      await asService();
+      expect(await call("app.set_username($1, 'renamed', $2, 'old name broke the rules')", [VIEWER, OWNER])).toBeNull();
+      expect(await call("app.grant_item($1, 'banner.vip', 'admin', $2)", [VIEWER, OWNER])).toBe(true);
+      await asUser(VIEWER);
+      const p = await profile();
+      expect(p.username).toBe("renamed");
+      expect(p.inventory.map((i) => i.itemId)).toContain("banner.vip");
+      expect(await call("public.equip_banner('banner.vip')")).toBeNull();
+      await asService();
+      expect(await call("app.revoke_item($1, 'banner.vip', $2)", [VIEWER, OWNER])).toBe(true);
+      await asUser(VIEWER);
+      const q = await profile();
+      expect(q.bannerId).toBeNull();
+      expect(q.inventory.map((i) => i.itemId)).not.toContain("banner.vip");
+      expect(await call("public.equip_banner('banner.vip')")).toMatch(/don't own/);
+      await expectFail("select app.set_username($1, 'hacked', $1, null)", [VIEWER], /permission denied/);
+      await expectFail("select app.grant_item($1, 'banner.vip', 'admin', $1)", [VIEWER], /permission denied/);
+      await expectFail("update public.profiles set username = 'direct' where user_id = $1", [VIEWER], /permission denied/);
+      await expectFail("insert into public.inventory (user_id, item_id, kind, source) values ($1, 'banner.vip', 'banner', 'admin')", [VIEWER], /permission denied/);
+    });
+
+    it("claims only reward banners, and a revoked one stays revoked", async () => {
+      await asUser(VIEWER);
+      expect(await call("public.claim_rewards(array['banner.lv10', 'banner.vip', 'banner.owner', 'banner.nope'])")).toBe(1);
+      expect(await call("public.claim_rewards(array['banner.lv10'])")).toBe(0);
+      await asService();
+      await call("app.revoke_item($1, 'banner.lv10', $2)", [VIEWER, OWNER]);
+      await asUser(VIEWER);
+      expect(await call("public.claim_rewards(array['banner.lv10'])")).toBe(0);
+      expect((await profile()).inventory.map((i) => i.itemId)).not.toContain("banner.lv10");
+    });
+
+    it("free accounts unlock 10 themes; the default themes are always free", async () => {
+      await asUser(VIEWER);
+      expect(await call("public.set_my_theme('theme.light')")).toBeNull();
+      expect(await call("public.set_my_theme('theme.galaxy')")).toMatch(/Unlock/);
+      const ids = (await client.query("select id from public.cosmetics where kind = 'theme' and source = 'unlock' order by sort limit 11")).rows.map((r) => r.id as string);
+      for (const id of ids.slice(0, 10)) expect(await call("public.unlock_theme($1)", [id])).toBeNull();
+      expect(await call("public.unlock_theme($1)", [ids[0]])).toBeNull(); // already unlocked: no extra cost
+      expect(await call("public.unlock_theme($1)", [ids[10]])).toMatch(/all 10/);
+      expect((await profile()).themeUnlocksLeft).toBe(0);
+      expect(await call("public.set_my_theme($1)", [ids[3]])).toBeNull();
+      expect((await profile()).themeId).toBe(ids[3]);
+    });
+
+    it("pictures must be small PNG, JPEG or WebP data", async () => {
+      await asUser(VIEWER);
+      expect(await call("public.set_my_avatar('data:image/png;base64,iVBORw0KGgo=')")).toBeNull();
+      expect(await call("public.set_my_avatar('https://example.test/a.png')")).toMatch(/too big or not/);
+      expect(await call("public.set_my_avatar(null)")).toBeNull();
+    });
+  });
 });
