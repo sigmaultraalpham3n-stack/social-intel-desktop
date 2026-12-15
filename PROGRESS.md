@@ -1,6 +1,14 @@
 # Progress
 
-**Current phase:** YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
+**Current phase:** 2026-12-15: profiles, banners, themes and faster levels built (4 PRs), waiting for merge + deploy. Earlier: YouTube + Twitch collecting in production. 2026-12-14: US/English focus, Tracked Accounts and Highlights built (branch claude/project-thread-5lsx6t, migration 000022, app 0.1.4), waiting for deploy. Updated 2026-12-15.
+
+## Profiles, banners, themes and levels (2026-12-15)
+- Branch per feature, each PR against main and containing the previous one: claude/levels-boosts -> claude/profiles-inventory -> claude/banners -> claude/themes. Not deployed yet (USER_ACTIONS A38-A39).
+- Levels (renderer lib/lifetime.ts): gaps 1.5, 2, 5, 8, 12, 15, 20 … 55, 60 min, then +3 min per level, capped at 180; `level(minutes, bonus)`, `progression(stats)` (boosts: common/rare 0.5, epic/legendary 1, level achievements 0). Main usage.ts samples focus every 5 s (`tick`) and reports `pendingActiveSeconds`. lib/useProgression.ts merges local + cloud usage; components/LevelChip.tsx (header chip, level-up toast, reward-banner claims).
+- Profiles (migration 20261215000040): public.profiles, username_history, cosmetics (catalog seeded from packages/shared/src/cosmetics.ts), inventory (revoked rows kept), banner_drops (5-day periods since epoch). RPCs my_profile, set_my_username, set_my_avatar, equip_banner, unlock_theme, set_my_theme, claim_rewards. Admin helpers (service role / definer callers that check app.is_admin): app.set_username, app.grant_item, app.revoke_item, app.username_problem/ok. VIP/beta only via app.is_vip/app.is_beta (stubs here; real ones in 20261215000050 from the "Add VIP payments and admin records" thread). Username rules in packages/shared/src/profile.ts (a test keeps the SQL lists in step). IPC profile:get / profile:act; renderer lib/profile.tsx (ProfileProvider, theme sync), views/ProfileEditor.tsx, components/Avatar.tsx.
+- Banners: components/Banner.tsx draws each BannerDef as SVG (8 patterns); views/BannerPicker.tsx (drop + countdown, owned, still to find); lib/rewards.ts earnedRewards().
+- Themes: lib/theme.ts (ui.colorTheme, paintTheme sets 15 CSS tokens on <html> for non-default themes, data-theme = mode); views/ThemePicker.tsx in Settings > Appearance.
+- Screenshots (sample data): /mnt/project-files/pc-app/screens/profiles/; mock patch + scripts in /mnt/project-files/pc-app/showcase/scripts/ (mock-patch-profiles.js, shoot.cjs, steps-banners.cjs, steps-themes.cjs).
 
 ## Per-video analytics 2026-12-15 (branch claude/performance-video-analytics)
 - Migration 20261215000101: own_video_analytics (latest lifetime analytics + retention curve per person and video, personal RLS), v_own_content gains analytics columns (shares fall back to YouTube Analytics), v_own_accounts.analytics_linked, v_own_video_history, trigger deleting Vault tokens when a connected account is removed.

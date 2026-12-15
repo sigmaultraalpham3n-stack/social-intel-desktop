@@ -9,6 +9,7 @@ import { DigestCard, DisplayCard, UsageCard } from "./SettingsExtras";
 import { ViewersCard } from "./ViewersCard";
 import { LifetimeTeaser } from "./LifetimeView";
 import { ResetCard } from "./ResetCard";
+import { ThemePicker } from "./ThemePicker";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
@@ -18,10 +19,11 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
   return (
     <div className="bento">
       <LifetimeTeaser go={go} />
-      <Card span={7} i={0} title="Appearance" icon="sun">
+      <Card span={12} i={0} title="Appearance" icon="sun">
+        <ThemePicker />
         <div className="setting">
-          <div><div>Theme</div><div className="faint small">Dark is the default. Your choice is remembered on this PC.</div></div>
-          <div className="seg" role="radiogroup" aria-label="Theme">
+          <div><div>Quick switch</div><div className="faint small">Back to Trendscope Dark or Light. Your theme follows you to other PCs.</div></div>
+          <div className="seg" role="radiogroup" aria-label="Dark or light">
             <button className={theme === "dark" ? "on" : ""} onClick={() => onTheme("dark")} role="radio" aria-checked={theme === "dark"}><Icon name="moon" size={14} />Dark</button>
             <button className={theme === "light" ? "on" : ""} onClick={() => onTheme("light")} role="radio" aria-checked={theme === "light"}><Icon name="sun" size={14} />Light</button>
           </div>

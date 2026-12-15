@@ -1,5 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { IpcRequest, MyProfile } from "@sid/validation";
+import { THEME_BY_ID } from "@sid/shared";
+import { getThemeId, onThemeChange, setThemeId } from "./theme";
 
 /**
  * The signed-in person's profile (username, picture, banner, theme), inventory and banner drop, loaded once after
@@ -34,7 +36,23 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
     }
   }, []);
   const value = useMemo(() => ({ profile, act, reload }), [profile, act, reload]);
+  // Themes follow the person: the profile's theme wins when it loads; a theme picked here is saved to the profile.
+  const serverTheme = profile?.themeId ?? null;
+  useEffect(() => { if (serverTheme && serverTheme !== getThemeId()) setThemeId(serverTheme, true); }, [serverTheme]);
+  const loaded = Boolean(profile);
+  useEffect(() => {
+    if (!loaded) return;
+    return onThemeChange((fromServer) => { if (!fromServer) void act({ action: "theme", id: getThemeId() }); });
+  }, [loaded, act]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Can this person use a theme: the free ones always, others once unlocked, everything with VIP. */
+export function themeOpen(profile: MyProfile | null | undefined, id: string): boolean {
+  const t = THEME_BY_ID.get(id);
+  if (!t) return false;
+  if (t.source === "free" || profile?.isVip) return true;
+  return Boolean(profile?.inventory.some((i) => i.itemId === id));
 }
 
 /** The name to show: the chosen username, else the part of the email before the @. */

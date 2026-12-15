@@ -15,7 +15,7 @@
 - [x] Faster levels (90 s to L2, max 1 h per level), live 5-second counting, achievement boosts (½ / 1 level), level chip and level-up toast (branch claude/levels-boosts)
 - [x] Profiles: unique username with filter and 14-day rule, picture, inventory, admin helpers, VIP/beta stubs (branch claude/profiles-inventory, migration 000040, 8 DB tests)
 - [x] Banners: 50 generated + 13 special/reward banners, picker, 5-every-5-days drop UI, reward claims (branch claude/banners)
-- [ ] Themes: 34 themes, compact expandable picker in Settings, 10 free unlocks, VIP all
+- [x] Themes: 34 themes, compact expandable picker in Settings, 10 free unlocks, VIP all (branch claude/themes)
 - [ ] Merge PRs, deploy migration 000040, release (Jackson, USER_ACTIONS A42-A43)
 
 ## Trendscope rename + website (2026-12-14)
