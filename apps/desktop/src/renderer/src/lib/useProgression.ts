@@ -26,10 +26,36 @@ export interface Progression {
 
 let cloudCache: CloudLifetime | null | undefined;
 
+/** Your own linked channels' follower counts, for the follower achievements. Read once, late, so start-up stays fast. */
+interface Followers { yt: number | null; tt: number | null }
+let followersCache: Followers | null = null;
+let followersLoad: Promise<Followers> | null = null;
+function loadFollowers(): Promise<Followers> {
+  followersLoad ??= window.desktop.query({ view: "own" }).then((r) => {
+    const rows = r.view === "own" ? r.accounts : [];
+    const pick = (p: string) => {
+      const v = rows.filter((a) => a["platform_id"] === p).map((a) => Number(a["followers"])).filter((x) => Number.isFinite(x));
+      return v.length ? Math.max(...v) : null;
+    };
+    followersCache = { yt: pick("youtube"), tt: pick("tiktok") };
+    return followersCache;
+  }).catch(() => ({ yt: null, tt: null }));
+  return followersLoad;
+}
+
 export function useProgression({ pollMs = 5000, syncFirst = false }: { pollMs?: number; syncFirst?: boolean } = {}): Progression {
   const [local, setLocal] = useState<UsageInfo | null>(null);
   const [cloud, setCloud] = useState<CloudLifetime | null | undefined>(cloudCache);
   const [pagesLocal, setPagesLocal] = useState(tabSeconds);
+  const [followers, setFollowers] = useState<Followers | null>(followersCache);
+
+  useEffect(() => {
+    if (followersCache) return;
+    let alive = true;
+    // On Lifetime straight away; elsewhere (the header's level chip) after the first screen has settled.
+    const t = setTimeout(() => void loadFollowers().then((f) => { if (alive) setFollowers(f); }), syncFirst ? 0 : 15_000);
+    return () => { alive = false; clearTimeout(t); };
+  }, [syncFirst]);
 
   useEffect(() => {
     let alive = true;
@@ -65,8 +91,9 @@ export function useProgression({ pollMs = 5000, syncFirst = false }: { pollMs?: 
       activeMinutes, daysUsed, longestStreak: streak.longest, launches,
       saved: cloud?.saved ?? null, pagesVisited: Object.values(pages).filter((x) => x >= 10).length, feedback: cloud?.feedback ?? null,
       alerts: cloud?.alerts ?? null, tracked: cloud?.trackedAccounts ?? null, linked: cloud?.linkedAccounts ?? null, watchlist: cloud?.watchlist ?? null,
+      ytFollowers: followers?.yt ?? null, ttFollowers: followers?.tt ?? null,
       pages, ...dayFacts(days, today),
     });
     return { local, cloud, days, pages, activeMinutes, openMinutes, launches, daysUsed, streak, since, level: p.level, achievements: p.achievements };
-  }, [cloud, local, pagesLocal]);
+  }, [cloud, local, pagesLocal, followers]);
 }

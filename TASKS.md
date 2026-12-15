@@ -8,8 +8,8 @@
 - [x] Tags: Owner/Co-owner, VIP, Beta + 15 achievement tags, up to 3 shown
 - [x] VIP custom banners from their own photo (branch claude/vip-photo-banner)
 - [x] 20 animated banner borders, 4 free per week, never last week's (branch claude/banner-borders)
-- [ ] Social media follower achievements (first follower, 10, 100, ...) with varied rewards
-- [ ] Jackson: deploy the backend and release 0.3.6 (USER_ACTIONS A57)
+- [x] Social media follower achievements (first follower, 10, 100, ...) with varied rewards (branch claude/follower-achievements)
+- [ ] Jackson: deploy the backend and release 0.3.7 (USER_ACTIONS A58; covers A57)
 
 ## Downtime (2026-12-15, thread "Add owner Downtime controls")
 - [x] Downtime menu (owner and co-owners): a switch and note for the whole app, every page, parts of pages and every account-linking flow

@@ -1,12 +1,15 @@
 # Progress
 
-## Profile upgrades, part 1 (2026-12-15, thread "Build profile, handle and achievement upgrades", app 0.3.6)
+## Profile upgrades (2026-12-15, thread "Build profile, handle and achievement upgrades", apps 0.3.6 and 0.3.7)
 - PR #32 collapsible: Card `collapseKey` (components/ui.tsx useFolded, localStorage ui.folded) on Lifetime Achievements / Where your time goes / Inventory; Sidebar NavGroup folds Analyze and System (open page stays visible).
 - PR #33 home screen: components/HomeScreen.tsx shown once per launch (sessionStorage ui.homeSeen) over the loading app; update check + install, Join Discord (owner-set invite, hidden if overview.discord paused), Start app. Downtime "home".
 - PR #34 @ handles: migration 20261215150000_handles (profiles.handle unique lower(), app.name_problem/handle_problem/pick_handle/set_handle, backfill, public.set_my_handle 30-day rule, username unique index dropped). Settings > Account HandleForm; Lifetime shows @ under the name. Downtime profile.handle.
 - PR #35 picture crop: components/Cropper.tsx (CropModal, portalled to body, reads files as data: URLs because CSP blocks blob:), ProfileEditor PictureButton on Lifetime / Edit profile / Settings.
 - PR #36 tags: migration 20261215160000_tags (cosmetic kinds tag + border, 15 reward tags, profiles.tags max 3, public.set_my_tags); shared TAGS catalog; components/Tags.tsx, views/TagPicker.tsx; LevelChip claims tags. Downtime profile.tags.
-- Screens: /mnt/project-files/pc-app/screens/profile-upgrades/ (mock-patch-profile-upgrades.js + shoot-profile-upgrades.cjs <out> <scale> <test image>).
+- PR #37 VIP photo banners: migration 20261215170000 (profiles.custom_banner/custom_banner_on, set_my_custom_banner, equip_banner takes it off); BannerPicker PhotoBanner + BANNER_CROP 1440x400. Downtime profile.photo-banner.
+- PR #38 borders: migration 20261215180000 (20 drop borders, border_drops, app.border_week Monday weeks, app.border_drop 4/week never last week's, equip_border); shared DROP_BORDERS; components/BorderFrame.tsx (.bframe-* CSS), views/BorderPicker.tsx. Downtime profile.border.
+- PR #39 follower achievements (app 0.3.7): lib/lifetime.ts FOLLOWER_STEPS (yt/tt 1..100K), useProgression reads view "own" followers late; migration 20261215190000 seeds 8 banners, 11 tags, 9 reward borders; earnedRewards covers borders.
+- Screens: /mnt/project-files/pc-app/screens/profile-upgrades/ (mock-patch-profile-upgrades.js + shoot-profile-upgrades.cjs <out> <scale> <test image>, shoot-photo-banner.cjs, shoot-borders.cjs).
 
 ## Downtime (2026-12-15, branch claude/project-thread-pvdxwq, app 0.3.5)
 - Migration 20261215140000_downtime: app.downtime (feature id pk, note <= 500, started_at/by); public.downtime_status() (anon + authenticated; `by` email only for admins), public.admin_set_downtime(feature, on, note, label) (owner/co-owner; logs downtime_on / downtime_note / downtime_off with label, note, minutes paused), public.admin_downtime_history(limit). Feature ids are free-form (regex), so new features need no migration.

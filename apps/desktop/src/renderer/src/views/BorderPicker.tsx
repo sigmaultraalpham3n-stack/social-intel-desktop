@@ -53,9 +53,9 @@ export function BorderPicker() {
 function Tile({ b, on = false, locked = false, fresh = false, onPick }: { b: BorderDef; on?: boolean; locked?: boolean; fresh?: boolean; onPick?(): void }) {
   return (
     <button className={`border-tile rarity-${b.rarity}${on ? " on" : ""}${locked ? " locked" : ""}`} disabled={locked} onClick={onPick}
-      title={`${b.name} · ${RARITY_LABEL[b.rarity]} · ${STYLE_LABEL[b.style]}${locked ? " · comes in the weekly drops" : ""}`}>
+      title={`${b.name} · ${RARITY_LABEL[b.rarity]} · ${STYLE_LABEL[b.style]}${locked ? ` · ${b.source === "reward" ? b.note : "comes in the weekly drops"}` : ""}`}>
       <BorderFrame border={b} />
-      <span className="banner-tile-label"><b>{b.name}</b><i>{locked ? "Weekly drop" : `${RARITY_LABEL[b.rarity]} · ${STYLE_LABEL[b.style]}`}</i></span>
+      <span className="banner-tile-label"><b>{b.name}</b><i>{locked ? (b.source === "reward" ? b.note : "Weekly drop") : `${RARITY_LABEL[b.rarity]} · ${STYLE_LABEL[b.style]}`}</i></span>
       {fresh && <span className="banner-new">NEW</span>}
       {on && <span className="banner-on">Wearing</span>}
     </button>
