@@ -1,5 +1,5 @@
 import { shell } from "electron";
-import { DISCORD_INVITE_RE } from "@sid/validation";
+import { SOCIAL_BY_ID, type SocialPlatform } from "@sid/shared";
 import type { AdminInventory, AdminIpcResponses, CommunityLinks, BulkGiveResult, VipOffer, VipPayment, AdminLogEntry, InboxMessage, IpcChannel, MyStatus, SentMessage, PersonRecord, Records, RemovedRecord, Row, parseIpcRequest } from "@sid/validation";
 import { db, friendlyRpcError } from "./backend";
 import { downtimeHistory, downtimeStatus, setDowntime } from "./downtime";
@@ -167,11 +167,17 @@ export async function vipCheckout(): Promise<{ opened: boolean }> {
   return { opened: true };
 }
 
+/**
+ * Discord + TikTok / YouTube / Instagram links. public_links works signed out (sign-in screen); before that
+ * migration is deployed, fall back to community_links (signed in, Discord only).
+ */
 export async function communityLinks(): Promise<CommunityLinks | null> {
-  const { data, error } = await db().rpc("community_links");
+  let { data, error } = await db().rpc("public_links");
+  if (error) ({ data, error } = await db().rpc("community_links"));
   if (error || !data || typeof data !== "object") return null;
-  const invite = str((data as Row)["discordInvite"]);
-  return { discordInvite: invite && DISCORD_INVITE_RE.test(invite) ? invite : null };
+  const r = data as Row;
+  const ok = (p: SocialPlatform, k: string) => { const v = str(r[k]); return v && SOCIAL_BY_ID.get(p)!.re.test(v) ? v : null; };
+  return { discordInvite: ok("discord", "discordInvite"), tiktok: ok("tiktok", "tiktok"), youtube: ok("youtube", "youtube"), instagram: ok("instagram", "instagram") };
 }
 
 export async function vipPayments(userId?: string): Promise<VipPayment[]> {
@@ -248,6 +254,19 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     if (!l?.discordInvite) return { opened: false };
     await shell.openExternal(l.discordInvite);
     return { opened: true };
+  },
+  "community:open-social": async ({ platform }) => {
+    // Only a link that matches that platform's shape is ever opened (checked here, in the database and when saved).
+    const l = await communityLinks();
+    const url = l ? { discord: l.discordInvite, tiktok: l.tiktok, youtube: l.youtube, instagram: l.instagram }[platform] : null;
+    if (!url) return { opened: false };
+    await shell.openExternal(url);
+    return { opened: true };
+  },
+  "admin:social-link": async ({ platform, link }) => {
+    const { error } = await db().rpc("admin_set_social_link", { p_platform: platform, p_link: link });
+    if (error) fail("social link", error.message);
+    return communityLinks();
   },
   "admin:discord-invite": async ({ link }) => {
     const { error } = await db().rpc("admin_set_discord_invite", { p_link: link });

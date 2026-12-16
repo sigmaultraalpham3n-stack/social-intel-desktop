@@ -6,3 +6,4 @@ export * from "./language";
 export * from "./profile";
 export * from "./cosmetics";
 export * from "./downtime";
+export * from "./social";

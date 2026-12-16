@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeSocial } from "@sid/shared";
 
 /**
  * Owner and co-owner tools: Records tab, strikes, VIP and beta (migration 000050). These channels are merged into
@@ -88,7 +89,11 @@ export interface VipPayment {
   kind: "paid" | "renewed" | "cancelled" | "refunded"; amountCents: number | null; currency: string | null; matched: boolean; provider: string;
 }
 /** Discord card and Feedback note: null discordInvite = nothing Discord-related is shown (the server isn't set up yet). */
-export interface CommunityLinks { discordInvite: string | null }
+export interface CommunityLinks {
+  discordInvite: string | null;
+  /** Owner-set public pages shown on the sign-in screen (null = hidden). Shapes in @sid/shared social.ts. */
+  tiktok: string | null; youtube: string | null; instagram: string | null;
+}
 /** A Discord invite link (discord.gg/... or discord.com/invite/...), or "" to clear it. Matches the database check. */
 export const DISCORD_INVITE_RE = /^https:\/\/(discord\.gg|(www\.)?discord\.com\/invite)\/[A-Za-z0-9-]{2,40}$/;
 /** Accepts what people paste ("discord.gg/abc", "http://discord.gg/abc/") and returns the https form, or null if it isn't an invite. */
@@ -132,6 +137,9 @@ export const adminIpcSchemas = {
   "community:links": z.undefined(),
   "community:open-discord": z.undefined(),
   "admin:discord-invite": z.object({ link: discordInvite }).strict(),
+  "admin:social-link": z.object({ platform: z.enum(["discord", "tiktok", "youtube", "instagram"]), link: z.string().trim().max(120) }).strict()
+    .refine((r) => normalizeSocial(r.platform, r.link) === r.link, { message: "Paste the full link to that page" }),
+  "community:open-social": z.object({ platform: z.enum(["discord", "tiktok", "youtube", "instagram"]) }).strict(),
   "downtime:status": z.undefined(),
   "admin:set-downtime": z.object({
     feature: z.string().regex(/^[a-z][a-z0-9.-]{0,59}$/),
@@ -174,6 +182,8 @@ export interface AdminIpcResponses {
   "community:links": CommunityLinks | null;
   "community:open-discord": { opened: boolean };
   "admin:discord-invite": CommunityLinks | null;
+  "admin:social-link": CommunityLinks | null;
+  "community:open-social": { opened: boolean };
   /** null when the backend isn't reachable or not updated yet (nothing is treated as paused). */
   "downtime:status": DowntimeStatus | null;
   "admin:set-downtime": DowntimeStatus;

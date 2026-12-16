@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { AuthStatus } from "@sid/validation";
 import { DowntimeCover, usePause } from "../lib/downtime";
+import { SocialRow } from "./CommunityViews";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const clean = (e: unknown) => (e instanceof Error ? e.message : String(e)).replace(/^Error invoking remote method '[^']+': (Error: )?/, "").replace(/^Request failed: [a-z:-]+/, "").trim();
@@ -20,6 +21,7 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const requestPause = usePause("link.request-access");
+  const socialsPause = usePause("login.socials");
 
   if (!status.configured) {
     return (
@@ -105,7 +107,7 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
   }
 
   return (
-    <div className="login-wrap"><form className="login" onSubmit={signIn}>
+    <div className="login-wrap"><div className="login-stack"><form className="login" onSubmit={signIn}>
       <span className="brand-mark" /><h1>Trendscope</h1>
       <p className="muted">Sign in with your Trendscope email and password.</p>
       <label>Email<input type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
@@ -116,6 +118,6 @@ export function Login({ status, onDone }: { status: AuthStatus; onDone(s: AuthSt
         New here? <button type="button" className="link" onClick={() => { setMode("request"); setError(null); }}>Request access</button>
       </p>
       <p className="faint tiny" style={{ margin: 0, textAlign: "center" }}>Forgot your password? Ask the owner to set a new one for you.</p>
-    </form></div>
+    </form>{!socialsPause && <SocialRow />}</div></div>
   );
 }
