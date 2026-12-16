@@ -99,7 +99,7 @@ export function Compose({ people, to, onSent }: { people: PersonRecord[]; to?: P
           <span className="small">To</span>
           <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Send to">
             <option value="">Everyone (shows on every Overview)</option>
-            {people.filter((p) => p.role !== "pending").map((p) => <option key={p.userId} value={p.userId}>{p.username ?? p.name ?? p.email} ({p.email})</option>)}
+            {people.filter((p) => p.role !== "pending").map((p) => <option key={p.userId} value={p.userId}>{p.username ?? p.name ?? p.email} ({p.handle ? `@${p.handle}` : p.email})</option>)}
           </select>
         </div>
       )}

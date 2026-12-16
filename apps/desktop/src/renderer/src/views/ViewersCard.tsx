@@ -3,7 +3,7 @@ import type { AccessRequest, PersonRecord, PersonRole, ViewerDetails, ViewerSumm
 import { useRole } from "../lib/role";
 import { Card, PlatformTag, Switch } from "../components/ui";
 import { PersonMarks } from "./RecordsView";
-import { InventoryEditor, RenameForm } from "./AdminProfileTools";
+import { HandleAdminForm, InventoryEditor, RenameForm } from "./AdminProfileTools";
 import { Icon } from "../components/Icons";
 import { BarList, Sparkline } from "../components/charts/Charts";
 import { SECTIONS } from "../sections";
@@ -189,7 +189,7 @@ function OwnerRow({ p, isOwner }: { p: PersonRecord; isOwner: boolean }) {
         <span className="viewer-avatar" style={{ ["--c" as string]: "#fbbf24" }}>{name.slice(0, 2).toUpperCase()}</span>
         <span className="viewer-id">
           <span className="viewer-name">{name}<span className="badge" style={{ marginLeft: 8 }}>Owner</span><span className="badge lock-badge" title="Only the owner can change the owner's account.">🔒 Locked</span></span>
-          <span className="faint small">{p.email}</span>
+          <span className="faint small" title={p.email}>{p.handle ? `@${p.handle}` : p.email}</span>
         </span>
         <span className="faint small owner-row-note">
           {isOwner ? "This is you. Nobody else can change your account. Edit your profile in Lifetime." : "Only the owner can change this account."}
@@ -210,7 +210,7 @@ function ViewerRow({ v, st, now, color, open: isOpen, isOwner, onToggle, onChang
         <span className="viewer-avatar" style={{ ["--c" as string]: color }}>{initials(v)}{recent && <i className="viewer-online" title="Using the app now" />}</span>
         <span className="viewer-id">
           <span className="viewer-name">{st?.username ?? v.name ?? v.email.replace(/@.*/, "")}{st && <PersonMarks vipPending={st.vipPending} isVip={st.isVip} isBeta={st.isBeta} strikes={st.strikes} />}{v.role === "co_owner" && <span className="badge" style={{ marginLeft: 8 }}>Co-owner</span>}</span>
-          <span className="faint small">{v.email}</span>
+          <span className="faint small" title={v.email}>{st?.handle ? `@${st.handle}` : v.email}</span>
         </span>
         <span className="viewer-chips">
           <span className="chip-stat"><b>{fmtDuration(v.activeMinutes7d)}</b><span>this week</span></span>
@@ -319,7 +319,8 @@ function ViewerPanel({ v, st, color, isOwner, onChanged, onStatus }: { v: Viewer
         {isOwner && (v.role === "co_owner"
           ? <button className="btn" disabled={busy} onClick={() => setRole("member")}>Make member</button>
           : <button className="btn" disabled={busy} onClick={() => setRole("co_owner")}>Make co-owner</button>)}
-        <RenameForm userId={v.userId} current={st?.username ?? null} onDone={(n) => { setNote(`Username changed to ${n}. They'll see your message on their Overview.`); onStatus(); }} />
+        <RenameForm userId={v.userId} current={st?.username ?? null} onDone={(n) => { setNote(`Display name changed to ${n}. They'll see your message on their Overview.`); onStatus(); }} />
+        <HandleAdminForm userId={v.userId} current={st?.handle ?? null} onDone={(h) => { setNote(`@ changed to @${h}. They'll see your message on their Overview.`); onStatus(); }} />
         <button className="btn" onClick={() => setShowInv((x) => !x)}>{showInv ? "Hide inventory" : "Inventory"}</button>
         {pw !== null ? (
           <span style={{ display: "flex", gap: 6, alignItems: "center" }}>

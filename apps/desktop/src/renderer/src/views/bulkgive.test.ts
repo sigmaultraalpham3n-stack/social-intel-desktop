@@ -4,7 +4,7 @@ import { BULK_ITEMS, bulkEligible, describeBulk } from "./BulkGive";
 import { describeLog } from "./RecordsView";
 
 const person = (x: Partial<PersonRecord>): PersonRecord => ({
-  userId: "u", email: "m@test.invalid", role: "member", name: null, username: null, usernames: [], joinedAt: "", approvedAt: null, addedBy: null,
+  userId: "u", email: "m@test.invalid", role: "member", name: null, username: null, usernames: [], handle: null, joinedAt: "", approvedAt: null, addedBy: null,
   lastSignInAt: null, lastUsedAt: null, activeMinutes: 0, daysUsed: 0, requestNote: null, isVip: false, vipPending: false, vipPaidAt: null,
   vipGrantedAt: null, vipGrantedBy: null, vipCancelledAt: null, isBeta: false, strikes: 0, note: null, canManage: true, perksByRole: false,
   locked: false, trackedAccounts: 0, youtube: null, saved: 0, feedback: 0, logCount: 0, ...x,

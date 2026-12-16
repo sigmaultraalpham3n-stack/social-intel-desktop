@@ -14,6 +14,8 @@ export interface PersonRecord {
   /** Current username and every username they have had (oldest first); null / [] before profiles exist. */
   username: string | null;
   usernames: string[];
+  /** Their unique @ handle (no @); null before the handles migration. */
+  handle: string | null;
   joinedAt: string;
   approvedAt: string | null;
   addedBy: string | null;
@@ -116,6 +118,7 @@ export const adminIpcSchemas = {
   "admin:end-message": z.object({ id: z.number().int().positive() }).strict(),
   "me:messages": z.undefined(),
   "me:dismiss-message": z.object({ id: z.number().int().positive() }).strict(),
+  "admin:set-handle": z.object({ userId, handle: z.string().trim().transform((s) => s.replace(/^@/, "")).pipe(z.string().min(3).max(16).regex(/^[A-Za-z0-9._-]+$/)), message: z.string().trim().min(1).max(500) }).strict(),
   "admin:rename": z.object({ userId, name: z.string().trim().min(3).max(12).regex(/^[A-Za-z0-9._-]+$/), message: z.string().trim().min(1).max(500) }).strict(),
   "admin:inventory": z.object({ userId }).strict(),
   "admin:give-item": z.object({ userId, itemId }).strict(),
@@ -158,6 +161,7 @@ export interface AdminIpcResponses {
   "me:messages": InboxMessage[];
   "me:dismiss-message": InboxMessage[];
   "admin:rename": { username: string };
+  "admin:set-handle": { handle: string };
   "admin:inventory": AdminInventory;
   "admin:give-item": AdminInventory;
   "admin:take-item": AdminInventory;
@@ -195,7 +199,8 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   note: "Changed the private note",
   vip_paid: "Paid for VIP",
   vip_cancelled: "Cancelled VIP",
-  rename: "Changed their username",
+  rename: "Changed their display name",
+  set_handle: "Changed their @",
   inventory_add: "Gave an item",
   inventory_remove: "Took an item away",
   inventory_add_bulk: "Gave items (in bulk)",
