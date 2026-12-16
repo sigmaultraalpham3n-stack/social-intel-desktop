@@ -827,3 +827,16 @@ html[data-speed="4"] .bframe { animation: none !important; }
 .inv-give .bulk-list { max-height: 260px; }
 .inv-swatch.ring { border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 42%, #000 44%); mask: radial-gradient(circle, transparent 42%, #000 44%); }
 .inv-swatch.pill { border-radius: 999px; height: 12px; align-self: center; }
+
+/* Desktop and taskbar (2026-12-16): Settings card, home screen line, pin guide */
+.pin-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.pin-row:last-of-type { border-bottom: 0; }
+.pin-dot { width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; flex-shrink: 0; border: 2px solid var(--border-strong); color: #fff; }
+.pin-dot.on { background: var(--good, #22c55e); border-color: var(--good, #22c55e); }
+.pin-dot.off { border-style: dashed; }
+.pin-dot.big { width: 34px; height: 34px; font-size: 18px; }
+.pin-guide-layer .modal-back { z-index: 80; }
+.pin-picture { width: 100%; height: auto; display: block; margin: 6px 0 4px; border-radius: 12px; }
+.pin-steps { margin: 10px 0 8px; padding-left: 22px; display: grid; gap: 6px; }
+.pin-done { display: flex; gap: 12px; align-items: center; padding: 10px 12px; margin-bottom: 8px; border-radius: 12px; background: var(--accent-soft); }
+.pin-nudge { padding: 10px 12px; }

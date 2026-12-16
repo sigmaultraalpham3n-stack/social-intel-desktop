@@ -1,5 +1,5 @@
 ﻿import type { TrackablePlatform } from "@sid/shared";
-import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks, BulkGiveResult, DowntimeStatus } from "@sid/validation";
+import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks, BulkGiveResult, DowntimeStatus, ShortcutStatus } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
 
@@ -69,6 +69,12 @@ export interface DesktopApi {
     fullscreen(on?: boolean): Promise<{ on: boolean }>;
   };
   usage(): Promise<UsageInfo>;
+  shortcuts: {
+    /** Whether Trendscope is on the desktop, in the Start menu and pinned to the taskbar (null = couldn't tell). */
+    status(): Promise<ShortcutStatus>;
+    /** Puts the Trendscope icon on the desktop (or repairs it). */
+    addDesktop(): Promise<ShortcutStatus>;
+  };
   digestNow(): Promise<{ shown: boolean }>;
   sendFeedback(kind: FeedbackKind, message: string, name?: string): Promise<FeedbackResult>;
   viewer: {

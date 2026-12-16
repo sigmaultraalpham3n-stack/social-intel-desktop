@@ -5,11 +5,13 @@ import { Avatar } from "./Avatar";
 import { displayName, useProfile } from "../lib/profile";
 import { useDowntime } from "../lib/downtime";
 import { DiscordLogo, useDiscordInvite } from "../views/CommunityViews";
+import { HomePinNudge, PinGuide } from "../views/ShortcutsCard";
 
 /**
  * The home screen shown once each time the app opens after sign-in (2026-12-15): a greeting, whether a new version
  * is ready (with Install), a Join our Discord button (only once the owner has set an invite) and Start app.
  * The app behind it is already loading, so pressing Start is instant. Paused in Downtime as "home".
+ * Until Trendscope is pinned it also offers "Pin to taskbar" / "Add to desktop" (2026-12-16, Downtime "home.pin").
  */
 export function HomeScreen({ email, onStart }: { email: string | null; onStart(): void }) {
   const { profile } = useProfile();
@@ -18,12 +20,14 @@ export function HomeScreen({ email, onStart }: { email: string | null; onStart()
   const [update, setUpdate] = useState<UpdateInfo | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pinGuide, setPinGuide] = useState(false);
   useEffect(() => { void window.desktop.update.check().then(setUpdate).catch(() => setUpdate(null)); }, []);
   useEffect(() => {
+    if (pinGuide) return; // the pin guide has its own Escape
     const onKey = (e: KeyboardEvent) => { if (e.key === "Enter" || e.key === "Escape") { e.preventDefault(); onStart(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onStart]);
+  }, [onStart, pinGuide]);
   const name = displayName(profile, email);
   const hour = new Date().getHours();
   const greet = hour < 5 ? "Up late" : hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -48,6 +52,8 @@ export function HomeScreen({ email, onStart }: { email: string | null; onStart()
             ) : <span className="small">{update ? `You're up to date (v${update.current}).` : "Couldn't check for updates right now."}</span>}
         </div>
         {error && <div className="small" style={{ color: "var(--warn)" }}>{error}</div>}
+        <HomePinNudge onGuide={() => setPinGuide(true)} />
+        {pinGuide && <PinGuide onClose={() => setPinGuide(false)} />}
         <div className="home-actions">
           {invite && !discordPaused && (
             <button className="btn discord-btn home-discord" onClick={() => void window.desktop.community.openDiscord()}>
