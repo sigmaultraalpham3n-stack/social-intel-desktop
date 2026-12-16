@@ -746,7 +746,8 @@ button.guide-page:hover { background: var(--accent-soft); }
 
 /* @ handles */
 .life-name-col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.life-handle { font-size: 14px; color: var(--text-3); font-weight: 500; letter-spacing: 0; margin-top: -2px; }
+.life-handle { font-size: 14px; color: var(--text-3); font-weight: 500; letter-spacing: 0; margin-top: -2px; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font-family: inherit; }
+.life-handle:hover { color: var(--text-2); text-decoration: underline; }
 .handle-input { display: inline-flex; align-items: center; gap: 2px; padding-left: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2, var(--surface)); }
 .handle-input span { color: var(--text-3); font-weight: 600; }
 .handle-input input { border: 0; background: transparent; width: 170px; }

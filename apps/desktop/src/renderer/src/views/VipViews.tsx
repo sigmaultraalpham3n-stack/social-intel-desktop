@@ -7,7 +7,7 @@ import { useRole } from "../lib/role";
 import { clean } from "./ViewersCard";
 
 const price = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-export const VIP_PERKS = ["Every theme unlocked", "Change your username any time", "The gold VIP banner and badge"];
+export const VIP_PERKS = ["Every theme unlocked", "Change your display name any time", "The gold VIP banner and badge"];
 
 /**
  * Settings > VIP, for everyone. Shows the Get VIP button only once the owner has set up a payment page; until then it

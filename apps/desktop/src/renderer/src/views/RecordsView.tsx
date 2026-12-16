@@ -82,7 +82,7 @@ export function RecordsView() {
   return (
     <div className="grid">
       <Card span={12} title="Records" icon="records"
-        sub="Everyone who has a login, with every username they've used, their email, when they joined, VIP and beta status, strikes and everything done to their account. Only you and co-owners can see this page. Passwords are stored scrambled, so nobody can read them; use Reset password instead."
+        sub="Everyone who has a login, with every display name they've used, their email, when they joined, VIP and beta status, strikes and everything done to their account. Only you and co-owners can see this page. Passwords are stored scrambled, so nobody can read them; use Reset password instead."
         right={<div className="seg" role="tablist">
           <button className={tab === "people" ? "on" : ""} onClick={() => setTab("people")}>People</button>
           <button className={tab === "give" ? "on" : ""} onClick={() => setTab("give")}>Give items</button>
@@ -102,7 +102,7 @@ export function RecordsView() {
               <RecStat label="With strikes" value={counts.strikes} />
             </div>
             <div className="rec-tools">
-              <input className="people-filter" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by username, name or email" aria-label="Find a person" />
+              <input className="people-filter" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by display name, @ or email" aria-label="Find a person" />
               <div className="chips">
                 {(["all", "vip_waiting", "vip", "beta", "strikes"] as const).map((k) => (
                   <button key={k} className={`chip${filter === k ? " on" : ""}`} onClick={() => setFilter(k)}>
@@ -209,7 +209,7 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
       {error && <div className="small" style={{ color: "var(--warn)", marginBottom: 8 }}>{error}</div>}
       {msg && <div className="small" style={{ color: "var(--good)", marginBottom: 8 }}>{msg}</div>}
       <div className="rec-facts">
-        <Fact k="Usernames" v={p.usernames.length ? p.usernames.join(" → ") : (p.username ?? "None chosen yet")} />
+        <Fact k="Display names" v={p.usernames.length ? p.usernames.join(" → ") : (p.username ?? "None chosen yet")} />
         <Fact k="Email" v={p.email} />
         <Fact k="Password" v="Stored scrambled (nobody can read it)" />
         <Fact k="Role" v={ROLE[p.role]} />
@@ -268,7 +268,7 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
           </div>
         </div>
       ) : p.locked
-        ? <div className="owner-lock small"><b>🔒 Owner account, locked.</b> Nobody but the owner can change anything about it: username, items, strikes, notes, password or access. The server refuses it, not just this screen.</div>
+        ? <div className="owner-lock small"><b>🔒 Owner account, locked.</b> Nobody but the owner can change anything about it: display name, @ handle, items, strikes, notes, password or access. The server refuses it, not just this screen.</div>
         : <div className="faint small">Only the owner can change a co-owner.</div>}
 
       {p.role !== "pending" && (
@@ -295,7 +295,7 @@ function ActivityLog() {
   const [log, setLog] = useState<AdminLogEntry[] | null>(null);
   useEffect(() => { void window.desktop.admin.log(undefined, 500).then(setLog).catch(() => setLog([])); }, []);
   if (log === null) return <div className="faint small">Loading…</div>;
-  if (!log.length) return <Empty height={80}>Nothing recorded yet. Approvals, strikes, VIP grants, username changes and more show up here.</Empty>;
+  if (!log.length) return <Empty height={80}>Nothing recorded yet. Approvals, strikes, VIP grants, display name and @ changes and more show up here.</Empty>;
   return (
     <ul className="rec-log wide">
       {log.map((l) => (

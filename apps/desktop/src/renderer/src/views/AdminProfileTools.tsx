@@ -18,7 +18,7 @@ export function RenameForm({ userId, current, onDone }: { userId: string; curren
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const problem = name.trim() ? usernameProblem(name) : null;
-  if (!open) return <button className="btn" onClick={() => setOpen(true)}><Icon name="lifetime" size={14} />Change username</button>;
+  if (!open) return <button className="btn" onClick={() => setOpen(true)}><Icon name="lifetime" size={14} />Change display name</button>;
   const save = () => {
     setBusy(true); setError(null);
     void window.desktop.admin.rename(userId, name.trim(), message.trim())
@@ -28,12 +28,12 @@ export function RenameForm({ userId, current, onDone }: { userId: string; curren
   return (
     <div className="msg-compose" style={{ width: "100%" }}>
       <div className="rec-action-row">
-        <span className="small">Username{current ? <> (now <b>{current}</b>)</> : null}</span>
-        <input style={{ width: 180 }} value={name} maxLength={USERNAME_MAX} onChange={(e) => setName(e.target.value)} placeholder="New username" aria-label="New username" />
+        <span className="small">Display name{current ? <> (now <b>{current}</b>)</> : null}</span>
+        <input style={{ width: 180 }} value={name} maxLength={USERNAME_MAX} onChange={(e) => setName(e.target.value)} placeholder="New display name" aria-label="New display name" />
         {problem && <span className="small" style={{ color: "var(--warn)" }}>{problem}</span>}
       </div>
       <textarea className="admin-textarea" rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
-        placeholder="Tell them why (required). It shows on their Overview and is saved in Records." aria-label="Why the username changed" />
+        placeholder="Tell them why (required). It shows on their Overview and is saved in Records." aria-label="Why the display name changed" />
       <div className="rec-action-row" style={{ justifyContent: "flex-end" }}>
         {error && <span className="small" style={{ color: "var(--warn)", marginRight: "auto" }}>{error}</span>}
         <button className="btn" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
