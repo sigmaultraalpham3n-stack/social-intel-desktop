@@ -36,7 +36,7 @@ export function HomeScreen({ email, onStart }: { email: string | null; onStart()
     <div className="home-back" role="dialog" aria-modal="true" aria-label="Welcome">
       <div className="home-card">
         <span className="brand home-brand"><span className="brand-mark" />Trendscope</span>
-        <Avatar src={profile?.avatar} name={name} size={84} plus={Boolean(profile?.isVip)} />
+        <Avatar src={profile?.avatar} name={name} size={84} plus={Boolean(profile?.isVip)} frame={profile?.frameId} />
         <h1 className="home-greet">{greet}, {name}</h1>
         <div className={`home-update${hasUpdate ? " ready" : ""}`} role="status">
           <Icon name="refresh" size={16} />

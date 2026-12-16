@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { BANNER_BY_ID, BORDER_BY_ID, TAG_BY_ID, THEME_BY_ID, HANDLE_MAX, USERNAME_MAX, handleProblem, usernameProblem } from "@sid/shared";
+import { BANNER_BY_ID, BORDER_BY_ID, FRAME_BY_ID, TAG_BY_ID, THEME_BY_ID, HANDLE_MAX, USERNAME_MAX, handleProblem, usernameProblem } from "@sid/shared";
 import { Paused } from "../lib/downtime";
 import type { AdminInventory, InventoryEntry } from "@sid/validation";
 import { Icon } from "../components/Icons";
@@ -85,16 +85,16 @@ export function Swatch({ id }: { id: string }) {
   const b = BANNER_BY_ID.get(id);
   const t = THEME_BY_ID.get(id);
   const g = TAG_BY_ID.get(id);
-  const r = BORDER_BY_ID.get(id);
+  const r = BORDER_BY_ID.get(id) ?? FRAME_BY_ID.get(id);
   const bg = b ? `linear-gradient(120deg, ${b.colors[0]}, ${b.colors[1]})`
     : t ? `linear-gradient(120deg, ${t.bg} 0 45%, ${t.accent} 45% 75%, ${t.accent2} 75%)`
     : g ? g.color
-    : r ? `conic-gradient(${r.colors[0]}, ${r.colors[1]}, ${r.colors[2]}, ${r.colors[0]})`
+    : r ? `conic-gradient(${r.colors.join(", ")}, ${r.colors[0]})`
     : "var(--surface-2)";
   return <span className={`inv-swatch${r ? " ring" : ""}${g ? " pill" : ""}`} style={{ background: bg }} aria-hidden />;
 }
 
-const KIND_WORD: Record<ItemKind, string> = { banner: "Banners", border: "Borders", tag: "Tags", theme: "Themes" };
+const KIND_WORD: Record<ItemKind, string> = { banner: "Banners", border: "Borders", frame: "Frames", tag: "Tags", theme: "Themes" };
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /**
@@ -151,10 +151,10 @@ export function InventoryEditor({ userId }: { userId: string }) {
     <div className="inv">
       <div className="small" style={{ marginBottom: 8 }}>{inv.perksByRole
         ? <><b>Has everything</b> ({inv.catalogSize} items, plus VIP and Beta Tester) through their role, including anything added later. Items listed below are ones they own on their own.</>
-        : <><b>{owned.length}</b> item{owned.length === 1 ? "" : "s"}: {plural(count("banner"), "banner")}, {plural(count("border"), "border")}, {plural(count("tag"), "tag")}, {plural(count("theme"), "theme")}. Free themes aren't listed.</>}</div>
+        : <><b>{owned.length}</b> item{owned.length === 1 ? "" : "s"}: {plural(count("banner"), "banner")}, {plural(count("border"), "border")}, {plural(count("frame"), "frame")}, {plural(count("tag"), "tag")}, {plural(count("theme"), "theme")}. Free themes aren't listed.</>}</div>
       <div className="rec-action-row inv-tools">
         <div className="chips">
-          {(["all", "banner", "border", "tag", "theme"] as const).map((k) => (
+          {(["all", "banner", "border", "frame", "tag", "theme"] as const).map((k) => (
             <button key={k} className={`chip${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>{k === "all" ? "All" : KIND_WORD[k]}</button>
           ))}
         </div>

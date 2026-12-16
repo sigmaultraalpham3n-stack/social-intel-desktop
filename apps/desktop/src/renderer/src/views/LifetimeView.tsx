@@ -15,6 +15,7 @@ import { ProfileTags } from "../components/Tags";
 import { TagPicker } from "./TagPicker";
 import { BorderPicker } from "./BorderPicker";
 import { BorderFrame } from "../components/BorderFrame";
+import { FramePicker } from "./FramePicker";
 import { PictureButton, ProfileEditor, type EditorTab } from "./ProfileEditor";
 import { BannerPicker } from "./BannerPicker";
 import { BannerArt } from "../components/Banner";
@@ -131,7 +132,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
         ) : <div className="faint small">Not available yet. Use the app for a while.</div>}
       </Card>
       <Paused feature="lifetime.inventory" compact span={12}><Inventory /></Paused>
-      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }, { id: "border", label: "Border", render: () => <Paused feature="profile.border" compact><BorderPicker /></Paused> }, { id: "tags", label: "Tags", render: () => <Paused feature="profile.tags" compact><TagPicker /></Paused> }]} />}
+      {editing && <ProfileEditor email={email} start={editing} onClose={() => setEditing(null)} extraTabs={[{ id: "banner", label: "Banner", render: () => <Paused feature="profile.banner" compact><BannerPicker /></Paused> }, { id: "border", label: "Border", render: () => <Paused feature="profile.border" compact><BorderPicker /></Paused> }, { id: "frame", label: "Picture frame", render: () => <Paused feature="profile.frame" compact><FramePicker /></Paused> }, { id: "tags", label: "Tags", render: () => <Paused feature="profile.tags" compact><TagPicker /></Paused> }]} />}
       {cloud === null && (
         <div className="span-12 faint small life-note">Showing numbers counted on this PC. Cloud totals (saves, alerts, collected trends, and time from other PCs) appear after the latest backend update is deployed.</div>
       )}
