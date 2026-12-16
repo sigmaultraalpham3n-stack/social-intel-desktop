@@ -108,6 +108,7 @@ const api: DesktopApi = {
     bulkGive: (userIds, itemIds) => ipcRenderer.invoke("admin:bulk-give", { userIds, itemIds }) as Promise<IpcResponses["admin:bulk-give"]>,
     setVipLinks: (paymentLink, manageLink) => ipcRenderer.invoke("admin:vip-links", { paymentLink, manageLink }) as Promise<IpcResponses["admin:vip-links"]>,
     vipPayments: (userId) => ipcRenderer.invoke("admin:vip-payments", userId ? { userId } : {}) as Promise<IpcResponses["admin:vip-payments"]>,
+    setSocialLink: (platform, link) => ipcRenderer.invoke("admin:social-link", { platform, link }) as Promise<IpcResponses["admin:social-link"]>,
     setDiscordInvite: (link) => ipcRenderer.invoke("admin:discord-invite", { link }) as Promise<IpcResponses["admin:discord-invite"]>,
   },
   downtime: {
@@ -118,6 +119,7 @@ const api: DesktopApi = {
   community: {
     links: () => ipcRenderer.invoke("community:links") as Promise<IpcResponses["community:links"]>,
     openDiscord: () => ipcRenderer.invoke("community:open-discord") as Promise<IpcResponses["community:open-discord"]>,
+    openSocial: (platform) => ipcRenderer.invoke("community:open-social", { platform }) as Promise<IpcResponses["community:open-social"]>,
   },
   vip: {
     offer: () => ipcRenderer.invoke("vip:offer") as Promise<IpcResponses["vip:offer"]>,

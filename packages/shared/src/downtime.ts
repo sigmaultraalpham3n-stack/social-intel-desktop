@@ -53,6 +53,7 @@ export const DOWNTIME_FEATURES: DowntimeFeature[] = [
   // Parts of pages
   { id: "overview.messages", label: "Messages on the Overview", area: "Discover", page: "overview", what: "Messages from the owner and co-owners at the top of the Overview" },
   { id: "overview.discord", label: "Join Discord card", area: "Discover", page: "overview", what: "The Join our Discord card and the Discord note on Feedback" },
+  { id: "login.socials", label: "Sign-in screen social links", area: "Discover", what: "The Discord, TikTok, YouTube and Instagram buttons under the sign-in box" },
   { id: "export", label: "Export to CSV", area: "Discover", what: "The Export buttons on every list" },
   { id: "saved.star", label: "Saving items (stars)", area: "Personal", what: "Starring or un-starring items, topics and creators" },
   { id: "tracked.refresh", label: "Re-check tracked accounts", area: "Personal", page: "tracked", what: "Refresh and remove buttons on tracked accounts" },
@@ -132,6 +133,7 @@ export const CHANNEL_FEATURES: Record<string, string> = {
   "vip:manage": "vip.buy",
   "discover:reset": "settings.reset",
   "community:open-discord": "overview.discord",
+  "community:open-social": "login.socials",
   "admin:set-handle": "admin.handle",
   "admin:give-item": "admin.inventory",
   "admin:take-item": "admin.inventory",

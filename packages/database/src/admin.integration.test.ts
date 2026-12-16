@@ -244,18 +244,37 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
 
   it("only the owner sets the Discord invite; everyone with access sees it", async () => {
     await asUser(MEMBER);
-    expect((await one("select public.community_links() as o")).o).toEqual({ discordInvite: null });
+    expect((await one("select public.community_links() as o")).o).toEqual({ discordInvite: null, tiktok: null, youtube: null, instagram: null });
     await expectFail("select public.admin_set_discord_invite('https://discord.gg/AbC123')", [], /Only the owner/);
     await asUser(CO);
     await expectFail("select public.admin_set_discord_invite('https://discord.gg/AbC123')", [], /Only the owner/);
     await asUser(OWNER);
     await expectFail("select public.admin_set_discord_invite('https://evil.test/AbC123')", [], /Discord invite/);
-    expect((await one("select public.admin_set_discord_invite(' https://discord.gg/AbC123 ') as o")).o).toEqual({ discordInvite: "https://discord.gg/AbC123" });
+    expect((await one("select public.admin_set_discord_invite(' https://discord.gg/AbC123 ') as o")).o).toMatchObject({ discordInvite: "https://discord.gg/AbC123" });
     await asUser(MEMBER);
-    expect((await one("select public.community_links() as o")).o).toEqual({ discordInvite: "https://discord.gg/AbC123" });
+    expect((await one("select public.community_links() as o")).o).toMatchObject({ discordInvite: "https://discord.gg/AbC123" });
     await asUser(PENDING);
     expect((await one("select public.community_links() as o")).o).toBeNull();
     await asUser(OWNER);
-    expect((await one("select public.admin_set_discord_invite('') as o")).o).toEqual({ discordInvite: null });
+    expect((await one("select public.admin_set_discord_invite('') as o")).o).toMatchObject({ discordInvite: null });
+  });
+
+  it("the owner sets TikTok, YouTube and Instagram links; anyone (even signed out) can read them", async () => {
+    await asUser(CO);
+    await expectFail("select public.admin_set_social_link('tiktok', 'https://www.tiktok.com/@trendscope')", [], /Only the owner/);
+    await asUser(OWNER);
+    await expectFail("select public.admin_set_social_link('tiktok', 'https://evil.test/@x')", [], /full link/);
+    await expectFail("select public.admin_set_social_link('myspace', 'https://myspace.com/x')", [], /Pick Discord/);
+    await client.query("select public.admin_set_social_link('tiktok', 'https://www.tiktok.com/@trendscope')");
+    await client.query("select public.admin_set_social_link('youtube', 'https://www.youtube.com/@trendscope')");
+    expect((await one("select public.admin_set_social_link('discord', 'https://discord.gg/AbC123') as o")).o).toMatchObject({ discordInvite: "https://discord.gg/AbC123" });
+    await client.query("set local role anon");
+    await client.query("select set_config('request.jwt.claims', '', true), set_config('request.jwt.claim.sub', '', true)");
+    expect((await one("select public.public_links() as o")).o).toEqual({
+      discordInvite: "https://discord.gg/AbC123", tiktok: "https://www.tiktok.com/@trendscope", youtube: "https://www.youtube.com/@trendscope", instagram: null });
+    await expectFail("select public.admin_set_social_link('tiktok', '')", [], /permission denied|Only the owner/);
+    await asUser(OWNER);
+    expect((await one("select public.admin_set_social_link('tiktok', '') as o")).o).toMatchObject({ tiktok: null });
+    await client.query("select public.admin_set_social_link('youtube', ''), public.admin_set_social_link('discord', '')");
   });
 });
