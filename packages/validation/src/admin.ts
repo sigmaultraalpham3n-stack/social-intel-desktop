@@ -103,7 +103,7 @@ const discordInvite = z.string().trim().max(100).refine((v) => v === "" || DISCO
 const httpsLink = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9/_.?=&%-]*$/.test(v), { message: "Paste the full https:// link" });
 
 const userId = z.string().uuid();
-const itemId = z.string().regex(/^(banner|theme)\.[a-z0-9-]{1,40}$/);
+const itemId = z.string().regex(/^(banner|theme|tag|border)\.[a-z0-9-]{1,40}$/);
 
 export const adminIpcSchemas = {
   "admin:records": z.undefined(),
@@ -123,7 +123,7 @@ export const adminIpcSchemas = {
   "admin:inventory": z.object({ userId }).strict(),
   "admin:give-item": z.object({ userId, itemId }).strict(),
   "admin:take-item": z.object({ userId, itemId }).strict(),
-  "admin:bulk-give": z.object({ userIds: z.array(userId).min(1).max(500), itemIds: z.array(itemId).min(1).max(200) }).strict(),
+  "admin:bulk-give": z.object({ userIds: z.array(userId).min(1).max(500), itemIds: z.array(itemId).min(1).max(500) }).strict(),
   "vip:offer": z.undefined(),
   "vip:checkout": z.undefined(),
   "vip:manage": z.undefined(),

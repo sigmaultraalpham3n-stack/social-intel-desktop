@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PersonRecord } from "@sid/validation";
 import { BULK_ITEMS, bulkEligible, describeBulk } from "./BulkGive";
 import { describeLog } from "./RecordsView";
+import { parseIpcRequest } from "@sid/validation";
 
 const person = (x: Partial<PersonRecord>): PersonRecord => ({
   userId: "u", email: "m@test.invalid", role: "member", name: null, username: null, usernames: [], handle: null, joinedAt: "", approvedAt: null, addedBy: null,
@@ -17,6 +18,8 @@ describe("bulk give", () => {
     expect(BULK_ITEMS.find((i) => i.id === "banner.vip")).toMatchObject({ source: "special" });
     expect(BULK_ITEMS.filter((i) => i.kind === "border").length).toBe(29);
     expect(BULK_ITEMS.filter((i) => i.kind === "tag").length).toBeGreaterThanOrEqual(15);
+    // Every item, all at once, passes the IPC check (ids and the size limit).
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: ["00000000-0000-4000-8000-000000000000"], itemIds: BULK_ITEMS.map((i) => i.id) })).not.toThrow();
   });
   it("offers only members the caller may change (owner and co-owners already have everything)", () => {
     expect(bulkEligible(person({}))).toBe(true);
