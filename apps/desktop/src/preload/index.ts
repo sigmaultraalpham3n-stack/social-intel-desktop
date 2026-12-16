@@ -97,6 +97,7 @@ const api: DesktopApi = {
     sendMessage: (userId, title, body) => ipcRenderer.invoke("admin:send-message", { userId, title, body }) as Promise<IpcResponses["admin:send-message"]>,
     endMessage: (id) => ipcRenderer.invoke("admin:end-message", { id }) as Promise<IpcResponses["admin:end-message"]>,
     rename: (userId, name, message) => ipcRenderer.invoke("admin:rename", { userId, name, message }) as Promise<IpcResponses["admin:rename"]>,
+    setHandle: (userId, handle, message) => ipcRenderer.invoke("admin:set-handle", { userId, handle, message }) as Promise<IpcResponses["admin:set-handle"]>,
     inventory: (userId) => ipcRenderer.invoke("admin:inventory", { userId }) as Promise<IpcResponses["admin:inventory"]>,
     giveItem: (userId, itemId) => ipcRenderer.invoke("admin:give-item", { userId, itemId }) as Promise<IpcResponses["admin:give-item"]>,
     takeItem: (userId, itemId) => ipcRenderer.invoke("admin:take-item", { userId, itemId }) as Promise<IpcResponses["admin:take-item"]>,

@@ -54,7 +54,7 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
     if (pf === "vip" && !p.isVip) return false;
     if (pf === "beta" && !p.isBeta) return false;
     if (pf === "new" && !(new Date(p.approvedAt ?? p.joinedAt).getTime() >= week)) return false;
-    return !f || [p.email, p.name ?? "", ...p.usernames].some((x) => x.toLowerCase().includes(f));
+    return !f || [p.email, p.name ?? "", p.handle ? `@${p.handle}` : "", ...p.usernames].some((x) => x.toLowerCase().includes(f));
   });
   const fi = iq.trim().toLowerCase();
   const shownItems = BULK_ITEMS.filter((i) => (group === "all" || i.group === group) && (!fi || i.name.toLowerCase().includes(fi)));
@@ -100,7 +100,7 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
               <li key={p.userId}>
                 <label>
                   <input type="checkbox" checked={who.has(p.userId)} onChange={() => toggle(who, p.userId, setWho)} />
-                  <span className="bulk-label"><b>{p.username ?? p.name ?? p.email.replace(/@.*/, "")}</b><PersonMarks vipPending={false} isVip={p.isVip} isBeta={p.isBeta} strikes={0} /><span className="faint tiny">{p.email}</span></span>
+                  <span className="bulk-label"><b>{p.username ?? p.name ?? p.email.replace(/@.*/, "")}</b><PersonMarks vipPending={false} isVip={p.isVip} isBeta={p.isBeta} strikes={0} /><span className="faint tiny" title={p.email}>{p.handle ? `@${p.handle}` : p.email}</span></span>
                 </label>
               </li>
             ))}

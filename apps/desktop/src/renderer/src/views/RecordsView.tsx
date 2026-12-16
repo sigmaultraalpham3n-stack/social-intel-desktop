@@ -7,7 +7,7 @@ import { fmtDuration } from "../lib/lifetime";
 import { useIsAdmin } from "../lib/role";
 import { clean } from "./ViewersCard";
 import { Compose, MessagesAdmin } from "../components/Messages";
-import { InventoryEditor, RenameForm } from "./AdminProfileTools";
+import { HandleAdminForm, InventoryEditor, RenameForm } from "./AdminProfileTools";
 import { PaymentsAdmin } from "./VipViews";
 import { BulkGive } from "./BulkGive";
 
@@ -74,7 +74,7 @@ export function RecordsView() {
     if (filter === "vip" && !p.isVip) return false;
     if (filter === "beta" && !p.isBeta) return false;
     if (filter === "strikes" && p.strikes === 0) return false;
-    return !f || [p.email, p.name ?? "", ...p.usernames].some((x) => x.toLowerCase().includes(f));
+    return !f || [p.email, p.name ?? "", p.handle ? `@${p.handle}` : "", ...p.usernames].some((x) => x.toLowerCase().includes(f));
   });
 
   if (!isAdmin) return <Card span={12}><Empty>Records are only for the owner and co-owners.</Empty></Card>;
@@ -175,7 +175,7 @@ function RecordRow({ p, open, onToggle, onChanged }: { p: PersonRecord; open: bo
           {p.role !== "member" && <span className="badge">{ROLE[p.role]}</span>}
           {p.locked && <span className="badge lock-badge" title="Only the owner can change the owner's account.">🔒 Locked</span>}
         </span>
-        <span className="faint small rec-email">{p.email}</span>
+        <span className="faint small rec-email">{p.handle ? `@${p.handle}` : p.email}</span>
         <span className="faint small">joined {date(p.joinedAt)}</span>
         <span className="faint small">{p.lastUsedAt ? `used ${timeAgo(p.lastUsedAt)}` : "never used"}</span>
         <span className={`viewer-caret${open ? " up" : ""}`} aria-hidden>▾</span>
@@ -210,6 +210,7 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
       {msg && <div className="small" style={{ color: "var(--good)", marginBottom: 8 }}>{msg}</div>}
       <div className="rec-facts">
         <Fact k="Display names" v={p.usernames.length ? p.usernames.join(" → ") : (p.username ?? "None chosen yet")} />
+        <Fact k="@ handle" v={p.handle ? `@${p.handle}` : "Not available"} />
         <Fact k="Email" v={p.email} />
         <Fact k="Password" v="Stored scrambled (nobody can read it)" />
         <Fact k="Role" v={ROLE[p.role]} />
@@ -253,7 +254,8 @@ function RecordPanel({ p, onChanged }: { p: PersonRecord; onChanged(r: Records |
             <button className="btn" disabled={busy || note === (p.note ?? "")} onClick={() => run(() => window.desktop.admin.setNote(p.userId, note).then(() => onChanged(null)), "Note saved.")}>Save note</button>
           </div>
           <div className="rec-action-row rec-tools-row">
-            {p.role !== "pending" && <RenameForm userId={p.userId} current={p.username} onDone={(n) => { setMsg(`Username changed to ${n}. They'll see your message on their Overview.`); onChanged(null); loadLog(); }} />}
+            {p.role !== "pending" && <RenameForm userId={p.userId} current={p.username} onDone={(n) => { setMsg(`Display name changed to ${n}. They'll see your message on their Overview.`); onChanged(null); loadLog(); }} />}
+            {p.role !== "pending" && <HandleAdminForm userId={p.userId} current={p.handle} onDone={(h) => { setMsg(`@ changed to @${h}. They'll see your message on their Overview.`); onChanged(null); loadLog(); }} />}
             {p.role !== "pending" && (writing
               ? <Compose people={[]} to={p} onSent={() => { setWriting(false); setMsg("Message sent. It shows on their Overview until they press Got it."); loadLog(); }} />
               : <button className="btn" onClick={() => setWriting(true)}><Icon name="feedback" size={14} />Send them a message</button>)}

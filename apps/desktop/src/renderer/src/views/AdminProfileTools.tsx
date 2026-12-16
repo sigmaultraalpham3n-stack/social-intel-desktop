@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { BANNERS, BANNER_BY_ID, THEMES, THEME_BY_ID, USERNAME_MAX, usernameProblem } from "@sid/shared";
+import { BANNERS, BANNER_BY_ID, THEMES, THEME_BY_ID, HANDLE_MAX, USERNAME_MAX, handleProblem, usernameProblem } from "@sid/shared";
+import { Paused } from "../lib/downtime";
 import type { AdminInventory, InventoryEntry } from "@sid/validation";
 import { Icon } from "../components/Icons";
 import { timeAgo } from "../lib/format";
@@ -38,6 +39,42 @@ export function RenameForm({ userId, current, onDone }: { userId: string; curren
         {error && <span className="small" style={{ color: "var(--warn)", marginRight: "auto" }}>{error}</span>}
         <button className="btn" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
         <button className="btn primary" disabled={busy || !name.trim() || problem !== null || !message.trim()} onClick={save}>{busy ? "Saving…" : "Change and send"}</button>
+      </div>
+    </div>
+  );
+}
+
+/** "Change @": a new handle (unique, no 30-day wait for admins) + a required note that goes to the person's Overview. */
+export function HandleAdminForm({ userId, current, onDone }: { userId: string; current: string | null; onDone(handle: string): void }) {
+  const [open, setOpen] = useState(false);
+  const [handle, setHandle] = useState("");
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const value = handle.trim().replace(/^@/, "");
+  const problem = value ? handleProblem(value) : null;
+  if (!open) return <Paused feature="admin.handle" inline><button className="btn" onClick={() => setOpen(true)}><Icon name="lifetime" size={14} />Change @</button></Paused>;
+  const save = () => {
+    setBusy(true); setError(null);
+    void window.desktop.admin.setHandle(userId, value, message.trim())
+      .then((r) => { setOpen(false); setHandle(""); setMessage(""); onDone(r.handle); })
+      .catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
+  };
+  return (
+    <div className="msg-compose" style={{ width: "100%" }}>
+      <div className="rec-action-row">
+        <span className="small">@ handle{current ? <> (now <b>@{current}</b>)</> : null}</span>
+        <span className="handle-input"><span aria-hidden>@</span>
+          <input value={handle} maxLength={HANDLE_MAX + 1} onChange={(e) => setHandle(e.target.value.replace(/\s/g, ""))} placeholder="new.handle" aria-label="New @ handle" />
+        </span>
+        {problem && <span className="small" style={{ color: "var(--warn)" }}>{problem}</span>}
+      </div>
+      <textarea className="admin-textarea" rows={2} maxLength={500} value={message} onChange={(e) => setMessage(e.target.value)}
+        placeholder="Tell them why (required). It shows on their Overview and is saved in Records." aria-label="Why the @ changed" />
+      <div className="rec-action-row" style={{ justifyContent: "flex-end" }}>
+        {error && <span className="small" style={{ color: "var(--warn)", marginRight: "auto" }}>{error}</span>}
+        <button className="btn" disabled={busy} onClick={() => setOpen(false)}>Cancel</button>
+        <button className="btn primary" disabled={busy || !value || problem !== null || !message.trim()} onClick={save}>{busy ? "Saving…" : "Change and send"}</button>
       </div>
     </div>
   );

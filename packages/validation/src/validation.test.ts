@@ -28,7 +28,7 @@ describe("ipc validation", () => {
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act", "community:links", "community:open-discord", "admin:discord-invite",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",
       "admin:messages", "admin:send-message", "admin:end-message", "me:messages", "me:dismiss-message",
-      "admin:rename", "admin:inventory", "admin:give-item", "admin:take-item", "admin:bulk-give",
+      "admin:rename", "admin:set-handle", "admin:inventory", "admin:give-item", "admin:take-item", "admin:bulk-give",
       "vip:offer", "vip:checkout", "vip:manage", "admin:vip-links", "admin:vip-payments",
       "rollout:get", "rollout:set", "rollout:person", "rollout:sync",
       "downtime:status", "admin:set-downtime", "admin:downtime-history",

@@ -18,7 +18,7 @@ const ROLES = ["owner", "co_owner", "member", "pending"] as const;
 
 /** Errors raised by the database are written for people ("Only the owner can …"); pass those through as-is. */
 function fail(what: string, message: string): never {
-  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Pick at least|Pick up to|Use at|Only letters|Include at least|That name|That username|Paste the full)/.test(message)) throw new Error(message);
+  if (/^(Only the owner|Only 5|Add or remove|Write a title|Keep the title|Messages to everyone|Write them|Keep the message|There is no item|Pick at least|Pick up to|Use at|Only letters|Include at least|That name|That username|That @|Paste the full)/.test(message)) throw new Error(message);
   throw new Error(friendlyRpcError(what, message));
 }
 
@@ -30,6 +30,7 @@ export function toPerson(r: Row): PersonRecord {
     role,
     name: str(r["name"]),
     username: str(r["username"]),
+    handle: str(r["handle"]),
     usernames: Array.isArray(r["usernames"]) ? (r["usernames"] as unknown[]).filter((x): x is string => typeof x === "string") : [],
     joinedAt: String(r["joinedAt"] ?? ""),
     approvedAt: str(r["approvedAt"]),
@@ -219,6 +220,11 @@ export const adminHandlers: { [C in AdminChannel]: Handler<C> } = {
     const { data, error } = await db().rpc("admin_rename", { p_user: userId, p_name: name, p_message: message });
     if (error) fail("username", error.message);
     return { username: String(data ?? name) };
+  },
+  "admin:set-handle": async ({ userId, handle, message }) => {
+    const { data, error } = await db().rpc("admin_set_handle", { p_user: userId, p_handle: handle, p_message: message });
+    if (error) fail("@ handle", error.message);
+    return { handle: String(data ?? handle) };
   },
   "admin:inventory": async ({ userId }) => inventory(userId),
   "vip:offer": async () => vipOffer(),

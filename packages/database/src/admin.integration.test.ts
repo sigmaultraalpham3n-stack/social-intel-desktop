@@ -151,12 +151,29 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     await expectFail("select public.admin_rename($1, 'selfie', 'me')", [MEMBER], /Only the owner or a co-owner/);
     const inbox = (await one("select public.my_messages() as m")).m as { kind: string; body: string }[];
     expect(inbox.map((m) => m.kind)).toEqual(["rename", "rename"]);
-    expect(inbox[0]!.body).toBe("Your username is now second (it was fresh.name). Asked in Discord");
+    expect(inbox[0]!.body).toBe("Your display name is now second (it was fresh.name). Asked in Discord");
     await asUser(OWNER);
     // Display names aren't unique (migration 000150): another person can have the same one.
     await one("select public.admin_rename($1, 'SECOND', 'x')", [CO]);
     const rec = (await one("select public.get_records() as r")).r as { people: { userId: string; username: string | null; usernames: string[] }[] };
     expect(rec.people.find((p) => p.userId === MEMBER)).toMatchObject({ username: "second", usernames: ["fresh.name", "second"] });
+
+    // @ handles: admins change them with a message (no 30-day wait), they stay unique, the owner's stays locked.
+    await asUser(CO);
+    await expectFail("select public.admin_set_handle($1, 'new.at', '')", [MEMBER], /short message/);
+    await expectFail("select public.admin_set_handle($1, 'bad at!', 'x')", [MEMBER], /./);
+    expect((await one("select public.admin_set_handle($1, '@Member.One', 'Clearer') as h", [MEMBER])).h).toBe("Member.One");
+    expect((await one("select public.admin_set_handle($1, 'member.two', 'Again') as h", [MEMBER])).h).toBe("member.two");
+    const coHandle = (await one("select handle from public.profiles where user_id = $1", [CO])).handle as string;
+    await expectFail("select public.admin_set_handle($1, $2, 'taken')", [MEMBER, coHandle.toUpperCase()], /taken/);
+    await expectFail("select public.admin_set_handle($1, 'boss', 'no')", [OWNER], /Only the owner can change/);
+    await asUser(MEMBER);
+    await expectFail("select public.admin_set_handle($1, 'selfie', 'me')", [MEMBER], /Only the owner or a co-owner/);
+    expect(((await one("select public.my_messages() as m")).m as { title: string }[])[0]!.title).toBe("Your @ was changed");
+    await asUser(OWNER);
+    const rec2 = (await one("select public.get_records() as r")).r as { people: { userId: string; handle: string | null }[] };
+    expect(rec2.people.find((p) => p.userId === MEMBER)!.handle).toBe("member.two");
+    expect(((await one("select public.get_admin_log() as l")).l as { action: string }[]).filter((l) => l.action === "set_handle")).toHaveLength(2);
 
     await asUser(CO);
     expect((await one("select public.admin_give_item($1, 'banner.01') as ok", [MEMBER])).ok).toBe(true);

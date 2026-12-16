@@ -85,6 +85,7 @@ export const DOWNTIME_FEATURES: DowntimeFeature[] = [
 
   // Admin pages (the owner and co-owners can always open these anyway)
   { id: "records", label: "Records", area: "Admin", what: "The Records page" },
+  { id: "admin.handle", label: "Changing someone's @", area: "Admin", what: "Owners and co-owners changing a person's @ handle in Records or People" },
   { id: "updates", label: "Updates", area: "Admin", what: "The Updates page" },
   { id: "settings.people", label: "People and access requests", area: "Admin", page: "settings", what: "The People card in Settings" },
 ];
@@ -127,6 +128,7 @@ export const CHANNEL_FEATURES: Record<string, string> = {
   "vip:manage": "vip.buy",
   "discover:reset": "settings.reset",
   "community:open-discord": "overview.discord",
+  "admin:set-handle": "admin.handle",
 };
 
 /** profile:act actions go to their own features. */

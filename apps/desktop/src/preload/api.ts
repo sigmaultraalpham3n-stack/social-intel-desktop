@@ -93,6 +93,7 @@ export interface DesktopApi {
     endMessage(id: number): Promise<SentMessage[]>;
     /** Changes someone's username (no 14-day limit) and sends them `message` saying why. */
     rename(userId: string, name: string, message: string): Promise<{ username: string }>;
+    setHandle(userId: string, handle: string, message: string): Promise<{ handle: string }>;
     inventory(userId: string): Promise<AdminInventory>;
     giveItem(userId: string, itemId: string): Promise<AdminInventory>;
     takeItem(userId: string, itemId: string): Promise<AdminInventory>;

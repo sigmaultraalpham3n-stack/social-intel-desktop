@@ -12,7 +12,7 @@ describe("records helpers", () => {
     const base = { id: 1, at: "2026-12-15T00:00:00Z", actor: "owner@test.invalid", targetId: null, target: "m@test.invalid" };
     expect(describeLog({ ...base, action: "strike_add", detail: { change: 1, total: 2, reason: "spam" } })).toBe('Added a strike (2 total): "spam"');
     expect(describeLog({ ...base, action: "create", detail: { role: "member", beta: true } })).toBe("Created their login (beta tester)");
-    expect(describeLog({ ...base, action: "rename", detail: { from: "old", to: "new", reason: "rude name" } })).toBe('Changed their username (old → new): "rude name"');
+    expect(describeLog({ ...base, action: "rename", detail: { from: "old", to: "new", reason: "rude name" } })).toBe('Changed their display name (old → new): "rude name"');
     expect(describeLog({ ...base, action: "something_new", detail: {} })).toBe("something new");
   });
 });
