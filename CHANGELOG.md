@@ -1,6 +1,7 @@
 # Changelog
 
 ## 2026-12-16
+- Fix (migration 20261216000040): saving the Discord / TikTok / YouTube / Instagram links (and the VIP payment links) failed with "UPDATE requires a WHERE clause" (Supabase's safe-update guard). The one-row config updates now say which row. Needs the backend deploy (USER_ACTIONS A61).
 - App 0.3.8 (deploy step USER_ACTIONS A59). $0 for all of it. Also ships desktop and taskbar pinning (PR #47).
 - Animated profile picture frames (migration 20261216000030, PR #45): 22 frames in 10 slow styles (halo, orbiting lights, flames, sparkles, ripples, turning gear, glitch, aurora, crown, circuit) drawn around the round picture on Lifetime, the home screen and picture buttons. 18 are achievement rewards (claimed like reward borders); VIP Crown + Gold Halo for VIPs and Beta Circuit + Beta Glitch for beta testers, given while they have the status and taken back when it ends (app.sync_exclusive_frames). Owner and co-owners have all of them. Edit profile > Picture frame. Downtime switch "Profile picture frames".
 - Sign-in screen community links (migration 20261216000020, PR #44): a small "Join the community" row of round Discord / TikTok / YouTube / Instagram buttons under the sign-in box, only for links the owner has set (public.public_links, readable signed out). Settings > Community links replaces the Discord-only card. Every link is shape-checked for its platform before it is saved or opened. Downtime switch "Sign-in screen social links".
