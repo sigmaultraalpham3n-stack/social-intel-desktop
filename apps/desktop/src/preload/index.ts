@@ -73,6 +73,10 @@ const api: DesktopApi = {
     fullscreen: (on) => ipcRenderer.invoke("window:fullscreen", on === undefined ? {} : { on }) as Promise<IpcResponses["window:fullscreen"]>,
   },
   usage: () => ipcRenderer.invoke("usage:get") as Promise<IpcResponses["usage:get"]>,
+  shortcuts: {
+    status: () => ipcRenderer.invoke("shortcuts:status") as Promise<IpcResponses["shortcuts:status"]>,
+    addDesktop: () => ipcRenderer.invoke("shortcuts:add-desktop") as Promise<IpcResponses["shortcuts:add-desktop"]>,
+  },
   digestNow: () => ipcRenderer.invoke("digest:now") as Promise<IpcResponses["digest:now"]>,
   sendFeedback: (kind, message, name) => ipcRenderer.invoke("feedback:send", name ? { kind, message, name } : { kind, message }) as Promise<IpcResponses["feedback:send"]>,
   viewer: {

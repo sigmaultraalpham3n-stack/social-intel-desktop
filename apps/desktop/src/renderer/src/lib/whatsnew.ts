@@ -7,6 +7,7 @@ export const WHATS_NEW: { version: string; items: { title: string; text: string 
       { title: "Display name and @", text: "The big name on your profile is your display name; your @ under it is yours alone. Change your @ in Settings > Account, or click it on Lifetime." },
       { title: "Find us everywhere", text: "The sign-in screen now links to our Discord and, as they open, our TikTok, YouTube and Instagram." },
       { title: "Calmer borders", text: "Banner borders now move more slowly." },
+      { title: "Desktop and taskbar", text: "Add Trendscope to your desktop or pin it to your taskbar from the home screen or Settings > Desktop and taskbar." },
     ],
   },
   {

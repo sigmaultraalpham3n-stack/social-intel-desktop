@@ -23,7 +23,7 @@ describe("ipc validation", () => {
     expect(IPC_CHANNELS.sort()).toEqual([
       "alerts:mark-read", "alerts:rules", "alerts:set-rule", "app:get-info", "auth:sign-in", "auth:sign-out", "auth:status",
       "budget:get", "budget:set", "data:query", "digest:now", "discover:reset", "discover:reset-info", "feedback:send", "monitoring:get", "monitoring:set", "own:connect-tiktok", "own:connect-youtube", "saved:list-ids", "saved:set", "schedule:get", "schedule:set",
-      "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync",
+      "lifetime:get", "settings:get", "settings:set", "shell:open-external", "tracked:add", "tracked:refresh", "tracked:remove", "update:check", "update:install", "usage:get", "usage:sync", "shortcuts:status", "shortcuts:add-desktop",
       "viewer:create", "viewer:details", "viewer:list", "viewer:remove", "viewer:set-password", "viewer:set-role", "window:fullscreen",
       "access:request", "access:list", "access:decide", "own:link-youtube", "own:refresh", "own:disconnect", "profile:get", "profile:act", "community:links", "community:open-discord", "admin:discord-invite", "admin:social-link", "community:open-social",
       "admin:records", "admin:log", "admin:set-flags", "admin:strike", "admin:set-note", "me:status",

@@ -10,6 +10,7 @@ import { myUpdateCheck, rolloutHandlers } from "./rollout";
 import { checkAlertsNow, getSettings, showDigestNow, updateSettings } from "./background";
 import { syncUsage, usageInfo } from "./usage";
 import { setFullscreen } from "./window-mode";
+import { addDesktopShortcut, shortcutStatus } from "./shortcuts";
 import { checkForUpdate, installUpdate, setRolloutSource } from "./updater";
 
 type Handler<C extends IpcChannel> = (payload: ReturnType<typeof parseIpcRequest<C>>) => Promise<IpcResponses[C]>;
@@ -80,6 +81,8 @@ const handlers: { [C in IpcChannel]: Handler<C> } = {
   "tracked:refresh": async ({ id }) => refreshTracked(id),
   "window:fullscreen": async ({ on }) => setFullscreen(on),
   "usage:get": async () => usageInfo(),
+  "shortcuts:status": async () => shortcutStatus(),
+  "shortcuts:add-desktop": async () => addDesktopShortcut(),
   "digest:now": async () => ({ shown: await showDigestNow() }),
   "feedback:send": async ({ kind, message, name }) => sendFeedback(kind, message, name, app.getVersion()),
   "budget:get": async () => budgetCaps(),
