@@ -148,3 +148,7 @@ See PROGRESS.md.
 - Admin perks are worked out at check time, so they don't appear as rows in the owner's or a co-owner's inventory (Records says "Has everything"). The Founder banner is included for co-owners too, as asked ("every single cosmetic"); say if Founder should stay owner-only.
 - Owner recovery needs Jackson's PC with the Supabase CLI logged in and linked. If that's lost too, the fallback is the Supabase dashboard (Authentication > Users > the owner > Send password recovery or reset).
 
+## Desktop and taskbar (2026-12-16)
+- Windows 10 and 11 don't let an app or installer pin itself to the taskbar (Microsoft blocks it; the Windows 11 pin request API needs a Microsoft-issued unlock token). Trendscope shows a picture guide instead and checks the pin by reading the shortcuts Windows keeps for pinned apps.
+- The pin check can miss a pin on PCs where an organisation manages the taskbar layout; then the home screen line can be hidden with its x.
+- The installer's Shortcuts page only appears on fresh installs (updates skip it and keep the earlier choice).

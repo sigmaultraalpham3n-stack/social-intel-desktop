@@ -1,5 +1,12 @@
 # Tasks
 
+## Desktop and taskbar (2026-12-16, thread "Make desktop and taskbar pinning easier")
+- [x] Installer Shortcuts page with a desktop icon checkbox (remembered on updates)
+- [x] Settings card: Add to desktop / Repair, Pin to taskbar
+- [x] Home screen "Keep Trendscope one click away" until pinned
+- [x] Picture guide for pinning that ticks itself off
+- [ ] Ship in the next release
+
 ## Profile upgrades (2026-12-15, thread "Build profile, handle and achievement upgrades")
 - [x] Collapsible Achievements / Where your time goes / Inventory, and Analyze / System sidebar groups
 - [x] Start-up home screen with update notice and Join Discord

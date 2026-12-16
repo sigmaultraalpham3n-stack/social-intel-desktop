@@ -14,6 +14,7 @@ import { DiscordSetupCard } from "./DiscordSetupCard";
 import { ThemePicker } from "./ThemePicker";
 import { Paused } from "../lib/downtime";
 import { HandleForm, PictureButton } from "./ProfileEditor";
+import { ShortcutsCard } from "./ShortcutsCard";
 
 export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }: {
   email: string | null; theme: Theme; onTheme(t: Theme): void; onSignedOut(s: AuthStatus): void; version: string | null; go(id: string): void;
@@ -50,6 +51,7 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
       <Paused feature="notifications.popups" compact span={5}><DigestCard /></Paused>
       <UsageCard />
       <Paused feature="settings.background" compact span={7}><BackgroundCard owner={owner} /></Paused>
+      <Paused feature="shortcuts" compact span={5}><ShortcutsCard /></Paused>
       {owner && <ScheduleCard />}
       {owner && <BudgetCard />}
       {owner && <Paused feature="settings.reset" compact span={12}><ResetCard /></Paused>}

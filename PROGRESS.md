@@ -1,5 +1,10 @@
 # Progress
 
+## Desktop and taskbar (2026-12-16, thread "Make desktop and taskbar pinning easier", branch claude/project-thread-ot0v6c)
+- Done: installer Shortcuts page (desktop icon checkbox, remembered for updates; Start menu always), Settings > Desktop and taskbar card, home screen nudge, picture pin guide that detects the pin (reads %APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar), main/shortcuts.ts + IPC shortcuts:status / shortcuts:add-desktop, Downtime "shortcuts" and "home.pin".
+- Version not bumped here: it ships in the next release (0.3.8 is being prepared in parallel). Screens: /mnt/project-files/pc-app/screens/shortcuts/.
+- Installer test-built in the cloud (fake wine, see memory) and the new page compiles; not yet clicked through on a real PC.
+
 ## Profile upgrades (2026-12-15, thread "Build profile, handle and achievement upgrades", apps 0.3.6 and 0.3.7)
 - PR #32 collapsible: Card `collapseKey` (components/ui.tsx useFolded, localStorage ui.folded) on Lifetime Achievements / Where your time goes / Inventory; Sidebar NavGroup folds Analyze and System (open page stays visible).
 - PR #33 home screen: components/HomeScreen.tsx shown once per launch (sessionStorage ui.homeSeen) over the loading app; update check + install, Join Discord (owner-set invite, hidden if overview.discord paused), Start app. Downtime "home".
