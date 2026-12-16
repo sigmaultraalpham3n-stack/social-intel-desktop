@@ -8,6 +8,7 @@
 - PR #44 migration 20261216000020: community_config tiktok/youtube/instagram_url, public.public_links (anon), admin_set_social_link; shared/social.ts (SOCIALS, normalizeSocial); CommunityViews SocialRow on Login; DiscordSetupCard is now "Community links". Downtime login.socials.
 - PR #45 migration 20261216000030: frame kind, 22 frames (shared FRAMES), profiles.frame_id, equip_frame, app.sync_exclusive_frames, my_profile frameId; components/Avatar.tsx AvatarFrame (.aframe-* CSS), views/FramePicker.tsx. Downtime profile.frame.
 - Screens: /mnt/project-files/pc-app/screens/signin-socials/ and picture-frames/ (mock-patch-socials.js, mock-patch-frames.js + shoot-socials.cjs, shoot-frames.cjs).
+
 ## Desktop and taskbar (2026-12-16, thread "Make desktop and taskbar pinning easier", branch claude/project-thread-ot0v6c)
 - Done: installer Shortcuts page (desktop icon checkbox, remembered for updates; Start menu always), Settings > Desktop and taskbar card, home screen nudge, picture pin guide that detects the pin (reads %APPDATA%\Microsoft\Internet Explorer\Quick Launch\User Pinned\TaskBar), main/shortcuts.ts + IPC shortcuts:status / shortcuts:add-desktop, Downtime "shortcuts" and "home.pin".
 - Version not bumped here: it ships in the next release (0.3.8 is being prepared in parallel). Screens: /mnt/project-files/pc-app/screens/shortcuts/.
