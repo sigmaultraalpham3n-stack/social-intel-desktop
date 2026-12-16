@@ -9,7 +9,7 @@
  * - free: always available (the two default themes).
  * - unlock: themes. Free accounts pick 10 to unlock for good; VIP has all of them.
  */
-export type CosmeticKind = "banner" | "theme" | "tag" | "border";
+export type CosmeticKind = "banner" | "theme" | "tag" | "border" | "frame";
 export type CosmeticSource = "drop" | "reward" | "special" | "free" | "unlock";
 export type Rarity = "common" | "rare" | "epic" | "legendary" | "special";
 
@@ -227,12 +227,50 @@ export const REWARD_BORDERS: BorderDef[] = [
 export const BORDERS: BorderDef[] = [...DROP_BORDERS, ...REWARD_BORDERS];
 export const BORDER_BY_ID = new Map<string, BorderDef>(BORDERS.map((b) => [b.id, b]));
 
+/**
+ * Animated profile picture frames (2026-12-16): a ring around the round picture, earned with achievements (claimed
+ * like reward borders). VIP and Beta testers get their own exclusive frames while they have that status; the owner
+ * and co-owners have every frame through their role.
+ */
+export type FrameStyle = "halo" | "orbit" | "flame" | "sparkle" | "ripple" | "gear" | "glitch" | "aurora" | "crown" | "circuit";
+export interface FrameDef { id: string; name: string; rarity: Rarity; source: "reward" | "special"; style: FrameStyle; colors: [string, string]; note: string; unlock?: string; exclusive?: "vip" | "beta" }
+const FR = (slug: string, name: string, rarity: Rarity, style: FrameStyle, c1: string, c2: string, unlock: string, note: string): FrameDef =>
+  ({ id: `frame.${slug}`, name, rarity, source: "reward", style, colors: [c1, c2], unlock, note });
+const FX = (slug: string, name: string, style: FrameStyle, c1: string, c2: string, exclusive: "vip" | "beta"): FrameDef =>
+  ({ id: `frame.${slug}`, name, rarity: "special", source: "special", style, colors: [c1, c2], exclusive, note: exclusive === "vip" ? "VIP only." : "Beta testers only." });
+export const FRAMES: FrameDef[] = [
+  FR("first-light", "First Light", "common", "halo", "#e0e7ff", "#a5b4fc", "first", "Open the app for the first time."),
+  FR("weekend-glow", "Weekend Glow", "common", "halo", "#f9a8d4", "#f472b6", "weekend", "Use the app on 5 weekend days."),
+  FR("bookmark", "Bookmark Ring", "common", "gear", "#6ee7b7", "#059669", "collector", "Save 10 things."),
+  FR("echo", "Echo", "common", "ripple", "#93c5fd", "#3b82f6", "voice", "Send feedback."),
+  FR("linked", "Linked", "common", "orbit", "#fda4af", "#fb7185", "link1", "Link one of your accounts in Performance."),
+  FR("play-ring", "Play Ring", "common", "orbit", "#ef4444", "#fecaca", "yt1", "Get your first YouTube subscriber."),
+  FR("duet", "Duet", "common", "glitch", "#25f4ee", "#fe2c55", "tt1", "Get your first TikTok follower."),
+  FR("ember", "Ember", "rare", "flame", "#fb923c", "#facc15", "streak7", "Keep a 7-day streak."),
+  FR("compass", "Compass", "rare", "gear", "#67e8f9", "#0891b2", "explorer", "Visit 10 different pages."),
+  FR("starlight", "Starlight", "rare", "sparkle", "#c4b5fd", "#fde68a", "level5", "Reach level 5."),
+  FR("radar", "Radar", "rare", "ripple", "#4ade80", "#166534", "track10", "Track 10 accounts."),
+  FR("nebula", "Nebula", "epic", "aurora", "#8b5cf6", "#ec4899", "level10", "Reach level 10."),
+  FR("blaze", "Blaze", "epic", "flame", "#ef4444", "#f97316", "streak30", "Keep a 30-day streak."),
+  FR("overclock", "Overclock", "epic", "glitch", "#a3e635", "#22d3ee", "hundred", "50 hours in the app."),
+  FR("red-carpet", "Red Carpet", "epic", "halo", "#ef4444", "#fde047", "yt1k", "Reach 1,000 YouTube subscribers."),
+  FR("spotlight", "Spotlight Halo", "epic", "aurora", "#25f4ee", "#fe2c55", "tt10k", "Reach 10,000 TikTok followers."),
+  FR("supernova", "Supernova", "legendary", "sparkle", "#fde047", "#f97316", "level20", "Reach level 20."),
+  FR("everything", "Everything", "legendary", "orbit", "#ffffff", "#fde047", "all", "Unlock every other achievement."),
+  FX("vip-crown", "VIP Crown", "crown", "#fbbf24", "#fde68a", "vip"),
+  FX("vip-gold", "Gold Halo", "halo", "#f59e0b", "#fef3c7", "vip"),
+  FX("beta-circuit", "Beta Circuit", "circuit", "#22d3ee", "#a78bfa", "beta"),
+  FX("beta-glitch", "Beta Glitch", "glitch", "#a78bfa", "#22d3ee", "beta"),
+];
+export const FRAME_BY_ID = new Map<string, FrameDef>(FRAMES.map((f) => [f.id, f]));
+
 export function cosmeticRows(): { id: string; kind: CosmeticKind; name: string; rarity: Rarity; source: CosmeticSource }[] {
   return [
     ...BANNERS.map((b) => ({ id: b.id, kind: "banner" as const, name: b.name, rarity: b.rarity, source: b.source })),
     ...THEMES.map((t) => ({ id: t.id, kind: "theme" as const, name: t.name, rarity: (t.source === "free" ? "common" : "rare") as Rarity, source: t.source })),
     ...TAGS.map((t) => ({ id: t.id, kind: "tag" as const, name: t.name, rarity: t.rarity, source: t.source })),
     ...BORDERS.map((b) => ({ id: b.id, kind: "border" as const, name: b.name, rarity: b.rarity, source: b.source })),
+    ...FRAMES.map((f) => ({ id: f.id, kind: "frame" as const, name: f.name, rarity: f.rarity, source: f.source })),
   ];
 }
 
