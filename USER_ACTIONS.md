@@ -4,6 +4,13 @@ Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each.
 
 ## Handles, inventory, social links, picture frames (2026-12-16, app 0.3.8)
 
+### ☐ A61. Fix "UPDATE requires a WHERE clause" when saving links — free, about 2 minutes
+After the pull request "Fix saving community links" is merged, open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git pull`
+3. `node scripts/deploy-backend.mjs`
+No app update needed: save the link again in Settings > Community links. (If A59 isn't done yet, doing A59 now covers this too.)
+
 ### ☐ A59. Update the backend, then release 0.3.8 — free, about 5 minutes
 After the pull request "Release 0.3.8" is merged, open PowerShell and run these one at a time:
 1. `cd C:\Users\Katie\Claude\social-intel-desktop`
