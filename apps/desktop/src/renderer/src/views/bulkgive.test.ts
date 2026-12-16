@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PersonRecord } from "@sid/validation";
 import { BULK_ITEMS, bulkEligible, describeBulk } from "./BulkGive";
 import { describeLog } from "./RecordsView";
+import { parseIpcRequest } from "@sid/validation";
 
 const person = (x: Partial<PersonRecord>): PersonRecord => ({
   userId: "u", email: "m@test.invalid", role: "member", name: null, username: null, usernames: [], handle: null, joinedAt: "", approvedAt: null, addedBy: null,
@@ -11,10 +12,14 @@ const person = (x: Partial<PersonRecord>): PersonRecord => ({
 });
 
 describe("bulk give", () => {
-  it("lists every banner and every non-free theme", () => {
+  it("lists every banner, border, tag and non-free theme", () => {
     expect(BULK_ITEMS.filter((i) => i.kind === "banner").length).toBe(71); // 63 + 8 follower-milestone banners
     expect(BULK_ITEMS.some((i) => i.id === "theme.dark" || i.id === "theme.light")).toBe(false);
-    expect(BULK_ITEMS.find((i) => i.id === "banner.vip")).toMatchObject({ group: "special" });
+    expect(BULK_ITEMS.find((i) => i.id === "banner.vip")).toMatchObject({ source: "special" });
+    expect(BULK_ITEMS.filter((i) => i.kind === "border").length).toBe(29);
+    expect(BULK_ITEMS.filter((i) => i.kind === "tag").length).toBeGreaterThanOrEqual(15);
+    // Every item, all at once, passes the IPC check (ids and the size limit).
+    expect(() => parseIpcRequest("admin:bulk-give", { userIds: ["00000000-0000-4000-8000-000000000000"], itemIds: BULK_ITEMS.map((i) => i.id) })).not.toThrow();
   });
   it("offers only members the caller may change (owner and co-owners already have everything)", () => {
     expect(bulkEligible(person({}))).toBe(true);

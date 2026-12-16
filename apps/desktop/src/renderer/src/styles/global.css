@@ -835,3 +835,9 @@ html[data-speed="4"] .bframe { animation: none !important; }
 .social-youtube { --brand: #ff0000; }
 .social-instagram { --brand: #e1306c; }
 .social-instagram:hover { background: radial-gradient(circle at 30% 110%, #fdf497 0%, #fd5949 45%, #d6249f 60%, #285AEB 90%); }
+/* Admin inventory editor: kind chips + search + multi-give */
+.inv-tools { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.inv-give { border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 10px; background: var(--surface); }
+.inv-give .bulk-list { max-height: 260px; }
+.inv-swatch.ring { border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 42%, #000 44%); mask: radial-gradient(circle, transparent 42%, #000 44%); }
+.inv-swatch.pill { border-radius: 999px; height: 12px; align-self: center; }
