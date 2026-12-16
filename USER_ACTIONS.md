@@ -2,6 +2,21 @@
 
 Things only Jackson can do. Status: ☐ open · ☑ done. Costs stated for each. Detailed steps for later items are written out when we reach them.
 
+## Handles, inventory, social links, picture frames (2026-12-16, app 0.3.8)
+
+### ☐ A59. Update the backend, then release 0.3.8 — free, about 5 minutes
+After the pull request "Release 0.3.8" is merged, open PowerShell and run these one at a time:
+1. `cd C:\Users\Katie\Claude\social-intel-desktop`
+2. `git fetch origin`
+3. `git checkout main`
+4. `git pull`
+5. `pnpm.cmd install`
+6. `node scripts/deploy-backend.mjs`
+It ends with "Done" and no red errors (covers A58, A57 and A55 if they're still open). Then GitHub > social-intel-desktop > **Actions** > **Release** > **Run workflow** (leave "held") > **Run workflow**, wait for the green tick, and send it from the app's **Updates** page. Run Release only once per version: a second run fails with "already published", which is harmless.
+
+### ☐ A60. Add your TikTok, YouTube and Instagram links when they exist — free, 1 minute each
+In the app: **Settings** > **Community links**, paste the page link (for example https://www.tiktok.com/@yourname) and press **Save**. Each one appears as a round button on the sign-in screen; empty ones stay hidden.
+
 ## Profile upgrades, part 2 (2026-12-15, app 0.3.7)
 
 ### ☐ A58. Update the backend for photo banners, borders and follower achievements, then release 0.3.7 — free, about 5 minutes

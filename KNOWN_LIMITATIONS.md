@@ -1,11 +1,11 @@
 # Known Limitations
 
 ## Profile upgrades (2026-12-15)
-- Owner and co-owners can't change someone's @ from Records yet (only usernames); a person changes their own in Settings.
 - Tags, like reward banners, are claimed by the app once the achievement shows as done on that PC; the server checks the tag exists but trusts the achievement.
 - The home screen shows once per app launch, not again after waking from the tray.
 - Follower achievements use the follower count Trendscope last read for your linked channel (YouTube's public subscriber count is rounded by YouTube above 1,000). TikTok milestones need TikTok linked.
-- Records > Give items lists banners and themes only; tags and borders can't be bulk-given yet (owner and co-owners have them all anyway).
+- Picture frames, like tags and reward borders, are claimed by the app once the achievement shows as done on that PC; the server checks the frame exists but trusts the achievement. VIP / Beta frames are server-side only.
+- Frames show around your own picture; other people's pictures (Records, People) don't show frames.
 - VIP photo banners are stored in the database as small pictures (under 400 KB each).
 
 ## Downtime (2026-12-15)

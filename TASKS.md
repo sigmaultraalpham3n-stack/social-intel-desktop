@@ -16,7 +16,13 @@
 - [x] VIP custom banners from their own photo (branch claude/vip-photo-banner)
 - [x] 20 animated banner borders, 4 free per week, never last week's (branch claude/banner-borders)
 - [x] Social media follower achievements (first follower, 10, 100, ...) with varied rewards (branch claude/follower-achievements)
-- [ ] Jackson: deploy the backend and release 0.3.7 (USER_ACTIONS A58; covers A57)
+- [x] Display name wording, @ under the name in People/Records, admins change someone's @ (2026-12-16)
+- [x] Easier inventory management incl. tags, borders, frames; bulk give too
+- [x] Discord + TikTok / YouTube / Instagram buttons on the sign-in screen
+- [x] Slower border animations
+- [x] Animated profile picture frames (achievements, VIP and Beta exclusives)
+- [ ] Jackson: deploy the backend and release 0.3.8 (USER_ACTIONS A59; covers A58, A57)
+- [ ] Jackson: add TikTok / YouTube / Instagram links when the pages exist (A60)
 
 ## Downtime (2026-12-15, thread "Add owner Downtime controls")
 - [x] Downtime menu (owner and co-owners): a switch and note for the whole app, every page, parts of pages and every account-linking flow

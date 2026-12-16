@@ -1,6 +1,16 @@
 /** Shown once after updating to each version ("What's new" pop-up). Newest first. Keep entries short and plain. */
 export const WHATS_NEW: { version: string; items: { title: string; text: string }[] }[] = [
   {
+    version: "0.3.8",
+    items: [
+      { title: "Picture frames", text: "Animated frames around your profile picture: 18 to earn from achievements, plus VIP and Beta exclusives. Pick one in Lifetime > Edit profile > Picture frame." },
+      { title: "Display name and @", text: "The big name on your profile is your display name; your @ under it is yours alone. Change your @ in Settings > Account, or click it on Lifetime." },
+      { title: "Find us everywhere", text: "The sign-in screen now links to our Discord and, as they open, our TikTok, YouTube and Instagram." },
+      { title: "Calmer borders", text: "Banner borders now move more slowly." },
+      { title: "Desktop and taskbar", text: "Add Trendscope to your desktop or pin it to your taskbar from the home screen or Settings > Desktop and taskbar." },
+    ],
+  },
+  {
     version: "0.3.7",
     items: [
       { title: "Banner borders", text: "20 animated borders for your profile header. Every Monday you get 4 free ones, never last week's. Pick one in Lifetime > Edit profile > Border." },
