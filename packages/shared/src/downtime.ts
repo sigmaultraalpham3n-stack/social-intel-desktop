@@ -85,6 +85,7 @@ export const DOWNTIME_FEATURES: DowntimeFeature[] = [
 
   // Admin pages (the owner and co-owners can always open these anyway)
   { id: "records", label: "Records", area: "Admin", what: "The Records page" },
+  { id: "admin.inventory", label: "Giving and taking items", area: "Admin", what: "Owners and co-owners giving or taking banners, borders, tags and themes (one person or many)" },
   { id: "admin.handle", label: "Changing someone's @", area: "Admin", what: "Owners and co-owners changing a person's @ handle in Records or People" },
   { id: "updates", label: "Updates", area: "Admin", what: "The Updates page" },
   { id: "settings.people", label: "People and access requests", area: "Admin", page: "settings", what: "The People card in Settings" },
@@ -129,6 +130,9 @@ export const CHANNEL_FEATURES: Record<string, string> = {
   "discover:reset": "settings.reset",
   "community:open-discord": "overview.discord",
   "admin:set-handle": "admin.handle",
+  "admin:give-item": "admin.inventory",
+  "admin:take-item": "admin.inventory",
+  "admin:bulk-give": "admin.inventory",
 };
 
 /** profile:act actions go to their own features. */
