@@ -1,4 +1,4 @@
-﻿import type { TrackablePlatform } from "@sid/shared";
+import type { SocialPlatform, TrackablePlatform } from "@sid/shared";
 import type { FeedbackKind, FeedbackResult, UsageInfo, TrackedAddResult, AlertKind, AuthStatus, BudgetCap, DataQuery, DataResult, JobSchedule, LocalSettings, SavedEntityType, ScheduledJob, UpdateInfo, ViewerSummary, ViewerDetails, CloudLifetime, AccessRequest, PersonRole, DiscoverResetInfo, DiscoverResetResult, MyProfile, ProfileActResult, IpcRequest, Records, AdminLogEntry, MyStatus, SentMessage, InboxMessage, AdminInventory, VipOffer, VipPayment, RolloutOverview, CommunityLinks, BulkGiveResult, DowntimeStatus } from "@sid/validation";
 
 export type AppEvent = "navigate" | "alerts-changed" | "settings-changed" | "fullscreen-changed";
@@ -104,6 +104,8 @@ export interface DesktopApi {
     vipPayments(userId?: string): Promise<VipPayment[]>;
     /** Owner only: the Discord invite shown on the Overview card and the Feedback note ("" clears and hides both). */
     setDiscordInvite(link: string): Promise<CommunityLinks | null>;
+    /** Owner only: set or clear ("") one platform's link. */
+    setSocialLink(platform: SocialPlatform, link: string): Promise<CommunityLinks | null>;
   };
   /** Downtime: what's paused (anyone, even signed out) and, for the owner and co-owners, pausing and the history. */
   downtime: {
@@ -118,6 +120,8 @@ export interface DesktopApi {
     links(): Promise<CommunityLinks | null>;
     /** Opens the Discord invite in the browser (or the Discord app). */
     openDiscord(): Promise<{ opened: boolean }>;
+    /** Opens the owner-set TikTok / YouTube / Instagram page (or Discord). Works signed out. */
+    openSocial(platform: SocialPlatform): Promise<{ opened: boolean }>;
   };
   vip: {
     /** null before the backend update; paymentLink null = no Buy button yet. */
