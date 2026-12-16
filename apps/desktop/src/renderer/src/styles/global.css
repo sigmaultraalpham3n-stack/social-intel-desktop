@@ -797,20 +797,20 @@ button.guide-page:hover { background: var(--accent-soft); }
   background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3));
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .life-hero.life-hero > .bframe.bframe, .border-tile > .bframe { position: absolute; inset: 0; z-index: 4; }
-.bframe-spin { background: conic-gradient(from var(--bf-a), var(--c1), var(--c2), var(--c3), var(--c1)); animation: bf-spin 4s linear infinite; }
-.bframe-comet { background: conic-gradient(from var(--bf-a), transparent 0deg, transparent 250deg, var(--c3) 300deg, var(--c2) 345deg, var(--c1) 360deg); animation: bf-spin 2.6s linear infinite; }
+.bframe-spin { background: conic-gradient(from var(--bf-a), var(--c1), var(--c2), var(--c3), var(--c1)); animation: bf-spin 10s linear infinite; }
+.bframe-comet { background: conic-gradient(from var(--bf-a), transparent 0deg, transparent 250deg, var(--c3) 300deg, var(--c2) 345deg, var(--c1) 360deg); animation: bf-spin 7s linear infinite; }
 @keyframes bf-spin { to { --bf-a: 360deg; } }
-.bframe-pulse { animation: bf-pulse 2.4s ease-in-out infinite; }
+.bframe-pulse { animation: bf-pulse 5s ease-in-out infinite; }
 @keyframes bf-pulse { 0%, 100% { opacity: 0.55; filter: drop-shadow(0 0 0 var(--c1)); } 50% { opacity: 1; filter: drop-shadow(0 0 6px var(--c1)); } }
-.bframe-shimmer { background: linear-gradient(110deg, var(--c1) 0%, var(--c2) 25%, #fff 32%, var(--c3) 40%, var(--c1) 60%, var(--c2) 100%); background-size: 300% 100%; animation: bf-shimmer 3.2s linear infinite; }
+.bframe-shimmer { background: linear-gradient(110deg, var(--c1) 0%, var(--c2) 25%, #fff 32%, var(--c3) 40%, var(--c1) 60%, var(--c2) 100%); background-size: 300% 100%; animation: bf-shimmer 8s linear infinite; }
 @keyframes bf-shimmer { to { background-position: -300% 0; } }
-.bframe-dash { background: repeating-linear-gradient(45deg, var(--c1) 0 10px, var(--c3) 10px 20px, var(--c2) 20px 30px); background-size: 200% 200%; animation: bf-dash 2s linear infinite; }
+.bframe-dash { background: repeating-linear-gradient(45deg, var(--c1) 0 10px, var(--c3) 10px 20px, var(--c2) 20px 30px); background-size: 200% 200%; animation: bf-dash 6s linear infinite; }
 @keyframes bf-dash { to { background-position: 42px 42px; } }
-.bframe-neon { background: var(--c1); animation: bf-neon 3s steps(1) infinite; filter: drop-shadow(0 0 4px var(--c1)) drop-shadow(0 0 10px var(--c2)); }
+.bframe-neon { background: var(--c1); animation: bf-neon 6s steps(1) infinite; filter: drop-shadow(0 0 4px var(--c1)) drop-shadow(0 0 10px var(--c2)); }
 @keyframes bf-neon { 0%, 100% { opacity: 1; } 8% { opacity: 0.35; } 10% { opacity: 1; } 54% { opacity: 0.6; } 56% { opacity: 1; } }
-.bframe-rainbow { background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c1)); animation: bf-hue 5s linear infinite; }
+.bframe-rainbow { background: linear-gradient(90deg, var(--c1), var(--c2), var(--c3), var(--c1)); animation: bf-hue 12s linear infinite; }
 @keyframes bf-hue { to { filter: hue-rotate(360deg); } }
-.bframe-breathe { animation: bf-breathe 4s ease-in-out infinite; }
+.bframe-breathe { animation: bf-breathe 7s ease-in-out infinite; }
 @keyframes bf-breathe { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
 html[data-speed="4"] .bframe { animation: none !important; }
 .border-row, .border-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
