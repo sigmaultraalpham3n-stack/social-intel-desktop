@@ -108,7 +108,7 @@ const discordInvite = z.string().trim().max(100).refine((v) => v === "" || DISCO
 const httpsLink = z.string().trim().max(300).refine((v) => v === "" || /^https:\/\/[A-Za-z0-9.-]+\/[A-Za-z0-9/_.?=&%-]*$/.test(v), { message: "Paste the full https:// link" });
 
 const userId = z.string().uuid();
-const itemId = z.string().regex(/^(banner|theme|tag|border)\.[a-z0-9-]{1,40}$/);
+const itemId = z.string().regex(/^(banner|theme|tag|border|frame)\.[a-z0-9-]{1,40}$/);
 
 export const adminIpcSchemas = {
   "admin:records": z.undefined(),

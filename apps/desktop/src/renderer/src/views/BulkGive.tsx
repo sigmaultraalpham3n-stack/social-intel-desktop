@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BANNERS, BORDERS, TAGS, THEMES } from "@sid/shared";
+import { BANNERS, BORDERS, FRAMES, TAGS, THEMES } from "@sid/shared";
 import type { BulkGiveResult, PersonRecord } from "@sid/validation";
 import { Empty } from "../components/ui";
 import { Icon } from "../components/Icons";
@@ -13,7 +13,7 @@ import { Swatch } from "./AdminProfileTools";
  * database checks the permission for every person again and logs one line per person.
  */
 type PeopleFilter = "all" | "vip" | "beta" | "new";
-export type ItemKind = "banner" | "border" | "tag" | "theme";
+export type ItemKind = "banner" | "border" | "frame" | "tag" | "theme";
 type Group = "all" | ItemKind;
 
 /** source: where it normally comes from (drop, reward, special, paid...). */
@@ -21,6 +21,7 @@ export interface BulkItem { id: string; name: string; kind: ItemKind; rarity: st
 export const BULK_ITEMS: BulkItem[] = [
   ...BANNERS.map((b) => ({ id: b.id, name: b.name, kind: "banner" as const, rarity: b.rarity, source: b.source })),
   ...BORDERS.map((b) => ({ id: b.id, name: b.name, kind: "border" as const, rarity: b.rarity, source: b.source })),
+  ...FRAMES.map((f) => ({ id: f.id, name: f.name, kind: "frame" as const, rarity: f.rarity, source: f.exclusive ? `${f.exclusive.toUpperCase()} only` : f.source })),
   ...TAGS.map((t) => ({ id: t.id, name: t.name, kind: "tag" as const, rarity: t.rarity, source: t.source })),
   ...THEMES.filter((t) => t.source !== "free").map((t) => ({ id: t.id, name: t.name, kind: "theme" as const, rarity: "theme", source: t.source })),
 ];
@@ -115,9 +116,9 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
         <section className="bulk-col">
           <div className="bulk-head"><b>2. Items</b><span className="faint small">{what.size} picked</span></div>
           <div className="chips">
-            {(["all", "banner", "border", "tag", "theme"] as const).map((k) => (
+            {(["all", "banner", "border", "frame", "tag", "theme"] as const).map((k) => (
               <button key={k} className={`chip${group === k ? " on" : ""}`} onClick={() => setGroup(k)}>
-                {{ all: "All", banner: "Banners", border: "Borders", tag: "Tags", theme: "Themes" }[k]}
+                {{ all: "All", banner: "Banners", border: "Borders", frame: "Frames", tag: "Tags", theme: "Themes" }[k]}
               </button>
             ))}
           </div>

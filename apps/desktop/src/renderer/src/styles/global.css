@@ -841,3 +841,64 @@ html[data-speed="4"] .bframe { animation: none !important; }
 .inv-give .bulk-list { max-height: 260px; }
 .inv-swatch.ring { border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 42%, #000 44%); mask: radial-gradient(circle, transparent 42%, #000 44%); }
 .inv-swatch.pill { border-radius: 999px; height: 12px; align-self: center; }
+
+/* Animated profile picture frames (2026-12-16): a ring outside the round picture. Slow on purpose. */
+@property --af-a { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.aframe { --t: calc(var(--as) * 0.07 + 1.5px); --o: calc(var(--as) * -0.09 - 1px); position: relative; display: inline-grid; place-items: center; flex: none; }
+.aframe > .avatar { position: relative; z-index: 1; }
+.aframe-ring { position: absolute; inset: var(--o); border-radius: 50%; pointer-events: none; z-index: 2;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--t)), #000 calc(100% - var(--t) + 1px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - var(--t)), #000 calc(100% - var(--t) + 1px)); }
+.aframe-halo .aframe-ring { background: conic-gradient(from var(--af-a), var(--f1), var(--f2), var(--f1)); animation: af-spin 14s linear infinite, af-glow 5s ease-in-out infinite; }
+.aframe-halo::after { content: ""; position: absolute; inset: var(--o); border-radius: 50%; box-shadow: 0 0 calc(var(--as) * .18) var(--f1); opacity: .45; animation: af-breathe 5s ease-in-out infinite; pointer-events: none; }
+.aframe-orbit .aframe-ring { background: linear-gradient(var(--f1), var(--f2)); --t: calc(var(--as) * 0.035 + 1px); opacity: .85; }
+.aframe-dot { position: absolute; inset: var(--o); border-radius: 50%; z-index: 3; animation: af-rot 9s linear infinite; pointer-events: none; }
+.aframe-dot::before { content: ""; position: absolute; top: calc(var(--as) * -0.035); left: 50%; width: calc(var(--as) * .11 + 2px); aspect-ratio: 1; margin-left: calc(var(--as) * -.055 - 1px);
+  border-radius: 50%; background: var(--f2); box-shadow: 0 0 calc(var(--as) * .1) var(--f1), 0 0 3px #fff; }
+.aframe-dot.d2 { animation-duration: 14s; animation-direction: reverse; }
+.aframe-dot.d2::before { background: var(--f1); width: calc(var(--as) * .07 + 2px); margin-left: calc(var(--as) * -.035 - 1px); }
+.aframe-flame .aframe-ring { inset: calc(var(--o) * 1.25); --t: calc(var(--as) * 0.11 + 2px); background: conic-gradient(from var(--af-a), var(--f1), var(--f2), var(--f1) 30%, var(--f2) 55%, var(--f1) 80%, var(--f2));
+  filter: blur(calc(var(--as) * .02)) saturate(1.3); animation: af-spin 11s linear infinite, af-flicker 1.8s ease-in-out infinite alternate; }
+.aframe-sparkle .aframe-ring { background: conic-gradient(from var(--af-a), var(--f1), var(--f2), var(--f1)); --t: calc(var(--as) * 0.045 + 1px); animation: af-spin 16s linear infinite; }
+.aframe-star { position: absolute; z-index: 3; color: var(--f2); font-style: normal; font-size: calc(var(--as) * .2 + 4px); line-height: 1; text-shadow: 0 0 6px var(--f1); animation: af-twinkle 3.2s ease-in-out infinite; pointer-events: none; }
+.aframe-star.s1 { top: calc(var(--o) * 1.6); right: calc(var(--o) * 0.6); }
+.aframe-star.s2 { bottom: calc(var(--o) * 1.2); left: calc(var(--o) * 1.6); animation-delay: 1.1s; font-size: calc(var(--as) * .14 + 3px); }
+.aframe-star.s3 { top: 46%; right: calc(var(--o) * 2.1); animation-delay: 2.2s; font-size: calc(var(--as) * .11 + 3px); color: var(--f1); }
+.aframe-ripple .aframe-ring { background: var(--f1); --t: calc(var(--as) * 0.04 + 1px); animation: af-ripple 4.5s ease-out infinite; }
+.aframe-ripple .aframe-ring.r2 { background: var(--f2); animation-delay: 2.25s; }
+.aframe-ripple::before { content: ""; position: absolute; inset: var(--o); border-radius: 50%; border: calc(var(--as) * .03 + 1px) solid var(--f1); z-index: 2; pointer-events: none; }
+.aframe-gear .aframe-ring { background: repeating-conic-gradient(from var(--af-a), var(--f1) 0 12deg, transparent 12deg 20deg, var(--f2) 20deg 32deg, transparent 32deg 40deg); animation: af-spin 24s linear infinite; }
+.aframe-glitch .aframe-ring { background: var(--f1); box-shadow: inset 0 0 0 100px var(--f1); animation: af-glitch 5s steps(1) infinite; }
+.aframe-glitch::after { content: ""; position: absolute; inset: var(--o); border-radius: 50%; border: var(--t) solid var(--f2); mix-blend-mode: screen; opacity: .85; animation: af-glitch2 5s steps(1) infinite; pointer-events: none; z-index: 2; }
+.aframe-aurora .aframe-ring { inset: calc(var(--o) * 1.2); --t: calc(var(--as) * 0.1 + 2px); background: conic-gradient(from var(--af-a), var(--f1), transparent 25%, var(--f2) 50%, transparent 75%, var(--f1));
+  filter: blur(calc(var(--as) * .03)); animation: af-spin 18s linear infinite, af-hue 20s linear infinite; }
+.aframe-aurora::before { content: ""; position: absolute; inset: var(--o); border-radius: 50%; border: calc(var(--as) * .025 + 1px) solid color-mix(in srgb, var(--f1) 60%, var(--f2)); z-index: 2; pointer-events: none; }
+.aframe-crown .aframe-ring { background: conic-gradient(from var(--af-a), var(--f1), #fff8, var(--f2), var(--f1), #fff8, var(--f2), var(--f1)); animation: af-spin 12s linear infinite; }
+.aframe-crown::after { content: ""; position: absolute; inset: var(--o); border-radius: 50%; box-shadow: 0 0 calc(var(--as) * .16) var(--f1); opacity: .5; pointer-events: none; }
+.aframe-crown-emoji, .aframe-crown { font-style: normal; }
+.aframe .aframe-crown { position: absolute; z-index: 3; top: calc(var(--as) * -0.36); left: 50%; font-size: calc(var(--as) * .34 + 4px); line-height: 1; transform: translateX(-50%) rotate(-12deg);
+  filter: drop-shadow(0 2px 4px #0008); animation: af-bob 4s ease-in-out infinite; pointer-events: none; }
+.aframe-circuit .aframe-ring { background: repeating-conic-gradient(from var(--af-a), var(--f1) 0 6deg, transparent 6deg 10deg, var(--f2) 10deg 22deg, transparent 22deg 30deg); animation: af-spin 20s linear infinite reverse; }
+.aframe-circuit::after { content: ""; position: absolute; inset: var(--o); border-radius: 50%; box-shadow: 0 0 calc(var(--as) * .12) var(--f1), inset 0 0 calc(var(--as) * .06) var(--f2); animation: af-breathe 3.5s ease-in-out infinite; pointer-events: none; }
+@keyframes af-spin { to { --af-a: 360deg; } }
+@keyframes af-rot { to { transform: rotate(360deg); } }
+@keyframes af-glow { 50% { filter: brightness(1.35); } }
+@keyframes af-breathe { 0%, 100% { opacity: .25; } 50% { opacity: .6; } }
+@keyframes af-flicker { 0% { opacity: .85; transform: scale(1); } 40% { opacity: 1; transform: scale(1.03); } 70% { opacity: .9; transform: scale(.99); } 100% { opacity: 1; transform: scale(1.02); } }
+@keyframes af-twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes af-ripple { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.35); opacity: 0; } }
+@keyframes af-glitch { 0%, 100% { transform: translate(0, 0); } 72% { transform: translate(2px, -1px); } 74% { transform: translate(-2px, 1px); } 76% { transform: translate(0, 0); } 91% { transform: translate(-1px, -2px); } 92% { transform: translate(0, 0); } }
+@keyframes af-glitch2 { 0%, 100% { transform: translate(0, 0); } 72% { transform: translate(-3px, 1px); } 74% { transform: translate(3px, -1px); } 76% { transform: translate(0, 0); } 91% { transform: translate(2px, 2px); } 92% { transform: translate(0, 0); } }
+@keyframes af-hue { to { filter: blur(calc(var(--as) * .03)) hue-rotate(360deg); } }
+@keyframes af-bob { 0%, 100% { transform: translateX(-50%) rotate(-12deg) translateY(0); } 50% { transform: translateX(-50%) rotate(-8deg) translateY(-2px); } }
+html[data-speed="4"] .aframe *, html[data-speed="4"] .aframe::after, html[data-speed="4"] .aframe::before { animation: none !important; }
+.frame-tile { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 22px 10px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; position: relative; }
+.frame-tile:hover:not(:disabled) { border-color: var(--border-strong); }
+.frame-tile.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.frame-tile.locked { cursor: default; opacity: .6; }
+.frame-tile.locked .aframe * { animation-play-state: paused; }
+.frame-tile .frame-label { display: flex; flex-direction: column; align-items: center; font-size: 12px; text-align: center; }
+.frame-tile .frame-label i { font-style: normal; color: var(--text-3); font-size: 11px; }
+.frame-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; }
+.frame-ex-vip { background: linear-gradient(90deg, #f59e0b, #fde68a) !important; color: #1a1200 !important; }
+.frame-ex-beta { background: linear-gradient(90deg, #22d3ee, #a78bfa) !important; color: #06121a !important; }

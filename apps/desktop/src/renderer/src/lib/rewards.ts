@@ -1,4 +1,4 @@
-import { BORDERS, SPECIAL_BANNERS, TAGS } from "@sid/shared";
+import { BORDERS, FRAMES, SPECIAL_BANNERS, TAGS } from "@sid/shared";
 import type { Achievement } from "./lifetime";
 
 /**
@@ -10,5 +10,5 @@ export function earnedRewards(list: Achievement[]): string[] {
   const all = list.length > 0 && list.every((a) => a.done);
   const won = (unlock: string | undefined) => Boolean(unlock) && (unlock === "all" ? all : done.has(unlock!));
   return [...SPECIAL_BANNERS.filter((b) => b.source === "reward" && won(b.unlock)).map((b) => b.id), ...TAGS.filter((t) => won(t.unlock)).map((t) => t.id),
-    ...BORDERS.filter((b) => b.source === "reward" && won(b.unlock)).map((b) => b.id)];
+    ...BORDERS.filter((b) => b.source === "reward" && won(b.unlock)).map((b) => b.id), ...FRAMES.filter((f) => f.source === "reward" && won(f.unlock)).map((f) => f.id)];
 }

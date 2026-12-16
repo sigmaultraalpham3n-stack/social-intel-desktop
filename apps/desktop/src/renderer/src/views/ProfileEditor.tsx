@@ -8,7 +8,7 @@ import { AVATAR_CROP, CropModal, checkImageFile } from "../components/Cropper";
 import { play } from "../lib/sound";
 import { Paused, useDowntime } from "../lib/downtime";
 
-export type EditorTab = "name" | "handle" | "picture" | "banner" | "border" | "tags";
+export type EditorTab = "name" | "handle" | "frame" | "picture" | "banner" | "border" | "tags";
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: "long", day: "numeric" });
 
 /**
@@ -121,7 +121,7 @@ export function PictureButton({ email, size, label, onDone }: { email: string | 
       {label
         ? <button className="btn primary" disabled={off} title={off ? "Being fixed: back soon" : undefined} onClick={() => input.current?.click()}><Icon name="download" size={14} />{label}</button>
         : <button className="avatar-btn avatar-change" disabled={off} onClick={() => input.current?.click()} title={off ? "Being fixed: back soon" : "Change your picture"}>
-            <Avatar src={profile.avatar} name={displayName(profile, email)} size={size ?? 52} />
+            <Avatar src={profile.avatar} name={displayName(profile, email)} size={size ?? 52} frame={profile.frameId} />
             {!off && <span className="avatar-cam" aria-hidden><Icon name="plus" size={Math.max(10, Math.round((size ?? 52) / 5))} /></span>}
           </button>}
       {err && <span className="profile-msg bad">{err}</span>}

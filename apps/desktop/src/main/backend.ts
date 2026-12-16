@@ -571,6 +571,7 @@ export function parseProfile(d: Row): MyProfile {
     customBanner: strOrNull(d["customBanner"]),
     customBannerOn: d["customBannerOn"] === true,
     borderId: strOrNull(d["borderId"]),
+    frameId: strOrNull(d["frameId"]),
     borderDrop: (() => {
       const bd = (d["borderDrop"] && typeof d["borderDrop"] === "object" ? d["borderDrop"] : {}) as Row;
       return {
@@ -583,7 +584,7 @@ export function parseProfile(d: Row): MyProfile {
     isVip: d["isVip"] === true,
     isBeta: d["isBeta"] === true,
     perksByRole: d["perksByRole"] === true,
-    inventory: inv.filter((i) => typeof i?.["itemId"] === "string" && ["banner", "theme", "tag", "border"].includes(String(i["kind"])))
+    inventory: inv.filter((i) => typeof i?.["itemId"] === "string" && ["banner", "theme", "tag", "border", "frame"].includes(String(i["kind"])))
       .map((i) => ({ itemId: String(i["itemId"]), kind: i["kind"] as MyProfile["inventory"][number]["kind"], source: String(i["source"] ?? ""), grantedAt: String(i["grantedAt"] ?? "") })),
     drop: {
       bannerIds: Array.isArray(drop["bannerIds"]) ? (drop["bannerIds"] as unknown[]).filter((x): x is string => typeof x === "string") : [],
@@ -595,7 +596,7 @@ export function parseProfile(d: Row): MyProfile {
 }
 
 const PROFILE_RPC: Record<IpcRequest<"profile:act">["action"], string> = {
-  username: "set_my_username", handle: "set_my_handle", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards", tags: "set_my_tags", "custom-banner": "set_my_custom_banner", border: "equip_border",
+  username: "set_my_username", handle: "set_my_handle", avatar: "set_my_avatar", banner: "equip_banner", "unlock-theme": "unlock_theme", theme: "set_my_theme", claim: "claim_rewards", tags: "set_my_tags", "custom-banner": "set_my_custom_banner", border: "equip_border", frame: "equip_frame",
 };
 /** One profile change through its database function; returns why it was refused (null = done) and the fresh profile. */
 export async function profileAct(req: IpcRequest<"profile:act">): Promise<ProfileActResult> {
@@ -607,6 +608,7 @@ export async function profileAct(req: IpcRequest<"profile:act">): Promise<Profil
     : req.action === "unlock-theme" || req.action === "theme" ? { p_theme: req.id }
     : req.action === "tags" ? { p_tags: req.ids }
     : req.action === "border" ? { p_border: req.id }
+    : req.action === "frame" ? { p_frame: req.id }
     : req.action === "custom-banner" ? { p_mode: req.mode, p_data: req.data ?? null }
     : { p_items: req.ids };
   const { data, error } = await db().rpc(PROFILE_RPC[req.action], args);

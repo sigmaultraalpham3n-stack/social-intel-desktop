@@ -259,6 +259,27 @@ describe.skipIf(!url)("admin records (integration, TEST DATA)", () => {
     expect((await one("select public.admin_set_discord_invite('') as o")).o).toMatchObject({ discordInvite: null });
   });
 
+  it("picture frames: earned ones are claimed, VIP / Beta ones follow the status", async () => {
+    await asUser(MEMBER);
+    expect((await one("select public.equip_frame('frame.ember') as e")).e).toBe("You don't own that frame.");
+    await client.query("select public.claim_rewards(array['frame.ember', 'frame.vip-crown'])");
+    expect((await one("select public.equip_frame('frame.ember') as e")).e).toBeNull();
+    expect((await one("select public.my_profile() as p")).p).toMatchObject({ frameId: "frame.ember" });
+    expect((await one("select public.equip_frame('frame.vip-crown') as e")).e).toBe("You don't own that frame."); // not claimable
+    await asUser(OWNER);
+    await client.query("select public.admin_set_flags($1, true, true)", [MEMBER]);
+    await asUser(MEMBER);
+    expect((await one("select public.equip_frame('frame.vip-crown') as e")).e).toBeNull();
+    expect((await one("select public.equip_frame('frame.beta-circuit') as e")).e).toBeNull();
+    await asUser(OWNER);
+    await client.query("select public.admin_set_flags($1, false, false)", [MEMBER]);
+    await asUser(MEMBER);
+    const p = (await one("select public.my_profile() as p")).p as { frameId: string | null; inventory: { itemId: string }[] };
+    expect(p.frameId).toBeNull();
+    expect(p.inventory.map((i) => i.itemId).filter((i) => i.startsWith("frame."))).toEqual(["frame.ember"]);
+    await client.query("select public.equip_frame(null)");
+  });
+
   it("the owner sets TikTok, YouTube and Instagram links; anyone (even signed out) can read them", async () => {
     await asUser(CO);
     await expectFail("select public.admin_set_social_link('tiktok', 'https://www.tiktok.com/@trendscope')", [], /Only the owner/);
