@@ -185,6 +185,12 @@ export interface BudgetCap { scope: string; capUsd: number; spentUsd: number }
 export interface UsageDay { date: string; openMinutes: number; activeMinutes: number; launches: number }
 /** Running totals on this PC that, unlike `days`, are never trimmed. */
 export interface UsageLifetime { since: string; openMinutes: number; activeMinutes: number; launches: number }
+/**
+ * Where Trendscope shows up on this PC (2026-12-16). null = couldn't tell (not Windows, or a folder Windows hides).
+ * Windows doesn't let apps pin themselves to the taskbar, so `pinned` is only read, never set.
+ */
+export interface ShortcutStatus { desktop: boolean | null; startMenu: boolean | null; pinned: boolean | null }
+
 export interface UsageInfo {
   days: UsageDay[];
   lifetime: UsageLifetime;
@@ -287,6 +293,8 @@ export const ipcSchemas = {
   "tracked:refresh": z.object({ id: z.string().uuid().optional() }).strict(),
   "window:fullscreen": z.object({ on: z.boolean().optional() }).strict(),
   "usage:get": z.undefined(),
+  "shortcuts:status": z.undefined(),
+  "shortcuts:add-desktop": z.undefined(),
   "digest:now": z.undefined(),
   "feedback:send": z.object({
     kind: z.enum(FEEDBACK_KINDS),
@@ -335,6 +343,8 @@ export interface IpcResponses extends AdminIpcResponses, RolloutIpcResponses {
   "update:install": { started: boolean };
   "window:fullscreen": { on: boolean };
   "usage:get": UsageInfo;
+  "shortcuts:status": ShortcutStatus;
+  "shortcuts:add-desktop": ShortcutStatus;
   "digest:now": { shown: boolean };
   "feedback:send": FeedbackResult;
   "budget:get": BudgetCap[];

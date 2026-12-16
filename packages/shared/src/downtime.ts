@@ -63,6 +63,8 @@ export const DOWNTIME_FEATURES: DowntimeFeature[] = [
   { id: "settings.display", label: "Display, sound and speed", area: "System", page: "settings", what: "The Display, sound and speed card in Settings" },
   { id: "settings.background", label: "Background settings", area: "System", page: "settings", what: "The Background card in Settings" },
   { id: "settings.reset", label: "Reset Discover", area: "System", page: "settings", what: "The owner's reset button in Settings" },
+  { id: "shortcuts", label: "Desktop and taskbar", area: "System", page: "settings", what: "The Desktop and taskbar card in Settings: Add to desktop and the pin-to-taskbar guide" },
+  { id: "home.pin", label: "Pin to taskbar (home screen)", area: "Start", page: "home", what: "The Pin Trendscope to your taskbar button on the home screen" },
   { id: "vip.buy", label: "Buying VIP", area: "System", page: "settings", what: "The VIP card: Buy VIP and Manage subscription" },
 
   // Account linking (every flow that connects an outside account)
@@ -128,6 +130,7 @@ export const CHANNEL_FEATURES: Record<string, string> = {
   "feedback:send": "feedback.send",
   "saved:set": "saved.star",
   "vip:checkout": "vip.buy",
+  "shortcuts:add-desktop": "shortcuts",
   "vip:manage": "vip.buy",
   "discover:reset": "settings.reset",
   "community:open-discord": "overview.discord",

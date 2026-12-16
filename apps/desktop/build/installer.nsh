@@ -10,12 +10,63 @@
 ;    "Trendscope.lnk" (same spot on the desktop); any "Social Intel" shortcut still left over points at the old
 ;    exe, so it is deleted here and people never see two icons. The Start menu entry is rewritten the same way.
 ;  - Finally it asks Windows to refresh its icon cache so the new icon shows without a restart.
+;
+; Shortcuts page (2026-12-16): a fresh install shows a "Shortcuts" page after the folder page with a ticked
+; "Put a Trendscope icon on my desktop" box and a note that the app will show how to pin it to the taskbar (Windows
+; doesn't let installers pin apps). Unticking it is remembered in HKCU\Software\Trendscope DesktopShortcut = "0", so
+; updates don't bring the icon back; the app's "Add to desktop" button clears that again. Updates skip the page.
+
+!macro customPageAfterChangeDir
+  !include nsDialogs.nsh
+  Var tsDesktopBox
+
+  Page custom tsShortcutsPage tsShortcutsLeave
+
+  Function tsShortcutsPage
+    ${if} ${isUpdated}
+      Abort
+    ${endIf}
+    !insertmacro MUI_HEADER_TEXT "Shortcuts" "Choose where Trendscope shows up so it's easy to open."
+    nsDialogs::Create 1018
+    Pop $0
+    ${if} $0 == error
+      Abort
+    ${endIf}
+    ${NSD_CreateCheckbox} 0 0 100% 14u "Put a Trendscope icon on my desktop"
+    Pop $tsDesktopBox
+    ReadRegStr $1 HKCU "Software\Trendscope" "DesktopShortcut"
+    ${if} $1 != "0"
+      ${NSD_Check} $tsDesktopBox
+    ${endIf}
+    ${NSD_CreateLabel} 0 22u 100% 12u "Trendscope is always added to the Start menu."
+    Pop $0
+    ${NSD_CreateLabel} 0 44u 100% 40u "Want it on your taskbar too? When Trendscope opens, it shows you how: right-click its icon on the taskbar and choose Pin to taskbar. Windows only lets you do that step yourself."
+    Pop $0
+    nsDialogs::Show
+  FunctionEnd
+
+  Function tsShortcutsLeave
+    ${NSD_GetState} $tsDesktopBox $0
+    ${if} $0 == ${BST_CHECKED}
+      DeleteRegValue HKCU "Software\Trendscope" "DesktopShortcut"
+    ${else}
+      WriteRegStr HKCU "Software\Trendscope" "DesktopShortcut" "0"
+    ${endIf}
+  FunctionEnd
+!macroend
 
 !macro customInstall
-  ${ifNot} ${isNoDesktopShortcut}
-    CreateShortCut "$newDesktopLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
-    ClearErrors
-    WinShell::SetLnkAUMI "$newDesktopLink" "${APP_ID}"
+  ; "0" = the person unticked the desktop icon on the Shortcuts page (or in an earlier install): respect that.
+  ReadRegStr $R9 HKCU "Software\Trendscope" "DesktopShortcut"
+  ${if} $R9 == "0"
+    WinShell::UninstShortcut "$newDesktopLink"
+    Delete "$newDesktopLink"
+  ${else}
+    ${ifNot} ${isNoDesktopShortcut}
+      CreateShortCut "$newDesktopLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
+      ClearErrors
+      WinShell::SetLnkAUMI "$newDesktopLink" "${APP_ID}"
+    ${endIf}
   ${endIf}
   CreateShortCut "$newStartMenuLink" "$appExe" "" "$appExe" 0 "" "" "${APP_DESCRIPTION}"
   ClearErrors
