@@ -82,7 +82,7 @@ export function LifetimeView({ email, go }: { email: string | null; go(id: strin
             <div className="life-who-top">
               {profile ? <PictureButton email={email} size={52} /> : <Avatar src={null} name={name} size={52} />}
               <div className="life-name-col"><div className="life-name">{name}<ProfileTags profile={profile} role={role} /></div>
-              {profile?.handle && <div className="life-handle">@{profile.handle}</div>}</div>
+              {profile?.handle && <button className="life-handle" title="Change your @ handle" onClick={() => setEditing("handle")}>@{profile.handle}</button>}</div>
               <button className="btn life-edit" onClick={() => setEditing("name")}><Icon name="settings" size={14} />Edit profile</button>
             </div>
             <div className="life-title"><span className="life-rank">{lv.title}</span>{ROLE_LABEL[role]} · {s.since ? `counting since ${new Date(`${s.since}T12:00:00`).toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}` : "counting from today"}</div>

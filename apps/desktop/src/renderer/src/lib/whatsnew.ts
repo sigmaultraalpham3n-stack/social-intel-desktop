@@ -45,7 +45,7 @@ export const WHATS_NEW: { version: string; items: { title: string; text: string 
   {
     version: "0.3.0",
     items: [
-      { title: "Your profile", text: "Pick a username and a profile picture in Lifetime > Edit profile. Your inventory shows the banners and themes you own." },
+      { title: "Your profile", text: "Pick a display name and a profile picture in Lifetime > Edit profile. Your inventory shows the banners and themes you own." },
       { title: "Banners and themes", text: "Collect banners (5 new ones every 5 days, plus special ones for achievements) and pick from 34 colour themes in Settings > Appearance." },
       { title: "Faster levels", text: "Levels now come quickly in short sessions, a level chip in the header shows your progress, and achievements give you extra levels." },
       { title: "Video analytics", text: "Performance: click any of your videos to see interactions, engagement, watch time and the audience-retention curve." },

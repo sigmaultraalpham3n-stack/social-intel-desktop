@@ -66,7 +66,7 @@ function SentRow({ m, onChanged }: { m: SentMessage; onChanged(s: SentMessage[])
   return (
     <div className={`msg-sent${m.endedAt ? " ended" : ""}`}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div><b>{m.title}</b> <span className="faint small">{m.targetId ? `to ${m.target ?? "a removed login"}` : "to everyone"}{m.kind === "rename" ? " (username change)" : ""}</span></div>
+        <div><b>{m.title}</b> <span className="faint small">{m.targetId ? `to ${m.target ?? "a removed login"}` : "to everyone"}{m.kind === "rename" ? " (display name change)" : ""}</span></div>
         <div className="small msg-body">{m.body}</div>
         <div className="faint tiny">
           {m.from ?? "Not available"} · {timeAgo(m.createdAt)} · seen by {m.seen} of {m.audience}{m.targetId && m.dismissed ? " · they pressed Got it" : ""}{m.endedAt ? ` · ended ${timeAgo(m.endedAt)}` : ""}

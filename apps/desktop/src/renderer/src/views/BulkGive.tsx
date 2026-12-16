@@ -90,7 +90,7 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
               </button>
             ))}
           </div>
-          <input className="people-filter" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by username, name or email" aria-label="Find people" />
+          <input className="people-filter" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by display name, @ or email" aria-label="Find people" />
           <div className="rec-action-row">
             <button className="btn" onClick={() => addAll(who, shownPeople.map((p) => p.userId), setWho)}>Select all shown ({shownPeople.length})</button>
             <button className="btn" disabled={!who.size} onClick={() => { setWho(new Set()); setConfirm(false); }}>Clear</button>

@@ -38,11 +38,11 @@ export function SettingsView({ email, theme, onTheme, onSignedOut, version, go }
           <div><div>Signed in as</div><div className="faint small">{email ?? "Not available"}{` · ${ROLE_LABEL[role]}`}</div></div>
           <button className="btn" onClick={() => void window.desktop.auth.signOut().then(onSignedOut)}><Icon name="logout" size={14} />Sign out</button>
         </div>
+        <HandleForm />
         <div className="setting">
           <div><div>Profile picture</div><div className="faint small">Pick a photo, then drag and zoom it into the circle.</div></div>
           <span className="profile-row"><PictureButton email={email} size={40} /><PictureButton email={email} label="Change photo" /></span>
         </div>
-        <HandleForm />
         <div className="setting"><div className="faint small">App version</div><div className="small">{version ? `v${version}` : "Not available"}</div></div>
       </Card>
       <Paused feature="vip.buy" compact span={5}><VipCard /></Paused>
