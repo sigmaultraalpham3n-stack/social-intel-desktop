@@ -1,5 +1,14 @@
 # Progress
 
+## Handles, inventory, social links, frames (2026-12-16, same thread, app 0.3.8)
+- PR #40 display name wording; HandleForm under the email in Settings, @ handle tab in Edit profile, Lifetime @ opens it.
+- PR #41 migration 20261216000010: get_records returns handle, public.admin_set_handle (logged set_handle), admin_rename message wording; HandleAdminForm in Records/People; @handle replaces email in admin rows. Downtime admin.handle.
+- PR #42 slower .bframe-* animations.
+- PR #43 InventoryEditor rewrite (kind chips, search, multi-give via bulkGive), BULK_ITEMS by kind incl. tags/borders/frames, itemId regex widened. Downtime admin.inventory.
+- PR #44 migration 20261216000020: community_config tiktok/youtube/instagram_url, public.public_links (anon), admin_set_social_link; shared/social.ts (SOCIALS, normalizeSocial); CommunityViews SocialRow on Login; DiscordSetupCard is now "Community links". Downtime login.socials.
+- PR #45 migration 20261216000030: frame kind, 22 frames (shared FRAMES), profiles.frame_id, equip_frame, app.sync_exclusive_frames, my_profile frameId; components/Avatar.tsx AvatarFrame (.aframe-* CSS), views/FramePicker.tsx. Downtime profile.frame.
+- Screens: /mnt/project-files/pc-app/screens/signin-socials/ and picture-frames/ (mock-patch-socials.js, mock-patch-frames.js + shoot-socials.cjs, shoot-frames.cjs).
+
 ## Profile upgrades (2026-12-15, thread "Build profile, handle and achievement upgrades", apps 0.3.6 and 0.3.7)
 - PR #32 collapsible: Card `collapseKey` (components/ui.tsx useFolded, localStorage ui.folded) on Lifetime Achievements / Where your time goes / Inventory; Sidebar NavGroup folds Analyze and System (open page stays visible).
 - PR #33 home screen: components/HomeScreen.tsx shown once per launch (sessionStorage ui.homeSeen) over the loading app; update check + install, Join Discord (owner-set invite, hidden if overview.discord paused), Start app. Downtime "home".
