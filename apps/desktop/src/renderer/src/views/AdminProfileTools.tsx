@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { BANNERS, BANNER_BY_ID, THEMES, THEME_BY_ID, HANDLE_MAX, USERNAME_MAX, handleProblem, usernameProblem } from "@sid/shared";
+import { BANNER_BY_ID, BORDER_BY_ID, TAG_BY_ID, THEME_BY_ID, HANDLE_MAX, USERNAME_MAX, handleProblem, usernameProblem } from "@sid/shared";
 import { Paused } from "../lib/downtime";
 import type { AdminInventory, InventoryEntry } from "@sid/validation";
 import { Icon } from "../components/Icons";
 import { timeAgo } from "../lib/format";
 import { clean } from "./ViewersCard";
+import { BULK_ITEMS, itemNote, type ItemKind } from "./BulkGive";
 
 /**
  * Owner and co-owner tools used in Records and Settings > People: change someone's username (with a message to them)
@@ -83,29 +84,55 @@ export function HandleAdminForm({ userId, current, onDone }: { userId: string; c
 export function Swatch({ id }: { id: string }) {
   const b = BANNER_BY_ID.get(id);
   const t = THEME_BY_ID.get(id);
-  const bg = b ? `linear-gradient(120deg, ${b.colors[0]}, ${b.colors[1]})` : t ? `linear-gradient(120deg, ${t.bg} 0 45%, ${t.accent} 45% 75%, ${t.accent2} 75%)` : "var(--surface-2)";
-  return <span className="inv-swatch" style={{ background: bg }} aria-hidden />;
+  const g = TAG_BY_ID.get(id);
+  const r = BORDER_BY_ID.get(id);
+  const bg = b ? `linear-gradient(120deg, ${b.colors[0]}, ${b.colors[1]})`
+    : t ? `linear-gradient(120deg, ${t.bg} 0 45%, ${t.accent} 45% 75%, ${t.accent2} 75%)`
+    : g ? g.color
+    : r ? `conic-gradient(${r.colors[0]}, ${r.colors[1]}, ${r.colors[2]}, ${r.colors[0]})`
+    : "var(--surface-2)";
+  return <span className={`inv-swatch${r ? " ring" : ""}${g ? " pill" : ""}`} style={{ background: bg }} aria-hidden />;
 }
 
-/** A person's banners and themes, including ones taken away, with Give / Take away. */
+const KIND_WORD: Record<ItemKind, string> = { banner: "Banners", border: "Borders", tag: "Tags", theme: "Themes" };
+const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/**
+ * A person's inventory as owners and co-owners see it: filter by kind or search, give many items at once (banners,
+ * borders, tags, themes), take things away or give them back. The database checks and logs every change.
+ */
 export function InventoryEditor({ userId }: { userId: string }) {
   const [inv, setInv] = useState<AdminInventory | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pick, setPick] = useState("");
+  const [kind, setKind] = useState<ItemKind | "all">("all");
+  const [q, setQ] = useState("");
+  const [giving, setGiving] = useState(false);
+  const [pick, setPick] = useState<Set<string>>(new Set());
   const [showGone, setShowGone] = useState(false);
-  useEffect(() => { void window.desktop.admin.inventory(userId).then(setInv).catch((e: Error) => setError(clean(e))); }, [userId]);
+  const load = () => window.desktop.admin.inventory(userId).then(setInv);
+  useEffect(() => { void load().catch((e: Error) => setError(clean(e))); }, [userId]); // eslint-disable-line react-hooks/exhaustive-deps
   const act = (f: () => Promise<AdminInventory>) => {
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setNote(null);
     void f().then(setInv).catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
   };
   if (error && !inv) return <div className="small" style={{ color: "var(--warn)" }}>{error}</div>;
   if (!inv) return <div className="faint small">Loading inventory…</div>;
+  const f = q.trim().toLowerCase();
+  const match = (k: string, name: string) => (kind === "all" || k === kind) && (!f || name.toLowerCase().includes(f));
   const owned = inv.items.filter((i) => !i.revokedAt);
   const gone = inv.items.filter((i) => i.revokedAt);
   const has = new Set(owned.map((i) => i.itemId));
-  const options = [...BANNERS.map((b) => ({ id: b.id, label: `Banner: ${b.name} (${b.rarity})` })), ...THEMES.filter((t) => t.source !== "free").map((t) => ({ id: t.id, label: `Theme: ${t.name}` }))]
-    .filter((o) => !has.has(o.id));
+  const count = (k: ItemKind) => owned.filter((i) => i.kind === k).length;
+  const canGive = BULK_ITEMS.filter((i) => !has.has(i.id) && match(i.kind, i.name));
+  const giveMany = () => {
+    const ids = [...pick];
+    setBusy(true); setError(null); setNote(null);
+    void window.desktop.admin.bulkGive([userId], ids)
+      .then((r) => { setNote(r.given ? `Gave ${plural(r.given, "item")}.` : "They already had those."); setPick(new Set()); setGiving(false); return load(); })
+      .catch((e: Error) => setError(clean(e))).finally(() => setBusy(false));
+  };
   const row = (i: InventoryEntry, taken: boolean) => (
     <li key={i.itemId} className={taken ? "gone" : ""}>
       <Swatch id={i.itemId} />
@@ -118,26 +145,50 @@ export function InventoryEditor({ userId }: { userId: string }) {
         : <button className="btn" disabled={busy} onClick={() => act(() => window.desktop.admin.takeItem(userId, i.itemId))}>Take away</button>)}
     </li>
   );
+  const shownOwned = owned.filter((i) => match(i.kind, i.name));
+  const shownGone = gone.filter((i) => match(i.kind, i.name));
   return (
     <div className="inv">
-      <div className="rec-action-row" style={{ justifyContent: "space-between" }}>
-        <span className="small">{inv.perksByRole
-          ? <><b>Has everything</b> ({inv.catalogSize} banners and themes, plus VIP and Beta Tester) through their role, including anything added later. Items listed below are ones they own on their own.</>
-          : <><b>{owned.length}</b> item{owned.length === 1 ? "" : "s"} ({owned.filter((i) => i.kind === "banner").length} banners, {owned.filter((i) => i.kind === "theme").length} themes). Free themes aren't listed.</>}</span>
+      <div className="small" style={{ marginBottom: 8 }}>{inv.perksByRole
+        ? <><b>Has everything</b> ({inv.catalogSize} items, plus VIP and Beta Tester) through their role, including anything added later. Items listed below are ones they own on their own.</>
+        : <><b>{owned.length}</b> item{owned.length === 1 ? "" : "s"}: {plural(count("banner"), "banner")}, {plural(count("border"), "border")}, {plural(count("tag"), "tag")}, {plural(count("theme"), "theme")}. Free themes aren't listed.</>}</div>
+      <div className="rec-action-row inv-tools">
+        <div className="chips">
+          {(["all", "banner", "border", "tag", "theme"] as const).map((k) => (
+            <button key={k} className={`chip${kind === k ? " on" : ""}`} onClick={() => setKind(k)}>{k === "all" ? "All" : KIND_WORD[k]}</button>
+          ))}
+        </div>
+        <input className="people-filter" style={{ width: 180, margin: 0 }} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find an item" aria-label="Find an item" />
         {inv.canManage && !inv.perksByRole && (
-          <span className="rec-action-row">
-            <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Item to give" style={{ maxWidth: 300 }}>
-              <option value="">Give an item…</option>
-              {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
-            </select>
-            <button className="btn primary" disabled={busy || !pick} onClick={() => { const id = pick; setPick(""); act(() => window.desktop.admin.giveItem(userId, id)); }}>Give</button>
-          </span>
+          <Paused feature="admin.inventory" inline>
+            <button className={`btn${giving ? "" : " primary"}`} onClick={() => { setGiving((v) => !v); setPick(new Set()); }}><Icon name="plus" size={14} />{giving ? "Close" : "Give items"}</button>
+          </Paused>
         )}
       </div>
+      {giving && (
+        <div className="inv-give">
+          <div className="faint small">Tick what to give ({canGive.length} they don't have{kind !== "all" || f ? " match" : ""}).</div>
+          <ul className="bulk-list" aria-label="Items to give">
+            {canGive.map((i) => (
+              <li key={i.id}><label>
+                <input type="checkbox" checked={pick.has(i.id)} onChange={() => setPick((s) => { const n = new Set(s); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n; })} />
+                <Swatch id={i.id} />
+                <span className="bulk-label"><b>{i.name}</b><span className="faint tiny">{itemNote(i)}</span></span>
+              </label></li>
+            ))}
+            {!canGive.length && <li className="faint small">Nothing left to give here.</li>}
+          </ul>
+          <div className="rec-action-row" style={{ justifyContent: "flex-end" }}>
+            <button className="btn" disabled={!canGive.length} onClick={() => setPick(new Set(canGive.map((i) => i.id)))}>Select all shown</button>
+            <button className="btn primary" disabled={busy || !pick.size} onClick={giveMany}>{busy ? "Giving…" : `Give ${plural(pick.size, "item")}`}</button>
+          </div>
+        </div>
+      )}
       {error && <div className="small" style={{ color: "var(--warn)" }}>{error}</div>}
-      {owned.length ? <ul className="inv-list">{owned.map((i) => row(i, false))}</ul> : <div className="faint small">Nothing yet.</div>}
-      {gone.length > 0 && <button className="btn" style={{ marginTop: 6 }} onClick={() => setShowGone((v) => !v)}>{showGone ? "Hide" : "Show"} taken away ({gone.length})</button>}
-      {showGone && <ul className="inv-list">{gone.map((i) => row(i, true))}</ul>}
+      {note && <div className="small" style={{ color: "var(--good)" }}>{note}</div>}
+      {shownOwned.length ? <ul className="inv-list">{shownOwned.map((i) => row(i, false))}</ul> : <div className="faint small">{owned.length ? "Nothing matches." : "Nothing yet."}</div>}
+      {shownGone.length > 0 && <button className="btn" style={{ marginTop: 6 }} onClick={() => setShowGone((v) => !v)}>{showGone ? "Hide" : "Show"} taken away ({shownGone.length})</button>}
+      {showGone && <ul className="inv-list">{shownGone.map((i) => row(i, true))}</ul>}
     </div>
   );
 }

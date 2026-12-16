@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { BANNERS, THEMES } from "@sid/shared";
+import { BANNERS, BORDERS, TAGS, THEMES } from "@sid/shared";
 import type { BulkGiveResult, PersonRecord } from "@sid/validation";
 import { Empty } from "../components/ui";
 import { Icon } from "../components/Icons";
@@ -8,19 +8,24 @@ import { PersonMarks } from "./RecordsView";
 import { Swatch } from "./AdminProfileTools";
 
 /**
- * Records > Give items: pick many people (or everyone, VIP, beta, a search) and many banners / themes, then give them
+ * Records > Give items: pick many people (or everyone, VIP, beta, a search) and many banners, borders, tags and themes, then give them
  * all in one go. The owner and co-owners aren't pickable: they already have everything through their role. The
  * database checks the permission for every person again and logs one line per person.
  */
 type PeopleFilter = "all" | "vip" | "beta" | "new";
-type ItemKind = "banner" | "theme";
-type Group = "all" | "drop" | "reward" | "special" | "theme";
+export type ItemKind = "banner" | "border" | "tag" | "theme";
+type Group = "all" | ItemKind;
 
-export interface BulkItem { id: string; name: string; kind: ItemKind; rarity: string; group: Exclude<Group, "all"> }
+/** source: where it normally comes from (drop, reward, special, paid...). */
+export interface BulkItem { id: string; name: string; kind: ItemKind; rarity: string; source: string }
 export const BULK_ITEMS: BulkItem[] = [
-  ...BANNERS.map((b) => ({ id: b.id, name: b.name, kind: "banner" as const, rarity: b.rarity, group: b.source })),
-  ...THEMES.filter((t) => t.source !== "free").map((t) => ({ id: t.id, name: t.name, kind: "theme" as const, rarity: "theme", group: "theme" as const })),
+  ...BANNERS.map((b) => ({ id: b.id, name: b.name, kind: "banner" as const, rarity: b.rarity, source: b.source })),
+  ...BORDERS.map((b) => ({ id: b.id, name: b.name, kind: "border" as const, rarity: b.rarity, source: b.source })),
+  ...TAGS.map((t) => ({ id: t.id, name: t.name, kind: "tag" as const, rarity: t.rarity, source: t.source })),
+  ...THEMES.filter((t) => t.source !== "free").map((t) => ({ id: t.id, name: t.name, kind: "theme" as const, rarity: "theme", source: t.source })),
 ];
+/** e.g. "drop banner · rare", "reward tag · epic", "theme". */
+export const itemNote = (i: BulkItem) => (i.kind === "theme" ? "theme" : `${i.source} ${i.kind} · ${i.rarity}`);
 
 /** Who can get items in bulk: members only (owner and co-owners have everything; waiting logins have no inventory). */
 export const bulkEligible = (p: PersonRecord) => p.role === "member" && p.canManage && !p.perksByRole;
@@ -57,7 +62,7 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
     return !f || [p.email, p.name ?? "", p.handle ? `@${p.handle}` : "", ...p.usernames].some((x) => x.toLowerCase().includes(f));
   });
   const fi = iq.trim().toLowerCase();
-  const shownItems = BULK_ITEMS.filter((i) => (group === "all" || i.group === group) && (!fi || i.name.toLowerCase().includes(fi)));
+  const shownItems = BULK_ITEMS.filter((i) => (group === "all" || i.kind === group) && (!fi || i.name.toLowerCase().includes(fi)));
 
   const toggle = (set: Set<string>, id: string, put: (s: Set<string>) => void) => {
     const n = new Set(set);
@@ -78,7 +83,7 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
     <div className="bulk">
       <p className="faint small" style={{ marginTop: 0 }}>
         Pick people and items, then give them all at once. Each person's history in Records shows what they got.
-        {admins > 0 && ` The owner and co-owners aren't listed: they already have every banner, theme, VIP and Beta Tester perk.`}
+        {admins > 0 && ` The owner and co-owners aren't listed: they already have every banner, border, tag, theme, VIP and Beta Tester perk.`}
       </p>
       <div className="bulk-cols">
         <section className="bulk-col">
@@ -110,9 +115,9 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
         <section className="bulk-col">
           <div className="bulk-head"><b>2. Items</b><span className="faint small">{what.size} picked</span></div>
           <div className="chips">
-            {(["all", "drop", "reward", "special", "theme"] as const).map((k) => (
+            {(["all", "banner", "border", "tag", "theme"] as const).map((k) => (
               <button key={k} className={`chip${group === k ? " on" : ""}`} onClick={() => setGroup(k)}>
-                {{ all: "All", drop: "Drop banners", reward: "Reward banners", special: "Special banners", theme: "Themes" }[k]}
+                {{ all: "All", banner: "Banners", border: "Borders", tag: "Tags", theme: "Themes" }[k]}
               </button>
             ))}
           </div>
@@ -127,7 +132,7 @@ export function BulkGive({ people, onDone }: { people: PersonRecord[]; onDone():
                 <label>
                   <input type="checkbox" checked={what.has(i.id)} onChange={() => toggle(what, i.id, setWhat)} />
                   <Swatch id={i.id} />
-                  <span className="bulk-label"><b>{i.name}</b><span className="faint tiny">{i.kind === "theme" ? "theme" : `${i.group} banner · ${i.rarity}`}</span></span>
+                  <span className="bulk-label"><b>{i.name}</b><span className="faint tiny">{itemNote(i)}</span></span>
                 </label>
               </li>
             ))}

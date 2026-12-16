@@ -820,3 +820,10 @@ html[data-speed="4"] .bframe { animation: none !important; }
 .border-tile.locked { opacity: 0.45; cursor: default; }
 .border-tile.locked .bframe { animation: none; filter: grayscale(1); }
 .border-tile .banner-tile-label { color: var(--text); padding: 8px 12px; background: none; }
+
+/* Admin inventory editor: kind chips + search + multi-give */
+.inv-tools { flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.inv-give { border: 1px solid var(--border); border-radius: 12px; padding: 10px; margin-bottom: 10px; background: var(--surface); }
+.inv-give .bulk-list { max-height: 260px; }
+.inv-swatch.ring { border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 42%, #000 44%); mask: radial-gradient(circle, transparent 42%, #000 44%); }
+.inv-swatch.pill { border-radius: 999px; height: 12px; align-self: center; }

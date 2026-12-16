@@ -7,6 +7,7 @@ import { fmtDuration } from "../lib/lifetime";
 import { useIsAdmin } from "../lib/role";
 import { clean } from "./ViewersCard";
 import { Compose, MessagesAdmin } from "../components/Messages";
+import { Paused } from "../lib/downtime";
 import { HandleAdminForm, InventoryEditor, RenameForm } from "./AdminProfileTools";
 import { PaymentsAdmin } from "./VipViews";
 import { BulkGive } from "./BulkGive";
@@ -132,7 +133,7 @@ export function RecordsView() {
             )}
           </>
         )}
-        {tab === "give" && <BulkGive people={people} onDone={load} />}
+        {tab === "give" && <Paused feature="admin.inventory" compact><BulkGive people={people} onDone={load} /></Paused>}
         {tab === "messages" && <MessagesAdmin people={people} />}
         {tab === "payments" && <PaymentsAdmin />}
         {tab === "downtime" && <DowntimeLog />}

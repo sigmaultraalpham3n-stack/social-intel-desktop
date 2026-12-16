@@ -11,10 +11,12 @@ const person = (x: Partial<PersonRecord>): PersonRecord => ({
 });
 
 describe("bulk give", () => {
-  it("lists every banner and every non-free theme", () => {
+  it("lists every banner, border, tag and non-free theme", () => {
     expect(BULK_ITEMS.filter((i) => i.kind === "banner").length).toBe(71); // 63 + 8 follower-milestone banners
     expect(BULK_ITEMS.some((i) => i.id === "theme.dark" || i.id === "theme.light")).toBe(false);
-    expect(BULK_ITEMS.find((i) => i.id === "banner.vip")).toMatchObject({ group: "special" });
+    expect(BULK_ITEMS.find((i) => i.id === "banner.vip")).toMatchObject({ source: "special" });
+    expect(BULK_ITEMS.filter((i) => i.kind === "border").length).toBe(29);
+    expect(BULK_ITEMS.filter((i) => i.kind === "tag").length).toBeGreaterThanOrEqual(15);
   });
   it("offers only members the caller may change (owner and co-owners already have everything)", () => {
     expect(bulkEligible(person({}))).toBe(true);
